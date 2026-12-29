@@ -1,0 +1,41 @@
+msgid ""
+msgstr ""
+"Language: zh-CN\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Desktop preview"
+msgstr "桌面预览版"
+
+msgid "Welcome to Velora"
+msgstr "欢迎使用 Velora"
+
+msgid "This preview does not route network traffic."
+msgstr "此预览版仅展示界面，不会代理网络流量。"
+
+msgid "Preferences"
+msgstr "偏好设置"
+
+msgid "Display language"
+msgstr "显示语言"
+
+msgid "System"
+msgstr "跟随系统"
+
+msgid "Simplified Chinese"
+msgstr "简体中文"
+
+msgid "Appearance"
+msgstr "外观"
+
+msgid "Light"
+msgstr "浅色"
+
+msgid "Dark"
+msgstr "深色"
+
+msgid "Could not save preferences. Changes apply to this session only."
+msgstr "无法保存偏好设置，更改仅在本次使用期间生效。"
+
+msgid "Preferences are saved on this device."
+msgstr "偏好设置会自动保存在此设备上。"

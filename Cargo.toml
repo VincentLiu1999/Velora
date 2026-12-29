@@ -1,0 +1,21 @@
+[package]
+name = "velora"
+version = "0.1.0"
+edition = "2024"
+description = "A lightweight Windows desktop client for Mihomo"
+publish = false
+
+[dependencies]
+slint = { version = "=1.19.1", default-features = false, features = [
+    "std", "backend-winit", "renderer-software", "accessibility", "compat-1-18",
+] }
+sys-locale = "0.3.2"
+
+[build-dependencies]
+slint-build = "=1.19.1"
+
+[profile.dev]
+debug = 0
+
+[profile.release]
+strip = "symbols"

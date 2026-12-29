@@ -1,0 +1,165 @@
+import { Palette } from "std-widgets.slint";
+
+global Colors {
+    in-out property <bool> dark;
+    out property <color> ink: dark ? #f2f3fd : #1a2139;
+    out property <color> muted: dark ? #acb4ca : #5f6b81;
+    out property <color> surface: dark ? #1e2232 : #ffffff;
+    out property <color> edge: dark ? #303649 : #e2e6ef;
+    out property <color> accent: dark ? #b5b7ff : #4847c6;
+}
+
+component Option inherits Rectangle {
+    in property <string> label;
+    in property <bool> selected;
+    callback choose();
+    accessible-role: radio-button;
+    accessible-label: label;
+    accessible-checked: selected;
+    accessible-action-default => { root.choose(); }
+    forward-focus: focus;
+    border-radius: 7px;
+    border-width: focus.has-focus ? 2px : 1px;
+    border-color: focus.has-focus ? Colors.accent : selected ? Colors.edge : transparent;
+    background: selected ? Colors.surface : tap.has-hover ? Colors.edge : transparent;
+    Text {
+        text: root.label;
+        color: root.selected ? Colors.accent : Colors.muted;
+        font-size: 14px;
+        font-weight: root.selected ? 600 : 400;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    focus := FocusScope {
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) {
+                root.choose();
+                return accept;
+            }
+            return reject;
+        }
+    }
+    tap := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.choose(); }
+    }
+}
+
+component Setting inherits HorizontalLayout {
+    in property <string> label;
+    in property <[string]> choices;
+    in property <int> selection;
+    callback change(int);
+    spacing: 12px;
+    Text {
+        text: root.label;
+        color: Colors.ink;
+        vertical-alignment: center;
+        font-weight: 600;
+        font-size: 15px;
+    }
+    Rectangle {
+        width: min(400px, root.width * 0.65);
+        height: 44px;
+        border-radius: 10px;
+        background: Colors.dark ? #141826 : #f0f2f8;
+        HorizontalLayout {
+            padding: 4px;
+            spacing: 2px;
+            for choice[i] in root.choices: Option {
+                horizontal-stretch: 1;
+                label: choice;
+                selected: i == root.selection;
+                choose => { root.change(i); }
+            }
+        }
+    }
+}
+
+export component AppWindow inherits Window {
+    in property <string> version;
+    in property <int> language;
+    in property <int> appearance;
+    in property <bool> save-failed;
+    callback choose-language(int);
+    callback choose-appearance(int);
+    title: "Velora";
+    icon: @image-url("../assets/velora.svg");
+    min-width: 680px;
+    min-height: 530px;
+    preferred-width: 888px;
+    preferred-height: 606px;
+    private property <bool> dark-mode: appearance == 2 || (appearance == 0 && Palette.color-scheme == ColorScheme.dark);
+    init => { Colors.dark = self.dark-mode; }
+    changed dark-mode => { Colors.dark = self.dark-mode; }
+    // Repaint the entire client area when the software renderer changes themes.
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        background: Colors.dark ? #131623 : #f6f7fb;
+    }
+    VerticalLayout {
+        width: min(root.width - 64px, 920px);
+        x: (root.width - self.width) / 2;
+        padding-top: 24px;
+        padding-bottom: 16px;
+        spacing: 20px;
+        HorizontalLayout {
+            height: 36px;
+            spacing: 10px;
+            Image { source: @image-url("../assets/velora.svg"); width: 36px; }
+            Text { text: "Velora"; font-weight: 700; font-size: 24px; color: Colors.ink; vertical-alignment: center; }
+            Rectangle { horizontal-stretch: 1; }
+            Text { text: "v" + root.version; color: Colors.muted; font-size: 14px; vertical-alignment: center; }
+        }
+        Rectangle {
+            height: min(238px, root.height * 0.345);
+            border-radius: 18px;
+            clip: true;
+            Image { source: @image-url("../assets/dusk.svg"); image-fit: fill; }
+            VerticalLayout {
+                padding-left: 32px;
+                alignment: center;
+                spacing: 10px;
+                Text { text: @tr("Desktop preview"); font-size: 14px; color: #d6ddff; font-weight: 600; }
+                Text { text: @tr("Welcome to Velora"); font-size: 32px; font-weight: 700; color: #ffffff; }
+                Text { text: @tr("This preview does not route network traffic."); font-size: 14px; color: #e3e6ff; }
+            }
+        }
+        Text { text: @tr("Preferences"); color: Colors.ink; font-size: 20px; font-weight: 600; }
+        Rectangle {
+            height: 150px;
+            border-radius: 16px;
+            background: Colors.surface;
+            border-width: 1px;
+            border-color: Colors.edge;
+            VerticalLayout {
+                padding-left: 24px;
+                padding-right: 24px;
+                padding-top: 15px;
+                padding-bottom: 15px;
+                spacing: 15px;
+                Setting {
+                    label: @tr("Display language");
+                    choices: [@tr("System"), "English", @tr("Simplified Chinese")];
+                    selection: root.language;
+                    change(i) => { root.choose-language(i); }
+                }
+                Rectangle { height: 1px; background: Colors.edge; }
+                Setting {
+                    label: @tr("Appearance");
+                    choices: [@tr("System"), @tr("Light"), @tr("Dark")];
+                    selection: root.appearance;
+                    change(i) => { root.choose-appearance(i); }
+                }
+            }
+        }
+        Text {
+            text: root.save-failed ? @tr("Could not save preferences. Changes apply to this session only.") : @tr("Preferences are saved on this device.");
+            font-size: 13px;
+            color: root.save-failed ? (Colors.dark ? #ffa3a3 : #b22438) : Colors.muted;
+            vertical-alignment: top;
+            vertical-stretch: 1;
+        }
+    }
+}
