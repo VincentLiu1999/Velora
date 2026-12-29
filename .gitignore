@@ -1,0 +1,17 @@
+/target/
+/dist/
+/.idea/
+/.vscode/
+*.pdb
+*.log
+.env
+.env.*
+*.key
+*.pem
+/data/
+/profiles/
+/runtime/
+*.yaml
+*.yml
+!/docs/examples/*.example.yaml
+!/.github/**/*.yml
