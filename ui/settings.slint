@@ -23,12 +23,14 @@ export component Settings inherits VerticalLayout {
     callback choose-language(int);
     callback choose-appearance(int);
     alignment: start;
-    spacing: 18px;
+    spacing: 16px;
     Card {
-        height: 240px;
+        height: root.height < 500px ? 210px : 240px;
         VerticalLayout {
             padding: 24px;
-            spacing: 14px;
+            padding-top: 18px;
+            padding-bottom: 18px;
+            spacing: 10px;
             Heading { text: @tr("Preferences"); }
             Setting {
                 label: @tr("Display language");

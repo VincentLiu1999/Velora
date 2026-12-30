@@ -11,10 +11,23 @@ pub fn settings_path() -> Option<PathBuf> {
         .map(|root| root.join("Velora").join("preferences.ini"))
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Preferences {
     pub language: i32,
     pub appearance: i32,
+    pub auto_start_core: bool,
+    pub auto_system_proxy: bool,
+}
+
+impl Default for Preferences {
+    fn default() -> Self {
+        Self {
+            language: 0,
+            appearance: 0,
+            auto_start_core: true,
+            auto_system_proxy: true,
+        }
+    }
 }
 
 impl Preferences {
@@ -41,6 +54,8 @@ impl Preferences {
             match key.trim() {
                 "language" => result.language = index(&LANGUAGES),
                 "appearance" => result.appearance = index(&APPEARANCES),
+                "auto_start_core" => result.auto_start_core = value.trim() == "true",
+                "auto_system_proxy" => result.auto_system_proxy = value.trim() == "true",
                 _ => {}
             }
         }
@@ -50,7 +65,10 @@ impl Preferences {
     fn encode(self) -> String {
         let language = LANGUAGES[self.language as usize];
         let appearance = APPEARANCES[self.appearance as usize];
-        format!("language={language}\nappearance={appearance}\n")
+        format!(
+            "language={language}\nappearance={appearance}\nauto_start_core={}\nauto_system_proxy={}\n",
+            self.auto_start_core, self.auto_system_proxy
+        )
     }
 
     pub fn save(self, path: &Path) -> io::Result<()> {
@@ -96,12 +114,35 @@ mod tests {
     }
 
     #[test]
+    fn new_and_legacy_preferences_enable_both_startup_options() {
+        for text in ["", "language=en\nappearance=dark\n"] {
+            let prefs = Preferences::parse(text);
+            assert!(prefs.auto_start_core && prefs.auto_system_proxy);
+        }
+    }
+
+    #[test]
+    fn startup_options_are_independent_and_invalid_values_fail_closed() {
+        for (core, proxy) in [(false, true), (true, false), (false, false)] {
+            let prefs = Preferences {
+                auto_start_core: core,
+                auto_system_proxy: proxy,
+                ..Preferences::default()
+            };
+            assert_eq!(Preferences::parse(&prefs.encode()), prefs);
+        }
+        let prefs = Preferences::parse("auto_start_core=invalid\nauto_system_proxy=\n");
+        assert!(!prefs.auto_start_core && !prefs.auto_system_proxy);
+    }
+
+    #[test]
     fn preferences_round_trip() {
         for language in 0..3 {
             for appearance in 0..3 {
                 let prefs = Preferences {
                     language,
                     appearance,
+                    ..Preferences::default()
                 };
                 assert_eq!(Preferences::parse(&prefs.encode()), prefs);
             }

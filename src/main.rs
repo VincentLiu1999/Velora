@@ -46,6 +46,10 @@ fn setup_core(window: &AppWindow) {
     let start = controller.clone();
     core.on_start(move || start.borrow_mut().start());
     core.on_stop(move || controller.borrow().stop());
+    // Startup policy is evaluated once, never when reapplying preferences.
+    if core.get_auto_start_core() && core.get_can_start() {
+        core.invoke_start();
+    }
 }
 
 fn set_rates(preview: &Preview<'_>, download: u64, upload: u64) {
@@ -70,13 +74,20 @@ fn apply(window: &AppWindow, preferences: Preferences) {
     slint::select_bundled_translation(language).expect("Missing bundled UI language");
     window.set_language(preferences.language);
     window.set_appearance(preferences.appearance);
+    let core = window.global::<Core>();
+    core.set_auto_start_core(preferences.auto_start_core);
+    core.set_auto_system_proxy(preferences.auto_system_proxy);
 }
 
-fn update(window: &AppWindow, language: i32, appearance: i32) {
-    let preferences = Preferences {
-        language,
-        appearance,
+fn update(window: &AppWindow, change: impl FnOnce(&mut Preferences)) {
+    let core = window.global::<Core>();
+    let mut preferences = Preferences {
+        language: window.get_language(),
+        appearance: window.get_appearance(),
+        auto_start_core: core.get_auto_start_core(),
+        auto_system_proxy: core.get_auto_system_proxy(),
     };
+    change(&mut preferences);
     apply(window, preferences);
     let saved = settings_path().is_some_and(|path| preferences.save(&path).is_ok());
     window.set_save_failed(!saved);
@@ -85,23 +96,39 @@ fn update(window: &AppWindow, language: i32, appearance: i32) {
 fn main() -> Result<(), slint::PlatformError> {
     let window = AppWindow::new()?;
     setup_preview(&window);
-    setup_core(&window);
     window.set_version(env!("CARGO_PKG_VERSION").into());
     let preferences = settings_path()
         .and_then(|path| std::fs::read_to_string(path).ok())
         .map(|text| Preferences::parse(&text))
         .unwrap_or_default();
     apply(&window, preferences);
+    setup_core(&window);
     let weak = window.as_weak();
     window.on_choose_language(move |language| {
         if let Some(window) = weak.upgrade() {
-            update(&window, language, window.get_appearance());
+            update(&window, |prefs| prefs.language = language);
         }
     });
     let weak = window.as_weak();
     window.on_choose_appearance(move |appearance| {
         if let Some(window) = weak.upgrade() {
-            update(&window, window.get_language(), appearance);
+            update(&window, |prefs| prefs.appearance = appearance);
+        }
+    });
+    let weak = window.as_weak();
+    window.global::<Core>().on_toggle_auto_start(move || {
+        if let Some(window) = weak.upgrade() {
+            update(&window, |prefs| {
+                prefs.auto_start_core = !prefs.auto_start_core
+            });
+        }
+    });
+    let weak = window.as_weak();
+    window.global::<Core>().on_toggle_auto_proxy(move || {
+        if let Some(window) = weak.upgrade() {
+            update(&window, |prefs| {
+                prefs.auto_system_proxy = !prefs.auto_system_proxy
+            });
         }
     });
     window.run()

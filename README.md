@@ -17,7 +17,10 @@ Velora is a native desktop client for Windows 10 and 11 x64 built with Rust and 
 
 The development build uses decimal SI prefixes for sample rates and totals. Each direction selects its own unit: 1,000 B/s = 1 kB/s, 1,000 kB/s = 1 MB/s and 1,000 MB/s = 1 GB/s. The chart still uses example data, not live traffic.
 
-**Development build only:** Go to Settings → Mihomo core and select **Start core** to run the linked Mihomo v1.19.36 library with an offline, reject-only configuration. It starts stopped. Select **Stop core** or exit Velora to end the session. There is no separate core executable, traffic listener, subscription or proxy change. Sample nodes and charts are independent of the core. This is not a distribution build.
+**Development build only:** Settings → Mihomo core has two independent preferences. Both default to on, including when upgrading from a build without these options. They are saved alongside language and appearance.
+
+- **Start the core with Velora** starts embedded Mihomo v1.19.36 once when you open the app, not at Windows sign-in. Changing the switch affects the next launch. Use **Start core** or **Stop core** for the current session. A manual stop or failed start does not trigger an automatic retry.
+- **Automatically enable system proxy** records your preference only. This offline build has no traffic listener and rejects all traffic, so it never changes Windows proxy settings. A running core does not mean traffic is routed. Sample nodes and charts are independent of the core.
 
 ### Build on Windows
 
@@ -51,7 +54,7 @@ English messages live in the Slint components under `ui/`. Update `translations/
 **In progress.** The default Windows x64 build links Mihomo into Velora. Distribution still requires approval of compatible licensing terms and completion of the [integration and release checks](docs/core-integration.md).
 
 1. **Review licensing.** Record the exact component versions, applicable licenses, redistribution terms and any source or notice requirements. Resolve open questions before packaging.
-2. **Define user controls.** Specify what runs, what data it can access and what happens on exit. Require an explicit start action. Keep Windows proxy settings unchanged in this milestone.
+2. **Define user controls.** Specify what runs, what data it can access and what happens on exit. Support automatic startup with Velora and manual controls. Keep Windows proxy settings unchanged in this milestone.
 3. **Design status and errors.** Separate sample data from verified status. Cover unavailable, stopped, starting, running and failed states in both languages. Never present an unavailable measurement as zero.
 4. **Validate on an approved test system.** Check clean startup, repeated start and stop, invalid configuration, unexpected termination and app exit. If policy blocks execution, stop and report the reason without retrying automatically.
 
@@ -89,7 +92,10 @@ Velora 是一款使用 Rust 和 Slint 构建的 Windows 10/11 x64 原生桌面�
 
 开发版中的示例速率和累计流量采用国际单位制十进制前缀。上传和下载分别选择单位：1,000 B/s = 1 kB/s，1,000 kB/s = 1 MB/s，1,000 MB/s = 1 GB/s。图表仍是示例数据，并非实时流量。
 
-**仅限开发版：** 在「设置 → Mihomo 内核」选择「启动内核」，即可使用内嵌的 Mihomo v1.19.36 运行仅含拒绝规则的离线配置。默认停止，点击「停止内核」或退出 Velora 即可结束会话。不启动独立内核程序，不监听流量，不获取订阅，不更改系统代理。示例节点和图表与内核运行相互独立。此构建不用于分发。
+**仅限开发版：**「设置 → Mihomo 内核」提供两个独立的开关。首次使用或从不含这些选项的旧版本升级时，两项均默认开启，与语言和外观偏好一起保存。
+
+- **随应用启动内核**：打开 Velora 时自动启动一次内嵌的 Mihomo v1.19.36，不是 Windows 开机自启。开关变更在下次打开应用时生效。当前会话可用「启动内核」或「停止内核」手动控制。手动停止或启动失败后不会自动重试。
+- **自动开启系统代理**：当前仅记录选择。离线版没有流量监听端口，且配置会拒绝全部流量，因此不会更改 Windows 代理设置。内核运行中不代表正在代理流量。示例节点和图表与内核运行相互独立。
 
 ### 在 Windows 上构建
 
@@ -123,7 +129,7 @@ go -C native/mihomo test -mod=readonly ./...
 **开发中。** Windows x64 默认构建已将 Mihomo 直接链接到 Velora 进程中。分发前仍需批准兼容的许可条款并完成[集成及发布检查](docs/core-integration.md)。
 
 1. **核对许可。** 记录各组件的确切版本、适用许可证、再分发条款，以及源码提供和版权声明要求。打包前解决未决问题。
-2. **明确用户控制范围。** 说明将运行哪些组件、可访问哪些数据、退出后如何处理。仅在用户主动操作后启动。本阶段不更改 Windows 系统代理设置。
+2. **明确用户控制范围。** 说明将运行哪些组件、可访问哪些数据、退出后如何处理。支持随应用自动启动内核和手动启停。本阶段不更改 Windows 系统代理设置。
 3. **设计状态和错误提示。** 将示例数据与已验证的运行状态分开。中英文界面均覆盖不可用、已停止、启动中、运行中和失败状态。无法取得的测量值不能显示为零。
 4. **在获准的测试环境中验证。** 依次检查首次启动、重复启停、无效配置、意外终止和应用退出。若设备策略阻止运行，停止操作并说明原因，不自动重试。
 

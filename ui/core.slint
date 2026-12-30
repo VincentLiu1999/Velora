@@ -1,9 +1,13 @@
-import { Action, Caption, Card, Colors, Heading, Label } from "controls.slint";
+import { Action, Caption, Card, Colors, Divider, Heading, Label } from "controls.slint";
 
 export enum CoreState { unavailable, stopped, starting, running, stopping, failed, invalid-config, unexpected-exit, blocked }
 
 export global Core {
     in-out property <CoreState> state: CoreState.unavailable;
+    in-out property <bool> auto-start-core;
+    in-out property <bool> auto-system-proxy;
+    callback toggle-auto-start();
+    callback toggle-auto-proxy();
     callback start();
     callback stop();
     out property <bool> active: state == CoreState.starting || state == CoreState.running;
@@ -23,14 +27,48 @@ export global Core {
         state == CoreState.starting ? @tr("Waiting for Mihomo to confirm it is ready.") :
         state == CoreState.stopping ? @tr("Waiting for Mihomo to release its resources.") :
         state == CoreState.running ? @tr("Mihomo is running inside Velora. It stops when you exit.") :
-        @tr("Start Mihomo inside Velora for this session only.");
+        @tr("Start Mihomo manually or let it start with Velora.");
+    out property <string> proxy-note: auto-system-proxy ?
+        @tr("Auto proxy is selected. This offline preview leaves Windows proxy settings unchanged.") :
+        @tr("Automatic proxy is off. Windows proxy settings stay unchanged.");
+}
+
+component StartupOption inherits Action {
+    in property <bool> checked;
+    height: 34px;
+    accessible-role: checkbox;
+    accessible-checked: checked;
+    background: self.hovered ? Colors.base : transparent;
+    HorizontalLayout {
+        padding-left: 6px;
+        padding-right: 6px;
+        spacing: 12px;
+        Label { text: root.label; horizontal-stretch: 1; font-weight: 500; }
+        Rectangle {
+            width: 38px;
+            Rectangle {
+                height: 22px;
+                border-radius: 11px;
+                background: root.checked ? Colors.accent : Colors.muted;
+                Rectangle {
+                    width: 16px;
+                    height: 16px;
+                    x: root.checked ? 19px : 3px;
+                    border-radius: 8px;
+                    background: Colors.surface;
+                }
+            }
+        }
+    }
 }
 
 export component CorePanel inherits Card {
-    height: 156px;
+    height: Core.state == CoreState.unavailable ? 156px : 226px;
     VerticalLayout {
         padding: 24px;
-        spacing: 10px;
+        padding-top: 16px;
+        padding-bottom: 16px;
+        spacing: 8px;
         HorizontalLayout {
             height: 36px;
             spacing: 12px;
@@ -53,6 +91,20 @@ export component CorePanel inherits Card {
             }
         }
         Label { text: Core.detail; color: Core.failed ? Colors.amber : Colors.ink; }
-        Caption { text: @tr("No traffic is routed. Windows proxy settings stay unchanged."); }
+        Divider {}
+        if Core.state != CoreState.unavailable: StartupOption {
+            label: @tr("Start the core with Velora");
+            checked: Core.auto-start-core;
+            activated => { Core.toggle-auto-start(); }
+        }
+        if Core.state != CoreState.unavailable: StartupOption {
+            label: @tr("Automatically enable system proxy");
+            checked: Core.auto-system-proxy;
+            activated => { Core.toggle-auto-proxy(); }
+        }
+        Caption {
+            text: Core.state == CoreState.unavailable ? @tr("No traffic is routed. Windows proxy settings stay unchanged.") : Core.proxy-note;
+            wrap: word-wrap;
+        }
     }
 }

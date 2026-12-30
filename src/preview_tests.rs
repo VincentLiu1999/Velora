@@ -17,6 +17,13 @@ fn preview_selection_follows_the_subscription_and_survives_translation() {
     slint::platform::set_platform(Box::new(Headless)).unwrap();
     let window = AppWindow::new().unwrap();
     super::setup_preview(&window);
+    super::apply(
+        &window,
+        super::Preferences {
+            auto_start_core: false,
+            ..Default::default()
+        },
+    );
     super::setup_core(&window);
     let core = window.global::<Core>();
     let demo = window.global::<Preview>();
@@ -31,6 +38,12 @@ fn preview_selection_follows_the_subscription_and_survives_translation() {
         core.invoke_start();
         CoreState::Unavailable
     };
+    assert_eq!(core.get_state(), initial);
+    assert!(!core.get_auto_start_core());
+    assert!(core.get_auto_system_proxy());
+    let selected_note = core.get_proxy_note();
+    core.set_auto_system_proxy(false);
+    assert_ne!(core.get_proxy_note(), selected_note);
     assert_eq!(core.get_state(), initial);
     assert_eq!(demo.get_titles().row_count(), 6);
     assert_eq!(demo.get_download().unit, "MB/s");
@@ -56,6 +69,9 @@ fn preview_selection_follows_the_subscription_and_survives_translation() {
     assert_eq!(demo.get_plan().name, "Horizon");
 
     let fresh = AppWindow::new().unwrap();
+    super::apply(&fresh, super::Preferences::default());
+    assert!(fresh.global::<Core>().get_auto_start_core());
+    assert!(fresh.global::<Core>().get_auto_system_proxy());
     assert_eq!(fresh.global::<Preview>().get_node().code, "TYO");
 }
 

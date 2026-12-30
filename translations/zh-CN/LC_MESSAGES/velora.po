@@ -196,8 +196,20 @@ msgstr "正在等待 Mihomo 释放资源。"
 msgid "Mihomo is running inside Velora. It stops when you exit."
 msgstr "Mihomo 正在 Velora 进程内运行，退出应用后将停止。"
 
-msgid "Start Mihomo inside Velora for this session only."
-msgstr "在 Velora 进程内启动 Mihomo，仅本次会话有效。"
+msgid "Start Mihomo manually or let it start with Velora."
+msgstr "可手动启动 Mihomo，或让它随 Velora 启动。"
+
+msgid "Start the core with Velora"
+msgstr "随应用启动内核"
+
+msgid "Automatically enable system proxy"
+msgstr "自动开启系统代理"
+
+msgid "Auto proxy is selected. This offline preview leaves Windows proxy settings unchanged."
+msgstr "已选择自动开启系统代理。当前为离线预览，暂不更改 Windows 代理设置。"
+
+msgid "Automatic proxy is off. Windows proxy settings stay unchanged."
+msgstr "自动代理已关闭，不更改 Windows 代理设置。"
 
 msgid "No traffic is routed. Windows proxy settings stay unchanged."
 msgstr "不代理流量，不更改 Windows 系统代理设置。"

@@ -6,11 +6,13 @@
 
 - Select decimal units independently for download and upload rates. Use the same 1,000-based scale for connection totals and subscription usage.
 - Statically link Mihomo v1.19.36 on Windows x64. Start and stop an offline validation session in Settings without routing traffic or changing Windows proxy settings. Keep a UI-only build option.
+- Start Mihomo when Velora opens by default. Save independent, default-on core startup and automatic system proxy preferences. The offline preview stores the proxy choice without applying it.
 
 ### 简体中文
 
 - 上传和下载速率分别自动选择十进制单位。连接累计流量和订阅用量统一采用 1,000 进制。
 - Windows x64 默认静态链接 Mihomo v1.19.36。在设置页手动启停离线验证会话，不转发流量、不修改 Windows 系统代理。保留纯界面构建选项。
+- 打开 Velora 时默认启动 Mihomo。新增「随应用启动内核」和「自动开启系统代理」两个独立保存的开关，均默认开启。离线预览版只保存系统代理选择，不实际应用。
 
 ## 0.2.0 — Interactive desktop preview / 交互式桌面预览版
 

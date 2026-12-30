@@ -35,7 +35,7 @@ impl EmbeddedCore for Mihomo {
             return Ok(());
         }
         // MSVC does not execute MinGW's .ctors. Initialize the static Go runtime
-        // once on the first explicit request, never during application launch.
+        // once on the first start request, whether automatic or manual.
         static RUNTIME: Once = Once::new();
         // SAFETY: the pinned Windows x64 archive supplies this single constructor.
         RUNTIME.call_once(|| unsafe { _rt0_amd64_windows_lib() });
