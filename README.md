@@ -2,7 +2,7 @@
 
 **Lightweight by design. Fast by nature.**
 
-[English](#english) · [简体中文](#简体中文)
+[English](#english) · [Roadmap](#roadmap) · [简体中文](#简体中文) · [开发路线](#开发路线)
 
 ## English
 
@@ -38,6 +38,40 @@ cargo test --locked --release
 
 English messages live in the Slint components under `ui/`. Update `translations/zh-CN/LC_MESSAGES/velora.po` alongside any copy change. The catalog test checks single-line messages across all components. Verify both languages and themes, then reopen the app to check persistence.
 
+### Roadmap
+
+**Released:** [v0.2.0](https://github.com/VincentLiu1999/Velora/releases/tag/v0.2.0) includes six interactive pages with sample data. **On `main`, not yet released:** automatic decimal units. See the [changelog](CHANGELOG.md) for shipped changes. The milestones below are proposals, not available features or release dates.
+
+#### v0.3.0 — Core integration review and validation
+
+Mihomo is not integrated. The architecture and distribution model are undecided. Complete the review before committing to an implementation.
+
+1. **Review licensing.** Record the exact component versions, applicable licenses, redistribution terms and any source or notice requirements. Resolve open questions before packaging.
+2. **Define user controls.** Specify what runs, what data it can access and what happens on exit. Require an explicit start action. Keep Windows proxy settings unchanged in this milestone.
+3. **Design status and errors.** Separate sample data from verified status. Cover unavailable, stopped, starting, running and failed states in both languages. Never present an unavailable measurement as zero.
+4. **Validate on an approved test system.** Check clean startup, repeated start and stop, invalid configuration, unexpected termination and app exit. If policy blocks execution, stop and report the reason without retrying automatically.
+
+**Acceptance:** Licensing and architecture decisions are documented. Tests demonstrate accurate status, responsive controls, resource cleanup and unchanged Windows proxy settings. UI simulations alone do not qualify for release.
+
+#### Planned milestones after v0.3.0
+
+| Version | Steps in order | Acceptance check |
+| --- | --- | --- |
+| v0.4.0 · Profiles and nodes | Validate a local profile, preview subscription changes, then support node selection and rollback. | A failed import preserves the last valid profile. A successful selection agrees across pages after restart. |
+| v0.5.0 · Windows and tray | Add tray controls, explain the proposed proxy change, then offer explicit enable, disable and restore actions. | Cancel leaves Windows unchanged. Restore preserves unrelated changes made by other apps. |
+| v0.6.0 · Live activity | Distinguish live and sample views, display rates and totals, then add bounded connection and log histories. | Compare against known byte counts. Check disconnects, filter results, history limits and redaction of private data. |
+| v0.7.0 · Rules and configuration | Add validation, preview changes, then allow users to apply or revert them. | Invalid edits identify the problem without replacing working settings. Revert restores the previous configuration. |
+| v0.8.0 · Advanced network settings | Review each proposed option, show its impact and compatibility, then add opt-in controls and reset behavior. | Unsupported options explain why they are unavailable. Reset restores only settings owned by Velora. |
+| v0.9.0 · Performance and stability | Establish a release-build baseline, measure startup, idle CPU and memory, then run extended sessions and recovery tests. | Publish the test conditions and before/after measurements. Investigate regressions and unbounded growth. |
+| v1.0.0 · Stable release | Freeze scope, test fresh installs, upgrades and rollback, then finish security, licensing and documentation reviews. | Windows 10 and 11 x64 pass the release checklist. No release-blocking defects remain; known limitations are documented. |
+
+#### Release checklist for each milestone
+
+1. Run the build and verification commands above. Check keyboard navigation, minimum window size, both languages, both themes and saved preferences.
+2. Update the version and bilingual changelog. Review the diff for private data, commit and verify the exact revision on the remote.
+3. Build the Windows x64 executable with local source paths remapped. Test that artifact, check for embedded local paths, record signing status and generate SHA-256 checksums.
+4. Prepare bilingual release notes and a draft. Verify the attachments, publish under a new tag, then check the tag target and the downloaded executable's checksum. Mark preview builds as pre-releases.
+
 ## 简体中文
 
 Velora 是一款使用 Rust 和 Slint 构建的 Windows 10/11 x64 原生桌面客户端。**0.2.0 是可交互的界面预览版**，不包含 Mihomo 内核，不代理流量，不下载订阅，也不更改 Windows 系统代理。
@@ -71,3 +105,37 @@ cargo test --locked --release
 ```
 
 英文源文案位于 `ui/` 下的 Slint 组件中。修改时同步更新 `translations/zh-CN/LC_MESSAGES/velora.po`。翻译测试会检查所有组件中的单行文案。请验证两种语言和主题，然后重新打开应用，确认偏好已保存。
+
+### 开发路线
+
+**已发布：** [v0.2.0](https://github.com/VincentLiu1999/Velora/releases/tag/v0.2.0) 提供六个可交互的示例页面。**已合入 `main`，尚未发布：** 十进制单位自动换算。已发布内容见[更新日志](CHANGELOG.md)。以下版本均为计划，不代表功能已经可用，也不承诺发布日期。
+
+#### v0.3.0 — 内核集成评估与验证
+
+目前尚未接入 Mihomo，架构和分发方式也未定案。先完成评估，再确定实现方案。
+
+1. **核对许可。** 记录各组件的确切版本、适用许可证、再分发条款，以及源码提供和版权声明要求。打包前解决未决问题。
+2. **明确用户控制范围。** 说明将运行哪些组件、可访问哪些数据、退出后如何处理。仅在用户主动操作后启动。本阶段不更改 Windows 系统代理设置。
+3. **设计状态和错误提示。** 将示例数据与已验证的运行状态分开。中英文界面均覆盖不可用、已停止、启动中、运行中和失败状态。无法取得的测量值不能显示为零。
+4. **在获准的测试环境中验证。** 依次检查首次启动、重复启停、无效配置、意外终止和应用退出。若设备策略阻止运行，停止操作并说明原因，不自动重试。
+
+**验收标准：** 许可和架构决策有记录，实测状态准确、控件响应正常、退出后资源已释放，且 Windows 系统代理设置保持不变。仅通过模拟界面测试不能发布本阶段版本。
+
+#### v0.3.0 之后的计划
+
+| 版本 | 开发步骤（按顺序） | 验收标准 |
+| --- | --- | --- |
+| v0.4.0 · 配置与节点 | 校验本地配置，预览订阅变更，再支持节点选择和回滚。 | 导入失败时保留上次有效配置；选择成功后重启，各页显示一致。 |
+| v0.5.0 · Windows 与托盘 | 添加托盘控件，说明拟修改的代理设置，再提供明确的启用、停用和恢复操作。 | 取消操作不改变系统设置；恢复时保留其他应用所做的无关更改。 |
+| v0.6.0 · 实时活动 | 区分实时和示例视图，展示速率与累计流量，再为连接和日志历史设置容量上限。 | 用已知字节数核对结果，验证断连、筛选、历史容量上限和隐私数据脱敏。 |
+| v0.7.0 · 规则与配置 | 增加校验和变更预览，再支持应用或撤销更改。 | 无效编辑会明确指出问题，不覆盖可用设置；撤销可恢复上一份配置。 |
+| v0.8.0 · 高级网络设置 | 逐项评估候选功能，说明影响和兼容性，再提供手动启用及重置选项。 | 不支持的选项说明原因；重置只恢复由 Velora 管理的设置。 |
+| v0.9.0 · 性能与稳定性 | 建立发布构建基线，测量启动耗时、空闲 CPU 和内存占用，再进行长时间运行和故障恢复测试。 | 公布测试条件及优化前后数据，排查性能回退与资源持续增长。 |
+| v1.0.0 · 稳定版 | 冻结功能范围，验证全新安装、升级和回滚，完成安全、许可和文档审查。 | Windows 10 和 11 x64 均通过发布检查，不存在阻碍发布的缺陷，并已记录已知限制。 |
+
+#### 每个里程碑的发布检查
+
+1. 执行上文构建与验证命令，检查键盘导航、最小窗口、中英文、深浅色主题和偏好保存。
+2. 更新版本号和双语更新日志。审查差异并排除私有数据，提交后核对远端的完整提交编号。
+3. 映射本机源码路径后构建 Windows x64 程序。实测待发布程序，检查是否残留本机路径，记录签名状态并生成 SHA-256 校验清单。
+4. 编写双语发布说明并创建草稿。核对附件后使用新标签发布，再检查标签指向及回下载程序的校验值。预览版本标记为预发布版。
