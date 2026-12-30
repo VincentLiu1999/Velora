@@ -30,13 +30,15 @@ Startup is synchronous on the worker. Cancellation is checked around the native 
 
 | Component | Version reviewed | Terms and decision |
 | --- | --- | --- |
-| [Mihomo](https://github.com/MetaCubeX/mihomo/tree/d3dadabf36a8bc9b957f3b023e2b41d47cc17cd0) | v1.19.36, d3dadabf36a8bc9b957f3b023e2b41d47cc17cd0 | [GNU GPL v3](https://github.com/MetaCubeX/mihomo/blob/v1.19.36/LICENSE). Treat the linked result as a combined work, not an aggregate. Do not distribute until the owner approves compatible terms for the whole work. |
+| [Mihomo](https://github.com/MetaCubeX/mihomo/tree/d3dadabf36a8bc9b957f3b023e2b41d47cc17cd0) | v1.19.36, d3dadabf36a8bc9b957f3b023e2b41d47cc17cd0 | [GNU GPL v3](https://github.com/MetaCubeX/mihomo/blob/v1.19.36/LICENSE). Treat the linked result as a combined work, not an aggregate. |
 | [Go runtime](https://go.dev/LICENSE) | 1.26.12 | BSD-style terms; include the license, copyright and disclaimer. Audit linked runtime support and transitive modules separately. |
-| [Slint](https://crates.io/crates/slint/1.19.1) and [slint-build](https://crates.io/crates/slint-build/1.19.1) | 1.19.1 | GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0. Review the GPL option for the combined distribution, including generated code and runtime dependencies. |
-| [sys-locale](https://crates.io/crates/sys-locale/0.3.2) | 0.3.2 | MIT OR Apache-2.0. Preserve the copyright and permission notice if using MIT. |
-| Velora | 0.2.0 development tree | No project distribution license selected here. A private repository is not permission to relicense it. |
+| [Slint](https://crates.io/crates/slint/1.19.1) and [slint-build](https://crates.io/crates/slint-build/1.19.1) | 1.19.1 | Select GPL-3.0-only from the available alternatives. Check generated code and runtime dependencies separately. |
+| [sys-locale](https://crates.io/crates/sys-locale/0.3.2) | 0.3.2 | Select MIT from MIT OR Apache-2.0. Retain the copyright and permission notice. |
+| Velora | Current source tree | [GPL-3.0-only](../LICENSE), including the Rust client and Go adapter. This decision does not relicense dependencies. |
 
-Prior to packaging, pin the exact upstream source revision, toolchain and dependencies. Review the actual linked dependency graph, artwork and runtime licenses; retain copyright, license, modification and warranty notices. Include the GPL text. For a downloadable GPL build, plan equivalent access for recipients to the exact complete Corresponding Source, including the client, adapter, modifications, build and installation scripts and required dependency sources, at no extra charge. Supply installation information if required. An upstream tag alone does not satisfy this review. No core artifact or third-party source is included in this change.
+The [third-party notices](../THIRD_PARTY_NOTICES.md) cover direct dependencies and the Go runtime, not a complete release inventory. Before packaging, compare the actual linked graph against the pinned sources and toolchains. Review artwork, generated code and runtime licenses; retain copyright, license, modification and warranty notices. Include the GPL text. Block publication if any terms remain unresolved.
+
+For downloads under GPL section 6(d), provide equivalent access at no extra charge to the complete Corresponding Source of the exact executable. Include the client, adapter, modifications, build and installation scripts and required dependency sources. Publish clear source access instructions next to the binary, test them without maintainer credentials and keep the source available as required. Supply installation information if applicable. Neither an upstream tag nor a repository archive missing required sources is sufficient.
 
 ## Evidence required before release
 

@@ -1,5 +1,7 @@
 # Velora
 
+[![License: GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue.svg)](LICENSE)
+
 **Lightweight by design. Fast by nature.**
 
 [English](#english) · [Roadmap](#roadmap) · [简体中文](#简体中文) · [开发路线](#开发路线)
@@ -45,13 +47,17 @@ go -C native/mihomo test -mod=readonly ./...
 
 English messages live in the Slint components under `ui/`. Update `translations/zh-CN/LC_MESSAGES/velora.po` alongside any copy change. The catalog test checks single-line messages across all components. Verify both languages and themes, then reopen the app to check persistence.
 
+### License
+
+Copyright © 2026 Velora contributors. You may redistribute and modify Velora under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`). Velora comes without warranty, to the extent permitted by law. Third-party components retain their own licenses. See [third-party notices](THIRD_PARTY_NOTICES.md).
+
 ### Roadmap
 
 **Released:** [v0.2.0](https://github.com/VincentLiu1999/Velora/releases/tag/v0.2.0) includes six interactive pages with sample data. **In development:** automatic decimal units and offline validation of embedded Mihomo. See the [changelog](CHANGELOG.md) for shipped changes. The milestones below are plans, not release dates.
 
 #### v0.3.0 — Core integration review and validation
 
-**In progress.** The default Windows x64 build links Mihomo into Velora. Distribution still requires approval of compatible licensing terms and completion of the [integration and release checks](docs/core-integration.md).
+**In progress.** The default Windows x64 build links Mihomo into Velora. Before distributing binaries, complete the [dependency, corresponding source and release checks](docs/core-integration.md).
 
 1. **Review licensing.** Record the exact component versions, applicable licenses, redistribution terms and any source or notice requirements. Resolve open questions before packaging.
 2. **Define user controls.** Specify what runs, what data it can access and what happens on exit. Support automatic startup with Velora and manual controls. Keep Windows proxy settings unchanged in this milestone.
@@ -77,7 +83,8 @@ English messages live in the Slint components under `ui/`. Update `translations/
 1. Run the build and verification commands above. Check keyboard navigation, minimum window size, both languages, both themes and saved preferences.
 2. Update the version and bilingual changelog. Review the diff for private data, commit and verify the exact revision on the remote.
 3. Build the Windows x64 executable with local source paths remapped. Test that artifact, check for embedded local paths, record signing status and generate SHA-256 checksums.
-4. Prepare bilingual release notes and a draft. Verify the attachments, publish under a new tag, then check the tag target and the downloaded executable's checksum. Mark preview builds as pre-releases.
+4. Prepare a bilingual draft with the GPL text, applicable third-party notices and a link to the complete Corresponding Source for that exact binary. Verify the attachments and source access before publication.
+5. Publish under a new tag, then check the tag target and the downloaded executable's checksum. Mark preview builds as pre-releases.
 
 ## 简体中文
 
@@ -120,13 +127,17 @@ go -C native/mihomo test -mod=readonly ./...
 
 英文源文案位于 `ui/` 下的 Slint 组件中。修改时同步更新 `translations/zh-CN/LC_MESSAGES/velora.po`。翻译测试会检查所有组件中的单行文案。请验证两种语言和主题，然后重新打开应用，确认偏好已保存。
 
+### 开源许可
+
+版权所有 © 2026 Velora 贡献者。你可以依照 [GNU 通用公共许可证（仅第 3 版）](LICENSE)（`GPL-3.0-only`）再分发和修改 Velora。在法律允许的范围内，Velora 不提供任何担保。第三方组件保留各自的许可条款，详见[第三方许可声明](THIRD_PARTY_NOTICES.md)。
+
 ### 开发路线
 
 **已发布：** [v0.2.0](https://github.com/VincentLiu1999/Velora/releases/tag/v0.2.0) 提供六个可交互的示例页面。**开发中：** 十进制单位自动换算和内嵌 Mihomo 离线验证。已发布内容见[更新日志](CHANGELOG.md)。以下版本均为计划，不承诺发布日期。
 
 #### v0.3.0 — 内核集成评估与验证
 
-**开发中。** Windows x64 默认构建已将 Mihomo 直接链接到 Velora 进程中。分发前仍需批准兼容的许可条款并完成[集成及发布检查](docs/core-integration.md)。
+**开发中。** Windows x64 默认构建已将 Mihomo 直接链接到 Velora 进程中。分发二进制程序前，仍需完成[依赖许可、对应源码及发布检查](docs/core-integration.md)。
 
 1. **核对许可。** 记录各组件的确切版本、适用许可证、再分发条款，以及源码提供和版权声明要求。打包前解决未决问题。
 2. **明确用户控制范围。** 说明将运行哪些组件、可访问哪些数据、退出后如何处理。支持随应用自动启动内核和手动启停。本阶段不更改 Windows 系统代理设置。
@@ -152,4 +163,5 @@ go -C native/mihomo test -mod=readonly ./...
 1. 执行上文构建与验证命令，检查键盘导航、最小窗口、中英文、深浅色主题和偏好保存。
 2. 更新版本号和双语更新日志。审查差异并排除私有数据，提交后核对远端的完整提交编号。
 3. 映射本机源码路径后构建 Windows x64 程序。实测待发布程序，检查是否残留本机路径，记录签名状态并生成 SHA-256 校验清单。
-4. 编写双语发布说明并创建草稿。核对附件后使用新标签发布，再检查标签指向及回下载程序的校验值。预览版本标记为预发布版。
+4. 编写双语发布草稿，提供 GPL 正文、适用的第三方许可声明，以及该二进制程序完整对应源码的链接。发布前核对附件并确认源码可访问。
+5. 使用新标签发布，再检查标签指向及回下载程序的校验值。预览版本标记为预发布版。
