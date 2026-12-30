@@ -1,4 +1,4 @@
-use super::{AppWindow, Preview};
+use super::{AppWindow, Core, CoreState, Preview};
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
 use slint::platform::{Platform, WindowAdapter};
 use slint::{ComponentHandle, Model, PlatformError};
@@ -17,8 +17,14 @@ fn preview_selection_follows_the_subscription_and_survives_translation() {
     slint::platform::set_platform(Box::new(Headless)).unwrap();
     let window = AppWindow::new().unwrap();
     super::setup_preview(&window);
+    super::setup_core(&window);
+    let core = window.global::<Core>();
     let demo = window.global::<Preview>();
     slint::select_bundled_translation("en").unwrap();
+    assert_eq!(core.get_status(), "Unavailable");
+    assert!(!core.get_can_start());
+    core.invoke_start();
+    assert_eq!(core.get_state(), CoreState::Unavailable);
     assert_eq!(demo.get_titles().row_count(), 6);
     assert_eq!(demo.get_download().unit, "MB/s");
     assert_eq!(demo.get_upload().unit, "kB/s");
@@ -35,6 +41,8 @@ fn preview_selection_follows_the_subscription_and_survives_translation() {
     assert_eq!(demo.get_node().code, "SEA");
     demo.set_node_index(1);
     assert_eq!(demo.get_node().name, "San Francisco");
+    assert_eq!(core.get_state(), CoreState::Unavailable);
+    check_core_labels(&core);
     slint::select_bundled_translation("zh-CN").unwrap();
     assert_ne!(demo.get_node().name, "San Francisco");
     assert_eq!(demo.get_node().code, "SFO");
@@ -42,4 +50,42 @@ fn preview_selection_follows_the_subscription_and_survives_translation() {
 
     let fresh = AppWindow::new().unwrap();
     assert_eq!(fresh.global::<Preview>().get_node().code, "TYO");
+}
+
+fn check_core_labels(core: &Core<'_>) {
+    for state in [
+        CoreState::Unavailable,
+        CoreState::Stopped,
+        CoreState::Starting,
+        CoreState::Running,
+        CoreState::Stopping,
+        CoreState::Failed,
+        CoreState::InvalidConfig,
+        CoreState::UnexpectedExit,
+        CoreState::Blocked,
+    ] {
+        slint::select_bundled_translation("en").unwrap();
+        core.set_state(state);
+        let label = core.get_status();
+        let detail = core.get_detail();
+        assert!(!label.is_empty() && !detail.is_empty());
+        assert_eq!(
+            core.get_active(),
+            matches!(state, CoreState::Starting | CoreState::Running)
+        );
+        assert_eq!(
+            core.get_can_start(),
+            matches!(
+                state,
+                CoreState::Stopped
+                    | CoreState::Failed
+                    | CoreState::InvalidConfig
+                    | CoreState::UnexpectedExit
+            )
+        );
+        slint::select_bundled_translation("zh-CN").unwrap();
+        assert_eq!(core.get_state(), state);
+        assert_ne!(core.get_status(), label);
+        assert_ne!(core.get_detail(), detail);
+    }
 }

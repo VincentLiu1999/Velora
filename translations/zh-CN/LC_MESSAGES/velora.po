@@ -145,14 +145,62 @@ msgstr "示例订阅即将到期"
 msgid "Sample profile loaded"
 msgstr "已加载示例配置"
 
-msgid "About this preview"
-msgstr "关于预览版"
+msgid "Mihomo core"
+msgstr "Mihomo 内核"
 
-msgid "Sample selections and filters reset when you close Velora."
-msgstr "关闭 Velora 后，示例选择和筛选条件会重置。"
+msgid "Unavailable"
+msgstr "不可用"
 
-msgid "This preview does not route network traffic."
-msgstr "此预览版仅展示界面，不会代理网络流量。"
+msgid "Stopped"
+msgstr "已停止"
+
+msgid "Starting"
+msgstr "启动中"
+
+msgid "Running"
+msgstr "运行中"
+
+msgid "Stopping"
+msgstr "停止中"
+
+msgid "Failed"
+msgstr "失败"
+
+msgid "Start core"
+msgstr "启动内核"
+
+msgid "Stop core"
+msgstr "停止内核"
+
+msgid "This build does not include the Mihomo library."
+msgstr "当前版本未包含 Mihomo 内核库。"
+
+msgid "Device policy blocked the core. Contact your administrator."
+msgstr "设备策略阻止了内核运行，请联系管理员。"
+
+msgid "Mihomo rejected the configuration."
+msgstr "Mihomo 未能通过配置校验。"
+
+msgid "Mihomo stopped unexpectedly."
+msgstr "Mihomo 意外停止。"
+
+msgid "An internal error interrupted the core session."
+msgstr "内部错误导致内核会话中断。"
+
+msgid "Waiting for Mihomo to confirm it is ready."
+msgstr "正在等待 Mihomo 确认就绪。"
+
+msgid "Waiting for Mihomo to release its resources."
+msgstr "正在等待 Mihomo 释放资源。"
+
+msgid "Mihomo is running inside Velora. It stops when you exit."
+msgstr "Mihomo 正在 Velora 进程内运行，退出应用后将停止。"
+
+msgid "Start Mihomo inside Velora for this session only."
+msgstr "在 Velora 进程内启动 Mihomo，仅本次会话有效。"
+
+msgid "No traffic is routed. Windows proxy settings stay unchanged."
+msgstr "不代理流量，不更改 Windows 系统代理设置。"
 
 msgid "Preferences"
 msgstr "偏好设置"

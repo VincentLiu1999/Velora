@@ -5,8 +5,9 @@ import { Overview } from "overview.slint";
 import { Nodes, Subscriptions } from "catalog.slint";
 import { Connections, Logs } from "activity.slint";
 import { Settings } from "settings.slint";
+import { Core, CoreState } from "core.slint";
 
-export { Preview, Speed }
+export { Preview, Speed, Core, CoreState }
 
 component NavItem inherits Action {
     in property <int> index;
@@ -92,7 +93,7 @@ export component AppWindow inherits Window {
         HorizontalLayout {
             height: 40px;
             Label { text: Preview.titles[Preview.page]; font-size: 27px; font-weight: 700; horizontal-stretch: 1; }
-            Rectangle {
+            if Preview.page != 5: Rectangle {
                 width: notice.preferred-width + 42px;
                 Rectangle {
                     height: 30px;

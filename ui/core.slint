@@ -1,0 +1,58 @@
+import { Action, Caption, Card, Colors, Heading, Label } from "controls.slint";
+
+export enum CoreState { unavailable, stopped, starting, running, stopping, failed, invalid-config, unexpected-exit, blocked }
+
+export global Core {
+    in-out property <CoreState> state: CoreState.unavailable;
+    callback start();
+    callback stop();
+    out property <bool> active: state == CoreState.starting || state == CoreState.running;
+    out property <bool> failed: state == CoreState.failed || state == CoreState.invalid-config || state == CoreState.unexpected-exit || state == CoreState.blocked;
+    out property <bool> can-start: state == CoreState.stopped || (failed && state != CoreState.blocked);
+    out property <color> tone: failed ? Colors.amber : state == CoreState.running ? Colors.aqua : state == CoreState.unavailable ? Colors.muted : Colors.accent;
+    out property <string> status: state == CoreState.unavailable ? @tr("Unavailable") :
+        state == CoreState.stopped ? @tr("Stopped") :
+        state == CoreState.starting ? @tr("Starting") :
+        state == CoreState.running ? @tr("Running") :
+        state == CoreState.stopping ? @tr("Stopping") : @tr("Failed");
+    out property <string> detail: state == CoreState.unavailable ? @tr("This build does not include the Mihomo library.") :
+        state == CoreState.blocked ? @tr("Device policy blocked the core. Contact your administrator.") :
+        state == CoreState.invalid-config ? @tr("Mihomo rejected the configuration.") :
+        state == CoreState.unexpected-exit ? @tr("Mihomo stopped unexpectedly.") :
+        state == CoreState.failed ? @tr("An internal error interrupted the core session.") :
+        state == CoreState.starting ? @tr("Waiting for Mihomo to confirm it is ready.") :
+        state == CoreState.stopping ? @tr("Waiting for Mihomo to release its resources.") :
+        state == CoreState.running ? @tr("Mihomo is running inside Velora. It stops when you exit.") :
+        @tr("Start Mihomo inside Velora for this session only.");
+}
+
+export component CorePanel inherits Card {
+    height: 156px;
+    VerticalLayout {
+        padding: 24px;
+        spacing: 10px;
+        HorizontalLayout {
+            height: 36px;
+            spacing: 12px;
+            Heading { text: @tr("Mihomo core"); }
+            Rectangle {
+                width: badge.preferred-width + 34px;
+                height: 26px;
+                border-radius: 13px;
+                background: Core.tone.transparentize(0.89);
+                Rectangle { x: 11px; width: 6px; height: 6px; border-radius: 3px; background: Core.tone; }
+                badge := Caption { x: 23px; text: Core.status; color: Core.tone; font-weight: 600; }
+            }
+            Rectangle { horizontal-stretch: 1; }
+            if Core.active || Core.can-start: button := Action {
+                width: 132px;
+                label: Core.active ? @tr("Stop core") : @tr("Start core");
+                background: self.hovered ? Colors.edge : Colors.tint;
+                activated => { if Core.active { Core.stop(); } else if Core.can-start { Core.start(); } }
+                Label { text: button.label; color: Colors.accent; font-weight: 600; horizontal-alignment: center; }
+            }
+        }
+        Label { text: Core.detail; color: Core.failed ? Colors.amber : Colors.ink; }
+        Caption { text: @tr("No traffic is routed. Windows proxy settings stay unchanged."); }
+    }
+}

@@ -17,6 +17,8 @@ Velora is a native desktop client for Windows 10 and 11 x64 built with Rust and 
 
 The development build uses decimal SI prefixes for sample rates and totals. Each direction selects its own unit: 1,000 B/s = 1 kB/s, 1,000 kB/s = 1 MB/s and 1,000 MB/s = 1 GB/s. The chart still uses example data, not live traffic.
 
+**Development build only:** Settings → Mihomo core reports **Unavailable** because this build does not link the library. No executable is downloaded or launched. Changing a sample node does not change core status.
+
 ### Build on Windows
 
 Install Rustup with the x64 MSVC host, Visual Studio 2022 Build Tools with the MSVC v143 x64/x86 tools, and a Windows SDK. Rustup selects the pinned toolchain. Run these commands from the repository root in PowerShell:
@@ -40,11 +42,11 @@ English messages live in the Slint components under `ui/`. Update `translations/
 
 ### Roadmap
 
-**Released:** [v0.2.0](https://github.com/VincentLiu1999/Velora/releases/tag/v0.2.0) includes six interactive pages with sample data. **On `main`, not yet released:** automatic decimal units. See the [changelog](CHANGELOG.md) for shipped changes. The milestones below are proposals, not available features or release dates.
+**Released:** [v0.2.0](https://github.com/VincentLiu1999/Velora/releases/tag/v0.2.0) includes six interactive pages with sample data. **In development:** automatic decimal units and the core lifecycle interface. See the [changelog](CHANGELOG.md) for shipped changes. The milestones below are plans, not release dates.
 
 #### v0.3.0 — Core integration review and validation
 
-Mihomo is not integrated. The architecture and distribution model are undecided. Complete the review before committing to an implementation.
+**In progress.** The target is a library linked into Velora, not a bundled executable, child process or service. The controller and bilingual status panel are implemented. The Mihomo backend, redistribution review and real-core validation are outstanding. See the [integration decision and release gates](docs/core-integration.md).
 
 1. **Review licensing.** Record the exact component versions, applicable licenses, redistribution terms and any source or notice requirements. Resolve open questions before packaging.
 2. **Define user controls.** Specify what runs, what data it can access and what happens on exit. Require an explicit start action. Keep Windows proxy settings unchanged in this milestone.
@@ -85,6 +87,8 @@ Velora 是一款使用 Rust 和 Slint 构建的 Windows 10/11 x64 原生桌面�
 
 开发版中的示例速率和累计流量采用国际单位制十进制前缀。上传和下载分别选择单位：1,000 B/s = 1 kB/s，1,000 kB/s = 1 MB/s，1,000 MB/s = 1 GB/s。图表仍是示例数据，并非实时流量。
 
+**仅限开发版：**「设置 → Mihomo 内核」显示「不可用」，因为当前构建未链接内核库。应用不会下载或启动内核可执行文件，切换示例节点不会改变内核状态。
+
 ### 在 Windows 上构建
 
 安装默认使用 x64 MSVC 的 Rustup、包含 MSVC v143 x64/x86 工具的 Visual Studio 2022 Build Tools 和 Windows SDK。Rustup 会自动选择项目固定的工具链。在仓库根目录的 PowerShell 中执行：
@@ -108,11 +112,11 @@ cargo test --locked --release
 
 ### 开发路线
 
-**已发布：** [v0.2.0](https://github.com/VincentLiu1999/Velora/releases/tag/v0.2.0) 提供六个可交互的示例页面。**已合入 `main`，尚未发布：** 十进制单位自动换算。已发布内容见[更新日志](CHANGELOG.md)。以下版本均为计划，不代表功能已经可用，也不承诺发布日期。
+**已发布：** [v0.2.0](https://github.com/VincentLiu1999/Velora/releases/tag/v0.2.0) 提供六个可交互的示例页面。**开发中：** 十进制单位自动换算和内核生命周期接口。已发布内容见[更新日志](CHANGELOG.md)。以下版本均为计划，不承诺发布日期。
 
 #### v0.3.0 — 内核集成评估与验证
 
-目前尚未接入 Mihomo，架构和分发方式也未定案。先完成评估，再确定实现方案。
+**开发中。** 目标是将内核库直接链接到 Velora 进程中，不打包独立内核程序，不启动子进程或服务。已完成生命周期控制器和双语状态面板，尚待接入 Mihomo、完成再分发许可审查并进行真实内核验证。详见[架构决策和发布条件](docs/core-integration.md)。
 
 1. **核对许可。** 记录各组件的确切版本、适用许可证、再分发条款，以及源码提供和版权声明要求。打包前解决未决问题。
 2. **明确用户控制范围。** 说明将运行哪些组件、可访问哪些数据、退出后如何处理。仅在用户主动操作后启动。本阶段不更改 Windows 系统代理设置。

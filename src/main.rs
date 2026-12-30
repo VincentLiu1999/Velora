@@ -7,8 +7,42 @@ mod units;
 
 use preferences::{Preferences, settings_path};
 use slint::ComponentHandle;
+use std::{cell::RefCell, rc::Rc};
+use velora::core::{Controller, Failure, Status};
 
 slint::include_modules!();
+
+impl From<Status> for CoreState {
+    fn from(status: Status) -> Self {
+        match status {
+            Status::Unavailable => Self::Unavailable,
+            Status::Stopped => Self::Stopped,
+            Status::Starting => Self::Starting,
+            Status::Running => Self::Running,
+            Status::Stopping => Self::Stopping,
+            Status::Failed(Failure::Internal) => Self::Failed,
+            Status::Failed(Failure::InvalidConfiguration) => Self::InvalidConfig,
+            Status::Failed(Failure::UnexpectedExit) => Self::UnexpectedExit,
+            Status::Failed(Failure::PolicyDenied) => Self::Blocked,
+        }
+    }
+}
+
+fn setup_core(window: &AppWindow) {
+    let weak = window.as_weak();
+    // There is deliberately no fallback to a system executable or a demo backend.
+    let controller = Controller::new(None, move |status| {
+        let _ = weak.upgrade_in_event_loop(move |window| {
+            window.global::<Core>().set_state(status.into());
+        });
+    });
+    let core = window.global::<Core>();
+    core.set_state(controller.status().into());
+    let controller = Rc::new(RefCell::new(controller));
+    let start = controller.clone();
+    core.on_start(move || start.borrow_mut().start());
+    core.on_stop(move || controller.borrow().stop());
+}
 
 fn set_rates(preview: &Preview<'_>, download: u64, upload: u64) {
     preview.set_download(units::rate(download));
@@ -47,6 +81,7 @@ fn update(window: &AppWindow, language: i32, appearance: i32) {
 fn main() -> Result<(), slint::PlatformError> {
     let window = AppWindow::new()?;
     setup_preview(&window);
+    setup_core(&window);
     window.set_version(env!("CARGO_PKG_VERSION").into());
     let preferences = settings_path()
         .and_then(|path| std::fs::read_to_string(path).ok())
