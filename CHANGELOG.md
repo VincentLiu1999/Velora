@@ -1,5 +1,25 @@
 # Changelog / 更新日志
 
+## 0.2.0 — Interactive desktop preview / 交互式桌面预览版
+
+### English
+
+- Replaced the welcome screen with six pages and keyboard-accessible navigation.
+- Added a sample traffic chart, two subscriptions and eight nodes. The overview follows the selected subscription and node.
+- Added protocol filters for connections and severity filters for logs.
+- Moved language and appearance to Settings and extended translation checks to all UI components.
+
+Only language and appearance persist. The preview uses local examples and does not monitor or route traffic.
+
+### 简体中文
+
+- 将欢迎页扩展为六个页面，支持键盘导航。
+- 新增示例流量图、两个示例订阅和八个节点，概览会同步显示所选订阅和节点。
+- 连接页支持按协议筛选，日志页支持按级别筛选。
+- 将语言和外观选项移至设置页，翻译检查覆盖全部界面组件。
+
+仅保存语言和外观偏好。预览版使用本地示例，不监测或代理网络流量。
+
 ## 0.1.0 — Desktop preview / 桌面预览版
 
 ### English

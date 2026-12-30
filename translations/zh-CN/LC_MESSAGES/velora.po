@@ -4,11 +4,152 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-msgid "Desktop preview"
-msgstr "桌面预览版"
+msgid "Overview"
+msgstr "概览"
 
-msgid "Welcome to Velora"
-msgstr "欢迎使用 Velora"
+msgid "Nodes"
+msgstr "节点"
+
+msgid "Subscriptions"
+msgstr "订阅"
+
+msgid "Connections"
+msgstr "连接"
+
+msgid "Logs"
+msgstr "日志"
+
+msgid "Settings"
+msgstr "设置"
+
+msgid "Sample data · No traffic routed"
+msgstr "示例数据 · 不代理流量"
+
+msgid "Selected node"
+msgstr "已选节点"
+
+msgid "Change node"
+msgstr "切换节点"
+
+msgid "Traffic"
+msgstr "流量趋势"
+
+msgid "1 min"
+msgstr "1 分钟"
+
+msgid "5 min"
+msgstr "5 分钟"
+
+msgid "Download"
+msgstr "下载"
+
+msgid "Upload"
+msgstr "上传"
+
+msgid "Sample applications"
+msgstr "示例应用数"
+
+msgid "Tokyo"
+msgstr "东京"
+
+msgid "Singapore"
+msgstr "新加坡"
+
+msgid "Seoul"
+msgstr "首尔"
+
+msgid "Sydney"
+msgstr "悉尼"
+
+msgid "Seattle"
+msgstr "西雅图"
+
+msgid "San Francisco"
+msgstr "旧金山"
+
+msgid "London"
+msgstr "伦敦"
+
+msgid "Frankfurt"
+msgstr "法兰克福"
+
+msgid "Switch subscription"
+msgstr "切换订阅"
+
+msgid "Latencies are examples, not measurements."
+msgstr "延迟为示例值，并非实际测速结果。"
+
+msgid "Choose a sample subscription to change the available nodes."
+msgstr "选择示例订阅后，节点列表会随之更新。"
+
+msgid "View nodes"
+msgstr "查看节点"
+
+msgid "Applications"
+msgstr "应用列表"
+
+msgid "Application"
+msgstr "应用"
+
+msgid "Protocol"
+msgstr "协议"
+
+msgid "Browser"
+msgstr "浏览器"
+
+msgid "Video call"
+msgstr "视频通话"
+
+msgid "Mail"
+msgstr "邮件"
+
+msgid "Cloud sync"
+msgstr "云同步"
+
+msgid "Audio stream"
+msgstr "音频播放"
+
+msgid "All"
+msgstr "全部"
+
+msgid "Sample events"
+msgstr "示例事件"
+
+msgid "Info"
+msgstr "信息"
+
+msgid "Warning"
+msgstr "警告"
+
+msgid "Time"
+msgstr "时间"
+
+msgid "Level"
+msgstr "级别"
+
+msgid "Message"
+msgstr "消息"
+
+msgid "Sample session ended"
+msgstr "示例会话已结束"
+
+msgid "High latency on the sample route"
+msgstr "示例线路延迟较高"
+
+msgid "Sample session started"
+msgstr "示例会话已开始"
+
+msgid "Sample subscription expires soon"
+msgstr "示例订阅即将到期"
+
+msgid "Sample profile loaded"
+msgstr "已加载示例配置"
+
+msgid "About this preview"
+msgstr "关于预览版"
+
+msgid "Sample selections and filters reset when you close Velora."
+msgstr "关闭 Velora 后，示例选择和筛选条件会重置。"
 
 msgid "This preview does not route network traffic."
 msgstr "此预览版仅展示界面，不会代理网络流量。"

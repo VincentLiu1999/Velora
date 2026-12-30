@@ -1,6 +1,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod preferences;
+#[cfg(test)]
+mod preview_tests;
 
 use preferences::{Preferences, settings_path};
 use slint::ComponentHandle;

@@ -1,0 +1,61 @@
+import { Caption, Card, Colors, Divider, Heading, Label, Segments } from "controls.slint";
+
+component Setting inherits HorizontalLayout {
+    in property <string> label;
+    in property <[string]> choices;
+    in property <int> selection;
+    callback change(int);
+    spacing: 12px;
+    Label { text: root.label; font-weight: 600; font-size: 15px; horizontal-stretch: 1; }
+    Segments {
+        width: min(448px, root.width * 0.72);
+        choices: root.choices;
+        selection: root.selection;
+        change(i) => { root.change(i); }
+    }
+}
+
+export component Settings inherits VerticalLayout {
+    in property <int> language;
+    in property <int> appearance;
+    in property <bool> save-failed;
+    callback choose-language(int);
+    callback choose-appearance(int);
+    alignment: start;
+    spacing: 18px;
+    Card {
+        height: 240px;
+        VerticalLayout {
+            padding: 24px;
+            spacing: 14px;
+            Heading { text: @tr("Preferences"); }
+            Setting {
+                label: @tr("Display language");
+                choices: [@tr("System"), "English", @tr("Simplified Chinese")];
+                selection: root.language;
+                change(i) => { root.choose-language(i); }
+            }
+            Divider {}
+            Setting {
+                label: @tr("Appearance");
+                choices: [@tr("System"), @tr("Light"), @tr("Dark")];
+                selection: root.appearance;
+                change(i) => { root.choose-appearance(i); }
+            }
+            Caption {
+                text: root.save-failed ? @tr("Could not save preferences. Changes apply to this session only.") : @tr("Preferences are saved on this device.");
+                color: root.save-failed ? Colors.amber : Colors.muted;
+            }
+        }
+    }
+    Card {
+        height: 148px;
+        VerticalLayout {
+            padding: 24px;
+            spacing: 10px;
+            Heading { text: @tr("About this preview"); }
+            Label { text: @tr("This preview does not route network traffic."); }
+            Caption { text: @tr("Sample selections and filters reset when you close Velora."); }
+        }
+    }
+}

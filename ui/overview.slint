@@ -1,0 +1,143 @@
+import { Action, Caption, Card, Colors, Divider, Heading, Label, Meter, Segments } from "controls.slint";
+import { Preview } from "preview.slint";
+
+component Hero inherits Rectangle {
+    border-radius: 18px;
+    clip: true;
+    Image { source: @image-url("../assets/dusk.svg"); width: 100%; height: 100%; image-fit: cover; }
+    VerticalLayout {
+        padding-left: 28px;
+        spacing: 9px;
+        alignment: center;
+        Label { text: @tr("Selected node") + "   /   " + Preview.plan.name; color: #d4d9ff; font-weight: 500; }
+        HorizontalLayout {
+            height: 42px;
+            alignment: start;
+            spacing: 15px;
+            Label { text: Preview.node.name; font-size: 32px; font-weight: 700; color: white; }
+            Label { text: Preview.node.latency + " ms"; color: #b4f6ee; font-weight: 600; font-size: 16px; }
+        }
+        Rectangle { height: 2px; }
+        Action {
+            label: @tr("Change node");
+            width: 145px;
+            height: 36px;
+            background: self.hovered ? #e3e3ff : white;
+            border-color: #8c81ff;
+            activated => { Preview.page = 1; }
+            HorizontalLayout {
+                alignment: center;
+                spacing: 10px;
+                Label { text: @tr("Change node"); font-weight: 600; color: #35307f; }
+                Image { source: @image-url("../assets/arrow.svg"); colorize: #35307f; width: 17px; image-fit: contain; }
+            }
+        }
+    }
+}
+
+component Rate inherits VerticalLayout {
+    in property <color> dot;
+    in property <string> label;
+    in property <string> value;
+    spacing: 3px;
+    HorizontalLayout {
+        alignment: start;
+        spacing: 7px;
+        Rectangle {
+            width: 8px;
+            Rectangle { height: 8px; background: root.dot; border-radius: 4px; }
+        }
+        Caption { text: root.label; }
+    }
+    HorizontalLayout {
+        alignment: start;
+        spacing: 6px;
+        Label { text: root.value; font-size: 23px; font-weight: 650; }
+        Caption { text: "MB/s"; }
+    }
+}
+
+component Traffic inherits Card {
+    VerticalLayout {
+        padding: 20px;
+        spacing: 13px;
+        HorizontalLayout {
+            Heading { text: @tr("Traffic"); horizontal-stretch: 1; }
+            Segments {
+                choices: [@tr("1 min"), @tr("5 min")];
+                width: 138px;
+                selection: Preview.range;
+                change(i) => { Preview.range = i; }
+            }
+        }
+        HorizontalLayout {
+            height: 54px;
+            Rate { label: @tr("Download"); dot: #8376ff; value: "12.48"; horizontal-stretch: 1; }
+            Rate { label: @tr("Upload"); dot: #23b9aa; value: "2.62"; horizontal-stretch: 1; }
+        }
+        Rectangle {
+            vertical-stretch: 1;
+            VerticalLayout {
+                alignment: space-between;
+                Divider {} Divider {} Divider {} Divider {}
+            }
+            Image {
+                source: Preview.range == 0 ? @image-url("../assets/minute.svg") : @image-url("../assets/five-minutes.svg");
+                width: 100%;
+                height: 100%;
+                image-fit: fill;
+            }
+        }
+        HorizontalLayout {
+            height: 17px;
+            alignment: space-between;
+            for tick in (Preview.range == 0 ? ["−60 s", "−40 s", "−20 s", "0 s"] : ["−5 min", "−4 min", "−3 min", "−2 min", "−1 min", "0 min"]): Caption { text: tick; }
+        }
+    }
+}
+
+component Shortcut inherits Action {
+    in property <int> page;
+    label: Preview.titles[page];
+    activated => { Preview.page = root.page; }
+    background: self.hovered ? Colors.tint : Colors.surface;
+    border-radius: 16px;
+    border-width: self.focused ? 2px : 1px;
+    border-color: self.focused || self.hovered ? Colors.accent : Colors.edge;
+    VerticalLayout {
+        padding: 19px;
+        spacing: 6px;
+        HorizontalLayout {
+            height: 24px;
+            Label { text: root.label; font-weight: 600; color: Colors.muted; horizontal-stretch: 1; }
+            Image { source: @image-url("../assets/arrow.svg"); colorize: Colors.accent; width: 18px; image-fit: contain; }
+        }
+        @children
+    }
+}
+
+export component Overview inherits VerticalLayout {
+    spacing: 18px;
+    Hero { height: min(236px, root.height * 0.364); }
+    HorizontalLayout {
+        spacing: 18px;
+        Traffic { horizontal-stretch: 1; }
+        VerticalLayout {
+            width: max(206px, root.width * 0.31);
+            spacing: 16px;
+            Shortcut {
+                page: 3;
+                vertical-stretch: 1;
+                Label { text: Preview.flows.length; font-size: 28px; font-weight: 700; vertical-stretch: 1; }
+                Caption { text: @tr("Sample applications"); height: 19px; }
+            }
+            Shortcut {
+                page: 2;
+                vertical-stretch: 1;
+                Label { text: Preview.plan.name; font-size: 22px; font-weight: 650; vertical-stretch: 1; }
+                Meter { fraction: Preview.plan.used / Preview.plan.limit; }
+                Caption { text: Preview.plan.used + " GB  /  " + Preview.plan.limit + " GB"; height: 19px; }
+            }
+        }
+    }
+}

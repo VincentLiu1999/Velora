@@ -1,0 +1,87 @@
+import { Card, Colors, Divider, Heading, Label, Segments } from "controls.slint";
+import { Preview } from "preview.slint";
+
+component Table inherits Card {
+    in property <string> title;
+    in property <[string]> choices;
+    in property <int> selection;
+    callback filter(int);
+    VerticalLayout {
+        padding: 22px;
+        alignment: start;
+        HorizontalLayout {
+            Heading { text: root.title; horizontal-stretch: 1; }
+            Segments {
+                width: 292px;
+                choices: root.choices;
+                selection: root.selection;
+                change(i) => { root.filter(i); }
+            }
+        }
+        Rectangle { height: 14px; }
+        @children
+    }
+}
+
+component Row inherits HorizontalLayout {
+    in property <bool> header;
+    in property <string> first;
+    in property <string> second;
+    in property <color> highlight: Colors.ink;
+    in property <string> third;
+    in property <string> fourth;
+    spacing: 10px;
+    Label { text: root.first; color: root.header ? Colors.muted : Colors.ink; width: root.fourth == "" ? 98px : 160px; }
+    Label { text: root.second; color: root.header ? Colors.muted : root.highlight; width: 102px; }
+    Label { text: root.third; color: root.header ? Colors.muted : Colors.ink; horizontal-stretch: 1; horizontal-alignment: root.fourth == "" ? left : right; }
+    if root.fourth != "": Label { text: root.fourth; color: root.header ? Colors.muted : Colors.ink; width: 120px; horizontal-alignment: right; }
+}
+
+export component Connections inherits Table {
+    title: @tr("Applications");
+    choices: [@tr("All"), "TCP", "UDP"];
+    selection: Preview.protocol;
+    filter(i) => { Preview.protocol = i; }
+    Row {
+        height: 36px;
+        header: true;
+        first: @tr("Application"); second: @tr("Protocol"); third: @tr("Download"); fourth: @tr("Upload");
+    }
+    for flow in Preview.flows: VerticalLayout {
+        visible: Preview.protocol == 0 || flow.protocol == root.choices[Preview.protocol];
+        height: self.visible ? min(78px, root.height * 0.135) : 0px;
+        Divider {}
+        Row {
+            first: flow.application; second: flow.protocol; third: flow.down; fourth: flow.up;
+            highlight: flow.protocol == "TCP" ? Colors.accent : Colors.aqua;
+        }
+    }
+}
+
+struct Entry { time: string, warning: bool, message: string }
+
+export component Logs inherits Table {
+    private property <[Entry]> entries: [
+        {time: "10:04:32", warning: false, message: @tr("Sample session ended")},
+        {time: "10:04:16", warning: true, message: @tr("High latency on the sample route")},
+        {time: "10:03:48", warning: false, message: @tr("Sample session started")},
+        {time: "10:03:15", warning: true, message: @tr("Sample subscription expires soon")},
+        {time: "10:03:01", warning: false, message: @tr("Sample profile loaded")},
+    ];
+    title: @tr("Sample events");
+    choices: [@tr("All"), @tr("Info"), @tr("Warning")];
+    selection: Preview.severity;
+    filter(i) => { Preview.severity = i; }
+    Row { height: 36px; header: true; first: @tr("Time"); second: @tr("Level"); third: @tr("Message"); }
+    for entry in root.entries: VerticalLayout {
+        visible: Preview.severity == 0 || Preview.severity == (entry.warning ? 2 : 1);
+        height: self.visible ? min(78px, root.height * 0.135) : 0px;
+        Divider {}
+        Row {
+            first: entry.time;
+            second: entry.warning ? @tr("Warning") : @tr("Info");
+            highlight: entry.warning ? Colors.amber : Colors.accent;
+            third: entry.message;
+        }
+    }
+}

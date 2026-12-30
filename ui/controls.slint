@@ -1,0 +1,103 @@
+export global Colors {
+    in-out property <bool> dark;
+    out property <color> ink: dark ? #f1f3ff : #1a2139;
+    out property <color> muted: dark ? #aab4ce : #616d86;
+    out property <color> base: dark ? #111421 : #f5f6fb;
+    out property <color> surface: dark ? #1c2031 : #ffffff;
+    out property <color> edge: dark ? #30364c : #e2e6f0;
+    out property <color> accent: dark ? #b8b6ff : #5047cd;
+    out property <color> tint: dark ? #32325a : #eeedff;
+    out property <color> aqua: dark ? #52dfca : #087f78;
+    out property <color> amber: dark ? #ffc673 : #a35908;
+}
+
+export component Label inherits Text {
+    color: Colors.ink;
+    font-size: 14px;
+    vertical-alignment: center;
+    overflow: elide;
+}
+
+export component Caption inherits Label { font-size: 13px; color: Colors.muted; }
+export component Heading inherits Label { font-size: 17px; font-weight: 600; }
+export component Divider inherits Rectangle { height: 1px; background: Colors.edge; }
+
+export component Card inherits Rectangle {
+    background: Colors.surface;
+    border-radius: 16px;
+    border-width: 1px;
+    border-color: Colors.edge;
+}
+
+export component Action inherits Rectangle {
+    in property <string> label;
+    out property <bool> hovered: tap.has-hover;
+    out property <bool> focused: keys.has-focus;
+    callback activated();
+    accessible-role: button;
+    accessible-label: label;
+    accessible-action-default => { root.activated(); }
+    forward-focus: keys;
+    border-radius: 10px;
+    border-width: focused ? 2px : 0px;
+    border-color: Colors.accent;
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) {
+                root.activated();
+                return accept;
+            }
+            return reject;
+        }
+    }
+    @children
+    tap := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.activated(); }
+    }
+}
+
+export component Segments inherits Rectangle {
+    in property <[string]> choices;
+    in property <int> selection;
+    callback change(int);
+    height: 38px;
+    border-radius: 10px;
+    background: Colors.base;
+    HorizontalLayout {
+        padding: 3px;
+        spacing: 2px;
+        for choice[i] in root.choices: segment := Action {
+            private property <bool> selected: i == root.selection;
+            horizontal-stretch: 1;
+            label: choice;
+            accessible-role: radio-button;
+            accessible-checked: selected;
+            border-radius: 8px;
+            border-width: self.focused ? 2px : selected ? 1px : 0px;
+            border-color: self.focused ? Colors.accent : Colors.edge;
+            background: selected ? Colors.surface : self.hovered ? Colors.edge : transparent;
+            activated => { root.change(i); }
+            Label {
+                text: choice;
+                color: segment.selected ? Colors.accent : Colors.muted;
+                font-size: 13px;
+                font-weight: segment.selected ? 600 : 400;
+                horizontal-alignment: center;
+            }
+        }
+    }
+}
+
+export component Meter inherits Rectangle {
+    in property <float> fraction;
+    height: 6px;
+    border-radius: 3px;
+    background: Colors.edge;
+    Rectangle {
+        x: 0px;
+        width: parent.width * root.fraction;
+        background: Colors.accent;
+        border-radius: 3px;
+    }
+}

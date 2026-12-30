@@ -1,0 +1,44 @@
+// Session-only fixtures. No timers, network requests or system integration.
+export struct Node { name: string, code: string, latency: int }
+export struct Plan { name: string, used: int, limit: int, nodes: [Node] }
+export struct Flow { application: string, protocol: string, down: string, up: string }
+
+export global Preview {
+    in-out property <int> page: 0;
+    out property <[string]> titles: [@tr("Overview"), @tr("Nodes"), @tr("Subscriptions"),
+        @tr("Connections"), @tr("Logs"), @tr("Settings")];
+    in-out property <int> plan-index: 0;
+    in-out property <int> node-index: 0;
+    in-out property <int> range: 0;
+    in-out property <int> protocol: 0;
+    in-out property <int> severity: 0;
+    out property <[Plan]> plans: [
+        {name: "Aurora", used: 42, limit: 100, nodes: [
+            {name: @tr("Tokyo"), code: "TYO", latency: 32},
+            {name: @tr("Singapore"), code: "SIN", latency: 48},
+            {name: @tr("Seoul"), code: "SEL", latency: 56},
+            {name: @tr("Sydney"), code: "SYD", latency: 124},
+        ]},
+        {name: "Horizon", used: 36, limit: 50, nodes: [
+            {name: @tr("Seattle"), code: "SEA", latency: 96},
+            {name: @tr("San Francisco"), code: "SFO", latency: 108},
+            {name: @tr("London"), code: "LON", latency: 153},
+            {name: @tr("Frankfurt"), code: "FRA", latency: 169},
+        ]},
+    ];
+    out property <Plan> plan: plans[plan-index];
+    out property <Node> node: plan.nodes[node-index];
+    public function select-plan(index: int) {
+        if (index != plan-index) {
+            node-index = 0;
+            plan-index = index;
+        }
+    }
+    out property <[Flow]> flows: [
+        {application: @tr("Browser"), protocol: "TCP", down: "18.4 MB", up: "820 KB"},
+        {application: @tr("Video call"), protocol: "UDP", down: "9.1 MB", up: "4.8 MB"},
+        {application: @tr("Mail"), protocol: "TCP", down: "742 KB", up: "81 KB"},
+        {application: @tr("Cloud sync"), protocol: "TCP", down: "1.2 MB", up: "6.2 MB"},
+        {application: @tr("Audio stream"), protocol: "UDP", down: "4.5 MB", up: "32 KB"},
+    ];
+}

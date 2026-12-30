@@ -1,0 +1,93 @@
+import { Action, Caption, Colors, Heading, Label, Meter } from "controls.slint";
+import { Preview } from "preview.slint";
+
+component Choice inherits Action {
+    in property <bool> selected;
+    accessible-role: radio-button;
+    accessible-checked: selected;
+    border-radius: 14px;
+    border-width: self.focused ? 2px : 1px;
+    border-color: self.focused || selected || self.hovered ? Colors.accent : Colors.edge;
+    background: selected || self.hovered ? Colors.tint : Colors.surface;
+    HorizontalLayout {
+        padding-left: 21px;
+        padding-right: 21px;
+        spacing: 18px;
+        @children
+        Rectangle {
+            width: 19px;
+            Rectangle {
+                height: 19px;
+                border-radius: 10px;
+                border-width: root.selected ? 5px : 2px;
+                border-color: root.selected ? Colors.accent : Colors.muted;
+                background: Colors.surface;
+            }
+        }
+    }
+}
+
+export component Nodes inherits VerticalLayout {
+    alignment: start;
+    spacing: 12px;
+    HorizontalLayout {
+        height: 42px;
+        Heading { text: Preview.plan.name + "   /   " + Preview.plan.nodes.length; horizontal-stretch: 1; }
+        Action {
+            label: @tr("Switch subscription");
+            width: 176px;
+            background: self.hovered ? Colors.edge : Colors.tint;
+            activated => { Preview.page = 2; }
+            Label { text: parent.label; color: Colors.accent; font-weight: 600; horizontal-alignment: center; }
+        }
+    }
+    for item[i] in Preview.plan.nodes: Choice {
+        height: min(96px, root.height * 0.175);
+        label: item.name + ", " + item.latency + " ms";
+        selected: i == Preview.node-index;
+        activated => { Preview.node-index = i; }
+        Rectangle {
+            width: 54px;
+            Rectangle {
+                height: 36px;
+                border-radius: 10px;
+                background: Colors.base;
+                Label { text: item.code; color: Colors.accent; font-weight: 650; horizontal-alignment: center; }
+            }
+        }
+        Heading { text: item.name; horizontal-stretch: 1; }
+        Label { text: item.latency + " ms"; color: item.latency < 100 ? Colors.aqua : Colors.amber; font-weight: 600; }
+    }
+    Caption { text: @tr("Latencies are examples, not measurements."); }
+}
+
+export component Subscriptions inherits VerticalLayout {
+    alignment: start;
+    spacing: 16px;
+    Caption { text: @tr("Choose a sample subscription to change the available nodes."); }
+    for plan[i] in Preview.plans: Choice {
+        height: min(165px, root.height * 0.35);
+        label: plan.name;
+        selected: i == Preview.plan-index;
+        activated => { Preview.select-plan(i); }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 13px;
+            Heading { text: plan.name; font-size: 20px; }
+            HorizontalLayout {
+                Caption { text: @tr("Nodes") + ": " + plan.nodes.length; horizontal-stretch: 1; }
+                Label { text: plan.used + " GB  /  " + plan.limit + " GB"; }
+            }
+            Meter { fraction: plan.used / plan.limit; }
+        }
+    }
+    Action {
+        width: 180px;
+        height: 41px;
+        label: @tr("View nodes");
+        background: self.hovered ? Colors.edge : Colors.tint;
+        activated => { Preview.page = 1; }
+        Label { text: parent.label; color: Colors.accent; font-weight: 600; horizontal-alignment: center; }
+    }
+}
