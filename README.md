@@ -17,7 +17,7 @@ Velora is a native desktop client for Windows 10 and 11 x64 built with Rust and 
 
 The development build uses decimal SI prefixes for sample rates and totals. Each direction selects its own unit: 1,000 B/s = 1 kB/s, 1,000 kB/s = 1 MB/s and 1,000 MB/s = 1 GB/s. The chart still uses example data, not live traffic.
 
-**Development build only:** Settings → Mihomo core reports **Unavailable** because this build does not link the library. No executable is downloaded or launched. Changing a sample node does not change core status.
+**Development build only:** Go to Settings → Mihomo core and select **Start core** to run the linked Mihomo v1.19.36 library with an offline, reject-only configuration. It starts stopped. Select **Stop core** or exit Velora to end the session. There is no separate core executable, traffic listener, subscription or proxy change. Sample nodes and charts are independent of the core. This is not a distribution build.
 
 ### Build on Windows
 
@@ -28,7 +28,7 @@ cargo build --locked --release
 .\target\release\velora.exe
 ```
 
-The first build needs access to crates.io. The executable embeds the artwork and translation catalog. It does not need a separate web runtime.
+For the default build, add [Go 1.26.12](https://go.dev/dl/) and the `bin` directory of [LLVM-MinGW 20261215 UCRT x64](https://github.com/mstorsjo/llvm-mingw/releases/tag/20261215) to `PATH` first. The first build needs crates.io and the Go module proxy and checksum database. Cargo builds the static core from source and embeds the artwork and translation catalog. No Go installation or web runtime is needed to run Velora. For the UI-only preview without Go, use `cargo build --locked --release --no-default-features`; Settings will show **Unavailable**.
 
 ### Verify a change
 
@@ -36,17 +36,19 @@ The first build needs access to crates.io. The executable embeds the artwork and
 cargo fmt --all --check
 cargo clippy --locked --release --all-targets -- -D warnings
 cargo test --locked --release
+cargo test --locked --release --no-default-features
+go -C native/mihomo test -mod=readonly ./...
 ```
 
 English messages live in the Slint components under `ui/`. Update `translations/zh-CN/LC_MESSAGES/velora.po` alongside any copy change. The catalog test checks single-line messages across all components. Verify both languages and themes, then reopen the app to check persistence.
 
 ### Roadmap
 
-**Released:** [v0.2.0](https://github.com/VincentLiu1999/Velora/releases/tag/v0.2.0) includes six interactive pages with sample data. **In development:** automatic decimal units and the core lifecycle interface. See the [changelog](CHANGELOG.md) for shipped changes. The milestones below are plans, not release dates.
+**Released:** [v0.2.0](https://github.com/VincentLiu1999/Velora/releases/tag/v0.2.0) includes six interactive pages with sample data. **In development:** automatic decimal units and offline validation of embedded Mihomo. See the [changelog](CHANGELOG.md) for shipped changes. The milestones below are plans, not release dates.
 
 #### v0.3.0 — Core integration review and validation
 
-**In progress.** The target is a library linked into Velora, not a bundled executable, child process or service. The controller and bilingual status panel are implemented. The Mihomo backend, redistribution review and real-core validation are outstanding. See the [integration decision and release gates](docs/core-integration.md).
+**In progress.** The default Windows x64 build links Mihomo into Velora. Distribution still requires approval of compatible licensing terms and completion of the [integration and release checks](docs/core-integration.md).
 
 1. **Review licensing.** Record the exact component versions, applicable licenses, redistribution terms and any source or notice requirements. Resolve open questions before packaging.
 2. **Define user controls.** Specify what runs, what data it can access and what happens on exit. Require an explicit start action. Keep Windows proxy settings unchanged in this milestone.
@@ -87,7 +89,7 @@ Velora 是一款使用 Rust 和 Slint 构建的 Windows 10/11 x64 原生桌面�
 
 开发版中的示例速率和累计流量采用国际单位制十进制前缀。上传和下载分别选择单位：1,000 B/s = 1 kB/s，1,000 kB/s = 1 MB/s，1,000 MB/s = 1 GB/s。图表仍是示例数据，并非实时流量。
 
-**仅限开发版：**「设置 → Mihomo 内核」显示「不可用」，因为当前构建未链接内核库。应用不会下载或启动内核可执行文件，切换示例节点不会改变内核状态。
+**仅限开发版：** 在「设置 → Mihomo 内核」选择「启动内核」，即可使用内嵌的 Mihomo v1.19.36 运行仅含拒绝规则的离线配置。默认停止，点击「停止内核」或退出 Velora 即可结束会话。不启动独立内核程序，不监听流量，不获取订阅，不更改系统代理。示例节点和图表与内核运行相互独立。此构建不用于分发。
 
 ### 在 Windows 上构建
 
@@ -98,7 +100,7 @@ cargo build --locked --release
 .\target\release\velora.exe
 ```
 
-首次构建需要访问 crates.io。插图和翻译资源已内嵌到可执行程序，无需额外的浏览器运行时。
+默认构建还需先把 [Go 1.26.12](https://go.dev/dl/) 和 [LLVM-MinGW 20261215 UCRT x64](https://github.com/mstorsjo/llvm-mingw/releases/tag/20261215) 的 `bin` 目录加入 `PATH`。首次构建需要访问 crates.io、Go 模块代理和校验数据库。Cargo 会从源码构建静态内核，并内嵌插图和翻译资源。运行 Velora 无需安装 Go 或浏览器运行时。如需不依赖 Go 的纯界面预览版，可执行 `cargo build --locked --release --no-default-features`，此时设置页显示「不可用」。
 
 ### 验证变更
 
@@ -106,17 +108,19 @@ cargo build --locked --release
 cargo fmt --all --check
 cargo clippy --locked --release --all-targets -- -D warnings
 cargo test --locked --release
+cargo test --locked --release --no-default-features
+go -C native/mihomo test -mod=readonly ./...
 ```
 
 英文源文案位于 `ui/` 下的 Slint 组件中。修改时同步更新 `translations/zh-CN/LC_MESSAGES/velora.po`。翻译测试会检查所有组件中的单行文案。请验证两种语言和主题，然后重新打开应用，确认偏好已保存。
 
 ### 开发路线
 
-**已发布：** [v0.2.0](https://github.com/VincentLiu1999/Velora/releases/tag/v0.2.0) 提供六个可交互的示例页面。**开发中：** 十进制单位自动换算和内核生命周期接口。已发布内容见[更新日志](CHANGELOG.md)。以下版本均为计划，不承诺发布日期。
+**已发布：** [v0.2.0](https://github.com/VincentLiu1999/Velora/releases/tag/v0.2.0) 提供六个可交互的示例页面。**开发中：** 十进制单位自动换算和内嵌 Mihomo 离线验证。已发布内容见[更新日志](CHANGELOG.md)。以下版本均为计划，不承诺发布日期。
 
 #### v0.3.0 — 内核集成评估与验证
 
-**开发中。** 目标是将内核库直接链接到 Velora 进程中，不打包独立内核程序，不启动子进程或服务。已完成生命周期控制器和双语状态面板，尚待接入 Mihomo、完成再分发许可审查并进行真实内核验证。详见[架构决策和发布条件](docs/core-integration.md)。
+**开发中。** Windows x64 默认构建已将 Mihomo 直接链接到 Velora 进程中。分发前仍需批准兼容的许可条款并完成[集成及发布检查](docs/core-integration.md)。
 
 1. **核对许可。** 记录各组件的确切版本、适用许可证、再分发条款，以及源码提供和版权声明要求。打包前解决未决问题。
 2. **明确用户控制范围。** 说明将运行哪些组件、可访问哪些数据、退出后如何处理。仅在用户主动操作后启动。本阶段不更改 Windows 系统代理设置。

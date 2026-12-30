@@ -30,8 +30,12 @@ impl From<Status> for CoreState {
 
 fn setup_core(window: &AppWindow) {
     let weak = window.as_weak();
-    // There is deliberately no fallback to a system executable or a demo backend.
-    let controller = Controller::new(None, move |status| {
+    #[cfg(feature = "mihomo")]
+    let backend: Option<std::sync::Arc<dyn velora::core::EmbeddedCore>> =
+        Some(std::sync::Arc::new(velora::mihomo::Mihomo));
+    #[cfg(not(feature = "mihomo"))]
+    let backend = None;
+    let controller = Controller::new(backend, move |status| {
         let _ = weak.upgrade_in_event_loop(move |window| {
             window.global::<Core>().set_state(status.into());
         });

@@ -1,0 +1,4 @@
+[target.x86_64-pc-windows-msvc]
+# MSVC link.exe rejects the Go archive's large .pdata section (LNK1223).
+# Use the COFF linker shipped with Rust, keeping the MSVC target and SDK.
+linker = "rust-lld.exe"

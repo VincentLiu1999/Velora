@@ -5,6 +5,10 @@ edition = "2024"
 description = "A lightweight Windows desktop client for Mihomo"
 publish = false
 
+[features]
+default = ["mihomo"]
+mihomo = []
+
 [dependencies]
 slint = { version = "=1.19.1", default-features = false, features = [
     "std", "backend-winit", "renderer-software", "accessibility", "compat-1-18",

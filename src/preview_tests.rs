@@ -21,10 +21,17 @@ fn preview_selection_follows_the_subscription_and_survives_translation() {
     let core = window.global::<Core>();
     let demo = window.global::<Preview>();
     slint::select_bundled_translation("en").unwrap();
-    assert_eq!(core.get_status(), "Unavailable");
-    assert!(!core.get_can_start());
-    core.invoke_start();
-    assert_eq!(core.get_state(), CoreState::Unavailable);
+    let initial = if cfg!(feature = "mihomo") {
+        assert_eq!(core.get_status(), "Stopped");
+        assert!(core.get_can_start());
+        CoreState::Stopped
+    } else {
+        assert_eq!(core.get_status(), "Unavailable");
+        assert!(!core.get_can_start());
+        core.invoke_start();
+        CoreState::Unavailable
+    };
+    assert_eq!(core.get_state(), initial);
     assert_eq!(demo.get_titles().row_count(), 6);
     assert_eq!(demo.get_download().unit, "MB/s");
     assert_eq!(demo.get_upload().unit, "kB/s");
@@ -41,7 +48,7 @@ fn preview_selection_follows_the_subscription_and_survives_translation() {
     assert_eq!(demo.get_node().code, "SEA");
     demo.set_node_index(1);
     assert_eq!(demo.get_node().name, "San Francisco");
-    assert_eq!(core.get_state(), CoreState::Unavailable);
+    assert_eq!(core.get_state(), initial);
     check_core_labels(&core);
     slint::select_bundled_translation("zh-CN").unwrap();
     assert_ne!(demo.get_node().name, "San Francisco");

@@ -5,12 +5,12 @@
 ### English
 
 - Select decimal units independently for download and upload rates. Use the same 1,000-based scale for connection totals and subscription usage.
-- Add an in-process core lifecycle interface and a separate status panel in Settings. The current build reports Unavailable; it does not include Mihomo.
+- Statically link Mihomo v1.19.36 on Windows x64. Start and stop an offline validation session in Settings without routing traffic or changing Windows proxy settings. Keep a UI-only build option.
 
 ### 简体中文
 
 - 上传和下载速率分别自动选择十进制单位。连接累计流量和订阅用量统一采用 1,000 进制。
-- 新增进程内内核生命周期接口，在设置页独立显示内核状态。当前构建未包含 Mihomo，状态为「不可用」。
+- Windows x64 默认静态链接 Mihomo v1.19.36。在设置页手动启停离线验证会话，不转发流量、不修改 Windows 系统代理。保留纯界面构建选项。
 
 ## 0.2.0 — Interactive desktop preview / 交互式桌面预览版
 

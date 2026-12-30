@@ -1,0 +1,44 @@
+#![cfg(feature = "mihomo")]
+
+use std::{sync::Arc, sync::mpsc, time::Duration};
+use velora::core::{Controller, Status};
+use velora::mihomo::Mihomo;
+
+#[test]
+fn linked_core_restarts_after_stop_cancellation_and_controller_drop() {
+    let (tx, rx) = mpsc::channel();
+    let controller = || {
+        let tx = tx.clone();
+        Controller::new(Some(Arc::new(Mihomo)), move |status| {
+            tx.send(status).unwrap();
+        })
+    };
+    let next = || rx.recv_timeout(Duration::from_secs(10)).unwrap();
+    let mut core = controller();
+    assert_eq!(core.status(), Status::Stopped);
+    core.start();
+    drop(core);
+    assert_eq!(next(), Status::Starting);
+    match next() {
+        Status::Running => assert_eq!(next(), Status::Stopping),
+        Status::Stopping => (),
+        status => panic!("unexpected cancellation state: {status:?}"),
+    }
+    assert_eq!(next(), Status::Stopped);
+
+    let mut core = controller();
+    for _ in 0..5 {
+        core.start();
+        assert_eq!(next(), Status::Starting);
+        assert_eq!(next(), Status::Running);
+        core.stop();
+        assert_eq!(next(), Status::Stopping);
+        assert_eq!(next(), Status::Stopped);
+    }
+    core.start();
+    assert_eq!(next(), Status::Starting);
+    assert_eq!(next(), Status::Running);
+    drop(core);
+    assert_eq!(next(), Status::Stopping);
+    assert_eq!(next(), Status::Stopped);
+}

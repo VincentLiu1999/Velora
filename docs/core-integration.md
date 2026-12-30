@@ -1,6 +1,6 @@
 # In-process core decision
 
-Status: interface implemented, library not linked. This is not a v0.3.0 release approval.
+Status: embedded development build. This is not a v0.3.0 release approval.
 
 ## Process and data boundary
 
@@ -12,16 +12,25 @@ For v0.3.0, allow only a fixed validation configuration. Do not accept user prof
 
 ## Lifecycle contract
 
-- `Controller::new(None, ...)` is the only application wiring today. It publishes no sample transitions and the Settings panel offers no action. There is no build flag to enable a real library yet.
+- The default `mihomo` feature connects Settings to the library. `--no-default-features` omits Go and passes `None` to the controller; Settings then offers no action. Neither build searches for another core.
 - An approved `EmbeddedCore` starts stopped. Only an explicit Start creates a session. Readiness comes from the backend, not thread creation. Only one worker may own the core; there is no idle polling.
 - Stop also cancels startup. A late or repeated readiness notification cannot turn a stopping session into a running one. A clean return without a stop request is an unexpected exit. Return only after cleanup; the controller joins the worker on exit and before reuse.
 - Report only typed failures. A confirmed policy denial disables Start for the session. Do not infer a specific policy from generic access denial. Stop testing, report the failure and require administrative clarification before any further execution. Never retry automatically.
+
+## Static adapter
+
+Cargo compiles `native/mihomo` as a Windows amd64 Go `c-archive` in its output directory. Use Go 1.26.12 and LLVM-MinGW 20261215 UCRT x64 with Rust 1.101.0 MSVC. The project selects Rust's bundled COFF linker because `link.exe` rejects the Go object's unwind table (LNK1223). Do not strip the table. The Go module and checksum files pin the graph, including upstream's protobuf replacement. Use `go -C native/mihomo mod tidy` only when maintaining the graph. Build-time module access is separate from runtime behavior.
+
+The two session calls accept no configuration, addresses, paths or callbacks. The Rust worker starts the runtime only on explicit request. The adapter parses a constant profile with `executor.ParseWithBytes`, checks the resulting settings, keeps only the REJECT adapter and applies the configuration without recreating traffic ports. It checks Mihomo's tunnel status and evaluates the installed rule against empty metadata before returning success. No packets are submitted. Neither the CLI entry point, filesystem initialization nor the external controller is used.
+
+Startup is synchronous on the worker. Cancellation is checked around the native call; it cannot preempt Go initialization or a stuck foreign function. A stop received during initialization suppresses late readiness. There is no independent server loop to monitor: the worker sleeps on the stop channel, and checks for unexpected suspension at teardown. Shutdown suspends the tunnel, calls the executor's cleanup and detaches the in-memory tunnel, rules, proxies and sniffer. A successful stop means session teardown, **not** unloading the library. Go runtime threads and process-global package state (including Mihomo's statistics ticker) persist until process exit. Upstream package initialization can inspect host defaults such as the home directory; they are not sources for the validation profile.
 
 ## Licensing and distribution review
 
 | Component | Version reviewed | Terms and decision |
 | --- | --- | --- |
-| [Mihomo](https://github.com/MetaCubeX/mihomo/tree/v1.19.36) | v1.19.36, review candidate only | [GNU GPL v3](https://github.com/MetaCubeX/mihomo/blob/v1.19.36/LICENSE). Treat the linked result as a combined work, not an aggregate. Do not distribute until the owner approves compatible terms for the whole work. |
+| [Mihomo](https://github.com/MetaCubeX/mihomo/tree/d3dadabf36a8bc9b957f3b023e2b41d47cc17cd0) | v1.19.36, d3dadabf36a8bc9b957f3b023e2b41d47cc17cd0 | [GNU GPL v3](https://github.com/MetaCubeX/mihomo/blob/v1.19.36/LICENSE). Treat the linked result as a combined work, not an aggregate. Do not distribute until the owner approves compatible terms for the whole work. |
+| [Go runtime](https://go.dev/LICENSE) | 1.26.12 | BSD-style terms; include the license, copyright and disclaimer. Audit linked runtime support and transitive modules separately. |
 | [Slint](https://crates.io/crates/slint/1.19.1) and [slint-build](https://crates.io/crates/slint-build/1.19.1) | 1.19.1 | GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0. Review the GPL option for the combined distribution, including generated code and runtime dependencies. |
 | [sys-locale](https://crates.io/crates/sys-locale/0.3.2) | 0.3.2 | MIT OR Apache-2.0. Preserve the copyright and permission notice if using MIT. |
 | Velora | 0.2.0 development tree | No project distribution license selected here. A private repository is not permission to relicense it. |
@@ -30,8 +39,14 @@ Prior to packaging, pin the exact upstream source revision, toolchain and depend
 
 ## Evidence required before release
 
-`cargo test --locked --release --test core` exercises the Rust contract with offline fixtures. It neither loads Mihomo nor verifies network behavior. The preview tests check status text across locale changes. These checks are necessary but not sufficient.
+`cargo test --locked --release --test core` exercises the Rust contract with offline fixtures. `--test mihomo` exercises the linked library through the controller. `go -C native/mihomo test -mod=readonly ./...` checks parser rejection, exclusive ownership, installed state, unexpected suspension and cleanup directly. The preview tests check status text across locale changes. These checks are necessary but not sufficient.
 
 On an approved Windows x64 system, record the tested revision and library identity. Compare Windows user proxy, PAC and WinHTTP settings before and after without retaining private values. Confirm no core process, service, network listener or download at startup or during validation. Check cancellation, repeated start/stop, invalid configuration, recoverable failure, exit during startup and exit while running. Verify readiness independently, responsiveness, resource cleanup and the absence of automatic retries. Record a fatal host failure separately from a recoverable session exit.
 
-The initial standalone evaluation returned access denied at process creation. The cause was not established. Execution stopped without retry. No in-process runtime or real-core acceptance result is claimed.
+The earlier standalone evaluation returned access denied at process creation. The cause was not established. Do not retry that executable or infer a policy decision from this result.
+
+### Development evidence (2026-12-30)
+
+On Windows 11 x64 (build 26200), the locked release executable reported Go 1.26.12 and Mihomo v1.19.36 via `go version -m`. No separate core DLL appeared in the PE imports. The Rust integration test completed five start/stop cycles, immediate cancellation and drop while running. User proxy, PAC and WinHTTP snapshots matched before and after that test. The Go test completed ten cycles and checked malformed and non-offline input, a second owner, forced tunnel suspension and removal of the session graph.
+
+In Settings the application started stopped and remained responsive while running. A running-state sample showed no TCP or UDP endpoints, child processes or services associated with the application PID. Switching language and theme preserved the running state. Tab, Enter and Space reached, stopped and restarted the core. Closing while running ended the application; reopening preserved preferences but did not restart Mihomo. This is a point-in-time check, not a continuous network trace, Windows 10 validation, a hard startup timeout guarantee or permission to redistribute.
