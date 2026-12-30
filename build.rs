@@ -1,4 +1,4 @@
-use std::{env, path::PathBuf, process::Command};
+use std::{env, fs, path::PathBuf, process::Command};
 
 fn main() {
     let config = slint_build::CompilerConfiguration::new()
@@ -39,16 +39,43 @@ fn link_mihomo() {
     println!("cargo:rerun-if-changed=native/mihomo");
     println!("cargo:rerun-if-env-changed=CC");
     println!("cargo:rerun-if-env-changed=VELORA_GO_VENDOR");
-    let mode = if env::var("VELORA_GO_VENDOR").as_deref() == Ok("1") {
-        "-mod=vendor"
-    } else {
-        "-mod=readonly"
-    };
+    println!("cargo:rerun-if-changed=compliance/go");
     let version = mihomo_version();
     println!("cargo:rustc-env=VELORA_MIHOMO_VERSION={version}");
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    let tags = include_str!("compliance/go/tags.txt").trim();
+    let module = if env::var("VELORA_GO_VENDOR").as_deref() == Ok("1") {
+        // The source attachment already contains the exact reviewed dependency tree.
+        PathBuf::from("native/mihomo")
+    } else {
+        // Never modify the source checkout or the shared module cache.
+        let module = out.join("core");
+        fs::create_dir_all(&module).expect("Could not create the isolated module");
+        for file in ["go.mod", "go.sum", "main.go", "main_test.go"] {
+            fs::copy(PathBuf::from("native/mihomo").join(file), module.join(file))
+                .expect("Could not stage the Go adapter");
+        }
+        let prepared = Command::new("pwsh")
+            .args([
+                "-NoProfile",
+                "-File",
+                "compliance/go/prepare.ps1",
+                "-Directory",
+            ])
+            .arg(&module)
+            .env("GOWORK", "off")
+            .env("GOTOOLCHAIN", "local")
+            .env("CGO_ENABLED", "1")
+            .status()
+            .expect("PowerShell 7.4+ is required for the embedded build");
+        assert!(
+            prepared.success(),
+            "Failed to prepare the reviewed Go sources"
+        );
+        module
+    };
     let status = Command::new("go")
-        .current_dir("native/mihomo")
+        .current_dir(module)
         .env("GOWORK", "off")
         .env("GOTOOLCHAIN", "local")
         .env("CGO_ENABLED", "1")
@@ -60,7 +87,8 @@ fn link_mihomo() {
         .args([
             "build",
             "-buildmode=c-archive",
-            mode,
+            "-mod=vendor",
+            &format!("-tags={tags}"),
             "-trimpath",
             "-buildvcs=false",
             &format!("-ldflags=-w -X github.com/metacubex/mihomo/constant.Version={version}"),

@@ -13,14 +13,25 @@ $existing = @(gh api --paginate "repos/$repo/releases?per_page=100" --jq '.[].ta
 if ($existing -contains $tag -or (git tag --list $tag)) { throw 'Tag or draft already exists; inspect it manually' }
 $names = @(Get-ReleaseNames $Version) + 'SHA256SUMS.txt'
 $assets = @($names | ForEach-Object { Join-Path $Directory $_ })
-$notes = @"
-Windows 10/11 x64 preview · **Unsigned** · GNU GPL v3 only
+$description = if ($Version -ceq '0.3.0') {
+    @'
+### Embedded Mihomo preview / 内嵌内核预览版
 
-[Changes](https://github.com/$repo/blob/$sha/CHANGELOG.md) · [Commit $sha](https://github.com/$repo/commit/$sha)
+Mihomo runs inside Velora for offline validation. It starts with the app by default; use Settings → General to stop it or opt out. The charts and nodes remain examples. **No traffic is forwarded, no subscriptions are fetched and no Windows proxy settings are changed.** App update checks are optional. Windows 10 compatibility has not been verified for this preview.
+
+Mihomo 在 Velora 进程内运行，仅用于离线验证。默认随应用启动，可在「设置 → 常规」中停止或关闭自动启动。图表与节点仍为示例。**不转发流量、不拉取订阅、不更改 Windows 代理设置。** 应用更新检查为可选功能。本预览版尚未在 Windows 10 上验证。
+'@
+}
+$notes = @"
+$description
+
+Windows x64 preview · **Unsigned** · GNU GPL v3 only
+
+[Changes](https://github.com/$repo/blob/$sha/CHANGELOG.md) · [Commit $sha](https://github.com/$repo/commit/$sha) · [Build](https://github.com/$repo/actions/runs/$env:GITHUB_RUN_ID)
 
 Download $($names[0]) and check its SHA-256 against SHA256SUMS.txt. The complete source and offline build instructions are in $($names[1]); licenses and notices are in $($names[2]).
 
-Windows 10/11 x64 预览版 · **未签名** · GNU GPL 仅第 3 版
+Windows x64 预览版 · **未签名** · GNU GPL 仅第 3 版
 
 [更新记录](https://github.com/$repo/blob/$sha/CHANGELOG.md) · [对应提交](https://github.com/$repo/commit/$sha)
 

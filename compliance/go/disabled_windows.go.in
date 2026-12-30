@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Velora contributors, 2026-12-30: replace the sing-tun Wintun backend.
+// There is no DLL, loader, or fallback driver in the offline build.
+package wintun
+
+import (
+	"errors"
+
+	"golang.org/x/sys/windows"
+)
+
+var errDisabled = errors.New("Wintun is unavailable in the Velora offline build")
+
+type Adapter struct{}
+type Session struct{}
+
+func CreateAdapter(string, string, *windows.GUID) (*Adapter, error) { return nil, errDisabled }
+func OpenAdapter(string) (*Adapter, error)                          { return nil, errDisabled }
+func (*Adapter) StartSession(uint32) (Session, error)               { return Session{}, errDisabled }
+func (*Adapter) LUID() uint64                                       { return 0 }
+func (*Adapter) Close() error                                       { return nil }
+func (Session) End()                                                {}
+func (Session) ReadWaitEvent() windows.Handle                       { return 0 }
+func (Session) ReceivePacket() ([]byte, error)                      { return nil, errDisabled }
+func (Session) AllocateSendPacket(int) ([]byte, error)              { return nil, errDisabled }
+func (Session) ReleaseReceivePacket([]byte)                         {}
+func (Session) SendPacket([]byte)                                   {}

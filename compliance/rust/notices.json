@@ -1,0 +1,627 @@
+[
+  {
+    "name": "accesskit",
+    "version": "0.25.2",
+    "checksum": "4e883d1d28c5fd5568c79ed2d2bd48d9f2fd3945c8974ed0f53690ceddb051be",
+    "license": "MIT",
+    "files": [
+      "accesskit/AUTHORS",
+      "accesskit/COPYRIGHT",
+      "accesskit/LICENSE-MIT",
+      "accesskit/LICENSE.chromium"
+    ],
+    "source": "https://github.com/AccessKit/accesskit/tree/f3026222559c7f5f46d8f25cb7404de68eb149f0/accesskit",
+    "rationale": "Select MIT from the package alternatives; retain the authors list and source-header notices. Chromium-derived code also requires the upstream BSD-style notice. Geometry also credits kurbo under the MIT option."
+  },
+  {
+    "name": "accesskit_atspi_common",
+    "version": "0.21.2",
+    "checksum": "49d8189d4f4ea662799d2ecfc5274643d6c00ae0537f3b117e59cb71674ebb0a",
+    "license": "MIT",
+    "files": [
+      "accesskit/AUTHORS",
+      "accesskit/COPYRIGHT",
+      "accesskit/LICENSE-MIT",
+      "accesskit/LICENSE.chromium"
+    ],
+    "source": "https://github.com/AccessKit/accesskit/tree/6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8/adapters/atspi-common",
+    "rationale": "Select MIT from the package alternatives; retain the authors list and source-header notices. Chromium-derived code also requires the upstream BSD-style notice."
+  },
+  {
+    "name": "accesskit_consumer",
+    "version": "0.39.3",
+    "checksum": "d3c24cf7f7bebc256ccf27aa3a1e41a3bac8c3ceb8f6a6a61ec987f9f0fca43d",
+    "license": "MIT",
+    "files": [
+      "accesskit/AUTHORS",
+      "accesskit/COPYRIGHT",
+      "accesskit/LICENSE-MIT",
+      "accesskit/LICENSE.chromium"
+    ],
+    "source": "https://github.com/AccessKit/accesskit/tree/6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8/accesskit_consumer",
+    "rationale": "Select MIT from the package alternatives; retain the authors list and source-header notices. Chromium-derived code also requires the upstream BSD-style notice."
+  },
+  {
+    "name": "accesskit_ios",
+    "version": "0.3.0",
+    "checksum": "148b2c5cfd95dda1e5206d1b992125edfbb2a22e01d760ef82ff27a0271e718f",
+    "license": "MIT",
+    "files": [
+      "accesskit/AUTHORS",
+      "accesskit/COPYRIGHT",
+      "accesskit/LICENSE-MIT",
+      "accesskit/LICENSE.chromium"
+    ],
+    "source": "https://github.com/AccessKit/accesskit/tree/6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8/adapters/ios",
+    "rationale": "Select MIT from the package alternatives; retain the authors list and source-header notices. The Flutter-derived headers also refer to LICENSE.chromium."
+  },
+  {
+    "name": "accesskit_macos",
+    "version": "0.27.3",
+    "checksum": "1b39619ee890fc2143aea1eb3463c27a7bbf345c8d26d3e95ccb7493f1fa70e8",
+    "license": "MIT",
+    "files": [
+      "accesskit/AUTHORS",
+      "accesskit/COPYRIGHT",
+      "accesskit/LICENSE-MIT",
+      "accesskit/LICENSE.chromium"
+    ],
+    "source": "https://github.com/AccessKit/accesskit/tree/6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8/adapters/macos",
+    "rationale": "Select MIT from the package alternatives; retain the authors list and source-header notices. Chromium-derived code also requires the upstream BSD-style notice."
+  },
+  {
+    "name": "accesskit_unix",
+    "version": "0.24.2",
+    "checksum": "f3306042385f495780540ed0689c8caf3b976b13a6caccda93be9b745417060e",
+    "license": "MIT",
+    "files": [
+      "accesskit/AUTHORS",
+      "accesskit/COPYRIGHT",
+      "accesskit/LICENSE-MIT"
+    ],
+    "source": "https://github.com/AccessKit/accesskit/tree/6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8/adapters/unix",
+    "rationale": "Select MIT from the package alternatives; retain the authors list and source-header notices. The zbus-derived executor has its own MIT credit."
+  },
+  {
+    "name": "accesskit_windows",
+    "version": "0.35.3",
+    "checksum": "2cf48dbd04039df6029473f97881c7302010896ff48fa1d967422f312f44a12c",
+    "license": "MIT",
+    "files": [
+      "accesskit/AUTHORS",
+      "accesskit/COPYRIGHT",
+      "accesskit/LICENSE-MIT",
+      "accesskit/LICENSE.chromium"
+    ],
+    "source": "https://github.com/AccessKit/accesskit/tree/6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8/adapters/windows",
+    "rationale": "Select MIT from the package alternatives; retain the authors list and source-header notices. Chromium-derived code also requires the upstream BSD-style notice."
+  },
+  {
+    "name": "accesskit_winit",
+    "version": "0.34.3",
+    "checksum": "0f40e0334712f85951a788509caa660b37a55fe92fd497efc5ce246174d74964",
+    "license": "Apache-2.0",
+    "files": [
+      "accesskit/AUTHORS",
+      "accesskit/COPYRIGHT",
+      "accesskit/LICENSE-APACHE"
+    ],
+    "source": "https://github.com/AccessKit/accesskit/tree/6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8/adapters/winit",
+    "rationale": "The adapter manifest overrides the workspace license with Apache-2.0; retain the root Apache terms and source credits."
+  },
+  {
+    "name": "block2",
+    "version": "0.5.1",
+    "checksum": "2c132eebf10f5cad5289222520a4a058514204aed6d791f1cf4fe8088b82d15f",
+    "license": "MIT",
+    "files": [
+      "objc2/LICENSE.txt"
+    ],
+    "source": "https://github.com/madsmtm/objc2/tree/4fc083f1c6d6784577e38b0ee8dbd344481e2fd2/crates/block2",
+    "rationale": "The pinned root LICENSE.txt supplies the MIT grant from Steven Sheldon. Apple-target package; do not include SDK-derived bindings in the Windows source bundle."
+  },
+  {
+    "name": "block2",
+    "version": "0.6.2",
+    "checksum": "cdeb9d870516001442e364c5220d3574d2da8dc765554b4a617230d33fa58ef5",
+    "license": "MIT",
+    "files": [
+      "objc2/LICENSE.txt",
+      "objc2/LICENSE.md"
+    ],
+    "source": "https://github.com/madsmtm/objc2/tree/b4167b582b2f75f9a1be75495c41b765344fd03c/crates/block2",
+    "rationale": "The root LICENSE.md confirms MIT for this crate. Preserve the earlier MIT grant and the later Apple SDK caveat. Exclude SDK-derived bindings from Windows source distribution."
+  },
+  {
+    "name": "clipboard-win",
+    "version": "5.5.1",
+    "checksum": "6972a9d60fcd316c19fb3fd476a164a844692b6941f705552e4787a66217f44c",
+    "license": "BSL-1.0",
+    "files": [
+      "clipboard-win/LICENSE"
+    ],
+    "source": "https://github.com/DoumanAsh/clipboard-win/tree/f5c82a7986ab40b61fc11969cdc10a243e73c175",
+    "rationale": "The crate manifest declares BSL-1.0; the pinned repository LICENSE is the Boost Software License, version 1.0."
+  },
+  {
+    "name": "dispatch",
+    "version": "0.2.0",
+    "checksum": "bd0c93bb4b0c6d9b77f4435b0ae98c24d17f1c45b2ff844c6151a07256ca923b",
+    "license": "MIT",
+    "files": [
+      "ndk/LICENSE-MIT",
+      "README.md"
+    ],
+    "source": "https://github.com/SSheldon/rust-dispatch/tree/82d6c7a5b75dc0c71c3f46f87bb6c16a476f7748",
+    "rationale": "Cargo.toml declares MIT and credits Steven Sheldon. No standalone license or copyright line was supplied. Include the standard MIT terms and retain the manifest author credit."
+  },
+  {
+    "name": "dispatch2",
+    "version": "0.3.1",
+    "checksum": "1e0e367e4e7da84520dedcac1901e4da967309406d1e51017ae1abfb97adbd38",
+    "license": "MIT",
+    "files": [
+      "objc2/LICENSE.txt",
+      "objc2/LICENSE.md"
+    ],
+    "source": "https://github.com/madsmtm/objc2/tree/8852b424193ca41602281b3d7540d7c8ed51e49a/crates/dispatch2",
+    "rationale": "The manifest offers Zlib, Apache-2.0 or MIT; select MIT as confirmed in LICENSE.md. Preserve the earlier MIT grant and the later Apple SDK caveat. Exclude SDK-derived bindings from Windows source distribution."
+  },
+  {
+    "name": "drm-fourcc",
+    "version": "2.2.0",
+    "checksum": "0aafbcdb8afc29c1a7ee5fbe53b5d62f4565b35a042a662ca9fecd0b54dae6f4",
+    "license": "MIT",
+    "files": [
+      "ndk/LICENSE-MIT",
+      "drm-fourcc/LICENSE.header",
+      "README.md"
+    ],
+    "source": "https://github.com/danielzfranklin/drm-fourcc-rs/tree/7b9f80060ffd4b35cd236437e65a17fb517d163c",
+    "rationale": "Cargo.toml declares MIT; credit Daniel Franklin and contributor Victor Brekenfeld per README. No standalone license was supplied. Include the MIT terms plus the Linux header notice for the generated enum data."
+  },
+  {
+    "name": "gl_generator",
+    "version": "0.14.0",
+    "checksum": "1a95dfc23a2b4a9a2f5ab41d194f8bfda3cabec42af4e39f08c339eb2a0c124d",
+    "license": "Apache-2.0",
+    "files": [
+      "Apache-2.0.txt",
+      "gl-rs/COPYRIGHT"
+    ],
+    "source": "https://github.com/brendanzab/gl-rs/tree/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/gl_generator",
+    "rationale": "The crate declares Apache-2.0; the repository root LICENSE supplies the full terms. Retain the source-header credits."
+  },
+  {
+    "name": "jni-macros",
+    "version": "0.22.5",
+    "checksum": "672258ce91341391d5c8d2cea722d54890592df5f63c388d8316d01814fb38f9",
+    "license": "MIT",
+    "files": [
+      "jni-rs/LICENSE-MIT"
+    ],
+    "source": "https://github.com/jni-rs/jni-rs/tree/f396f5a9d21583e62df38d78bb66b705167bdde3/crates/jni-macros",
+    "rationale": "Select MIT from the declared alternatives; retain the parent workspace notice crediting Prevoty, Inc. and jni-rs contributors."
+  },
+  {
+    "name": "jni-sys-macros",
+    "version": "0.4.1",
+    "checksum": "38c0b942f458fe50cdac086d2f946512305e5631e720728f2a61aabcd47a6264",
+    "license": "MIT",
+    "files": [
+      "jni-sys/LICENSE-MIT"
+    ],
+    "source": "https://github.com/jni-rs/jni-sys/tree/64d77b7a5f119d7b55b4e2c169a4668067ff59e6/jni-sys-macros",
+    "rationale": "Select MIT from the declared alternatives; retain the parent workspace notice crediting the rust-jni-sys Developers."
+  },
+  {
+    "name": "khronos_api",
+    "version": "3.1.0",
+    "checksum": "e2db585e1d738fc771bf08a151420d3ed193d9d895a36df7f6f8a9456b911ddc",
+    "license": "Apache-2.0",
+    "files": [
+      "Apache-2.0.txt",
+      "gl-rs/COPYRIGHT",
+      "gl-rs/LICENSE.egl",
+      "gl-rs/LICENSE.webgl",
+      "gl-rs/ANGLE-LICENSE"
+    ],
+    "source": "https://github.com/brendanzab/gl-rs/tree/f150967b1c44ae888e6676f93f639ebc82771bdc/khronos_api",
+    "rationale": "The crate declares Apache-2.0; the repository root LICENSE supplies the full terms. Retain the source-header credits. The bundled registry data includes separate Khronos and ANGLE terms."
+  },
+  {
+    "name": "lyon_algorithms",
+    "version": "1.0.22",
+    "checksum": "f3a6b9d4e8b48acd531fbf1241ad9b270df6e60b6b92bdea1469f4f40899d805",
+    "license": "MIT",
+    "files": [
+      "lyon/LICENSE-MIT"
+    ],
+    "source": "https://github.com/nical/lyon/tree/db98d26a1a90076a7a894262dcb51117eef643c8/crates/algorithms",
+    "rationale": "Select MIT from the declared alternatives. The root MIT notice credits Nicolas Silva and matches across the two pinned lyon revisions."
+  },
+  {
+    "name": "lyon_extra",
+    "version": "1.1.0",
+    "checksum": "7755f08423275157ad1680aaecc9ccb7e0cc633da3240fea2d1522935cc15c72",
+    "license": "MIT",
+    "files": [
+      "lyon/LICENSE-MIT"
+    ],
+    "source": "https://github.com/nical/lyon/tree/56219c95c658d4f39de7b190d98e57d5773ba241/crates/extra",
+    "rationale": "Select MIT from the declared alternatives. The root MIT notice credits Nicolas Silva and matches across the two pinned lyon revisions."
+  },
+  {
+    "name": "lyon_geom",
+    "version": "1.0.20",
+    "checksum": "d82dd26aa4dc0b5b70b9115de59824842bcb43cf4a28e1b1e6d0ad148c93f93e",
+    "license": "MIT",
+    "files": [
+      "lyon/LICENSE-MIT"
+    ],
+    "source": "https://github.com/nical/lyon/tree/db98d26a1a90076a7a894262dcb51117eef643c8/crates/geom",
+    "rationale": "Select MIT from the declared alternatives. The root MIT notice credits Nicolas Silva and matches across the two pinned lyon revisions."
+  },
+  {
+    "name": "lyon_path",
+    "version": "1.0.19",
+    "checksum": "5c463f9c428b7fc5ec885dcd39ce4aa61e29111d0e33483f6f98c74e89d8621e",
+    "license": "MIT",
+    "files": [
+      "lyon/LICENSE-MIT"
+    ],
+    "source": "https://github.com/nical/lyon/tree/56219c95c658d4f39de7b190d98e57d5773ba241/crates/path",
+    "rationale": "Select MIT from the declared alternatives. The root MIT notice credits Nicolas Silva and matches across the two pinned lyon revisions."
+  },
+  {
+    "name": "ndk",
+    "version": "0.9.0",
+    "checksum": "c3f42e7bbe13d351b6bead8286a43aac9534b82bd3cc43e47037f012ebfd62d4",
+    "license": "MIT",
+    "files": [
+      "ndk/LICENSE-MIT"
+    ],
+    "source": "https://github.com/rust-mobile/ndk/tree/49bbbba16c58ff63cb8a0ad0eca5a9fb7ecaec25/ndk",
+    "rationale": "Select MIT from the declared alternatives. Both pinned NDK revisions use the same MIT grant without a copyright line. Retain the manifest author credit: The Rust Mobile contributors."
+  },
+  {
+    "name": "ndk-context",
+    "version": "0.1.1",
+    "checksum": "27b02d87554356db9e9a873add8782d4ea6e3e58ea071a9adb9a2e8ddb884a8b",
+    "license": "MIT",
+    "files": [
+      "ndk/LICENSE-MIT"
+    ],
+    "source": "https://github.com/rust-windowing/android-ndk-rs/tree/10f2ba388fca20f7349996ebae26ccda7a6fda5c/ndk-context",
+    "rationale": "Select MIT from the declared alternatives. Both pinned NDK revisions use the same MIT grant without a copyright line. Retain the manifest author credit: The Rust Windowing contributors."
+  },
+  {
+    "name": "ndk-sys",
+    "version": "0.6.0+11769913",
+    "checksum": "ee6cda3051665f1fb8d9e08fc35c96d5a244fb1be711a03b71118828afc9a873",
+    "license": "MIT",
+    "files": [
+      "ndk/LICENSE-MIT"
+    ],
+    "source": "https://github.com/rust-mobile/ndk/tree/49bbbba16c58ff63cb8a0ad0eca5a9fb7ecaec25/ndk-sys",
+    "rationale": "Select MIT from the declared alternatives. Both pinned NDK revisions use the same MIT grant without a copyright line. Retain the manifest author credit: The Rust Windowing contributors."
+  },
+  {
+    "name": "objc2-app-kit",
+    "version": "0.2.2",
+    "checksum": "e4e89ad9e3d7d297152b17d39ed92cd50ca8063a89a9fa569046d41568891eff",
+    "license": "MIT",
+    "files": [
+      "objc2/LICENSE.txt"
+    ],
+    "source": "https://github.com/madsmtm/objc2/tree/e282618be4c3a3b9542957e0c8540e9588472ce8/framework-crates/objc2-app-kit",
+    "rationale": "The pinned root LICENSE.txt supplies the MIT grant from Steven Sheldon. Apple-target package; do not include SDK-derived bindings in the Windows source bundle."
+  },
+  {
+    "name": "objc2-app-kit",
+    "version": "0.3.2",
+    "checksum": "d49e936b501e5c5bf01fda3a9452ff86dc3ea98ad5f283e1455153142d97518c",
+    "license": "MIT",
+    "files": [
+      "objc2/LICENSE.txt",
+      "objc2/LICENSE.md"
+    ],
+    "source": "https://github.com/madsmtm/objc2/tree/7b1abfd750a2cacaea71d6a56ecfb83cb7de560b/framework-crates/objc2-app-kit",
+    "rationale": "The manifest offers Zlib, Apache-2.0 or MIT; select MIT as confirmed in LICENSE.md. Preserve the earlier MIT grant and the later Apple SDK caveat. Exclude SDK-derived bindings from Windows source distribution."
+  },
+  {
+    "name": "objc2-cloud-kit",
+    "version": "0.2.2",
+    "checksum": "74dd3b56391c7a0596a295029734d3c1c5e7e510a4cb30245f8221ccea96b009",
+    "license": "MIT",
+    "files": [
+      "objc2/LICENSE.txt"
+    ],
+    "source": "https://github.com/madsmtm/objc2/tree/e282618be4c3a3b9542957e0c8540e9588472ce8/framework-crates/objc2-cloud-kit",
+    "rationale": "The pinned root LICENSE.txt supplies the MIT grant from Steven Sheldon. Apple-target package; do not include SDK-derived bindings in the Windows source bundle."
+  },
+  {
+    "name": "objc2-contacts",
+    "version": "0.2.2",
+    "checksum": "a5ff520e9c33812fd374d8deecef01d4a840e7b41862d849513de77e44aa4889",
+    "license": "MIT",
+    "files": [
+      "objc2/LICENSE.txt"
+    ],
+    "source": "https://github.com/madsmtm/objc2/tree/e282618be4c3a3b9542957e0c8540e9588472ce8/framework-crates/objc2-contacts",
+    "rationale": "The pinned root LICENSE.txt supplies the MIT grant from Steven Sheldon. Apple-target package; do not include SDK-derived bindings in the Windows source bundle."
+  },
+  {
+    "name": "objc2-core-data",
+    "version": "0.2.2",
+    "checksum": "617fbf49e071c178c0b24c080767db52958f716d9eabdf0890523aeae54773ef",
+    "license": "MIT",
+    "files": [
+      "objc2/LICENSE.txt"
+    ],
+    "source": "https://github.com/madsmtm/objc2/tree/e282618be4c3a3b9542957e0c8540e9588472ce8/framework-crates/objc2-core-data",
+    "rationale": "The pinned root LICENSE.txt supplies the MIT grant from Steven Sheldon. Apple-target package; do not include SDK-derived bindings in the Windows source bundle."
+  },
+  {
+    "name": "objc2-core-foundation",
+    "version": "0.3.2",
+    "checksum": "2a180dd8642fa45cdb7dd721cd4c11b1cadd4929ce112ebd8b9f5803cc79d536",
+    "license": "MIT",
+    "files": [
+      "objc2/LICENSE.txt",
+      "objc2/LICENSE.md"
+    ],
+    "source": "https://github.com/madsmtm/objc2/tree/7b1abfd750a2cacaea71d6a56ecfb83cb7de560b/framework-crates/objc2-core-foundation",
+    "rationale": "The manifest offers Zlib, Apache-2.0 or MIT; select MIT as confirmed in LICENSE.md. Preserve the earlier MIT grant and the later Apple SDK caveat. Exclude SDK-derived bindings from Windows source distribution."
+  },
+  {
+    "name": "objc2-core-graphics",
+    "version": "0.3.2",
+    "checksum": "e022c9d066895efa1345f8e33e584b9f958da2fd4cd116792e15e07e4720a807",
+    "license": "MIT",
+    "files": [
+      "objc2/LICENSE.txt",
+      "objc2/LICENSE.md"
+    ],
+    "source": "https://github.com/madsmtm/objc2/tree/7b1abfd750a2cacaea71d6a56ecfb83cb7de560b/framework-crates/objc2-core-graphics",
+    "rationale": "The manifest offers Zlib, Apache-2.0 or MIT; select MIT as confirmed in LICENSE.md. Preserve the earlier MIT grant and the later Apple SDK caveat. Exclude SDK-derived bindings from Windows source distribution."
+  },
+  {
+    "name": "objc2-core-image",
+    "version": "0.2.2",
+    "checksum": "55260963a527c99f1819c4f8e3b47fe04f9650694ef348ffd2227e8196d34c80",
+    "license": "MIT",
+    "files": [
+      "objc2/LICENSE.txt"
+    ],
+    "source": "https://github.com/madsmtm/objc2/tree/e282618be4c3a3b9542957e0c8540e9588472ce8/framework-crates/objc2-core-image",
+    "rationale": "The pinned root LICENSE.txt supplies the MIT grant from Steven Sheldon. Apple-target package; do not include SDK-derived bindings in the Windows source bundle."
+  },
+  {
+    "name": "objc2-core-location",
+    "version": "0.2.2",
+    "checksum": "000cfee34e683244f284252ee206a27953279d370e309649dc3ee317b37e5781",
+    "license": "MIT",
+    "files": [
+      "objc2/LICENSE.txt"
+    ],
+    "source": "https://github.com/madsmtm/objc2/tree/e282618be4c3a3b9542957e0c8540e9588472ce8/framework-crates/objc2-core-location",
+    "rationale": "The pinned root LICENSE.txt supplies the MIT grant from Steven Sheldon. Apple-target package; do not include SDK-derived bindings in the Windows source bundle."
+  },
+  {
+    "name": "objc2-core-text",
+    "version": "0.3.2",
+    "checksum": "0cde0dfb48d25d2b4862161a4d5fcc0e3c24367869ad306b0c9ec0073bfed92d",
+    "license": "MIT",
+    "files": [
+      "objc2/LICENSE.txt",
+      "objc2/LICENSE.md"
+    ],
+    "source": "https://github.com/madsmtm/objc2/tree/7b1abfd750a2cacaea71d6a56ecfb83cb7de560b/framework-crates/objc2-core-text",
+    "rationale": "The manifest offers Zlib, Apache-2.0 or MIT; select MIT as confirmed in LICENSE.md. Preserve the earlier MIT grant and the later Apple SDK caveat. Exclude SDK-derived bindings from Windows source distribution."
+  },
+  {
+    "name": "objc2-encode",
+    "version": "4.1.0",
+    "checksum": "ef25abbcd74fb2609453eb695bd2f860d389e457f67dc17cafc8b8cbc89d0c33",
+    "license": "MIT",
+    "files": [
+      "objc2/LICENSE.txt",
+      "objc2/LICENSE.md"
+    ],
+    "source": "https://github.com/madsmtm/objc2/tree/8d214f5477365ffcbcbb7de058c86ed9a518efb7/crates/objc2-encode",
+    "rationale": "The root LICENSE.md confirms MIT for this crate. Preserve the earlier MIT grant and the later Apple SDK caveat. Exclude SDK-derived bindings from Windows source distribution."
+  },
+  {
+    "name": "objc2-io-surface",
+    "version": "0.3.2",
+    "checksum": "180788110936d59bab6bd83b6060ffdfffb3b922ba1396b312ae795e1de9d81d",
+    "license": "MIT",
+    "files": [
+      "objc2/LICENSE.txt",
+      "objc2/LICENSE.md"
+    ],
+    "source": "https://github.com/madsmtm/objc2/tree/7b1abfd750a2cacaea71d6a56ecfb83cb7de560b/framework-crates/objc2-io-surface",
+    "rationale": "The manifest offers Zlib, Apache-2.0 or MIT; select MIT as confirmed in LICENSE.md. Preserve the earlier MIT grant and the later Apple SDK caveat. Exclude SDK-derived bindings from Windows source distribution."
+  },
+  {
+    "name": "objc2-link-presentation",
+    "version": "0.2.2",
+    "checksum": "a1a1ae721c5e35be65f01a03b6d2ac13a54cb4fa70d8a5da293d7b0020261398",
+    "license": "MIT",
+    "files": [
+      "objc2/LICENSE.txt"
+    ],
+    "source": "https://github.com/madsmtm/objc2/tree/e282618be4c3a3b9542957e0c8540e9588472ce8/framework-crates/objc2-link-presentation",
+    "rationale": "The pinned root LICENSE.txt supplies the MIT grant from Steven Sheldon. Apple-target package; do not include SDK-derived bindings in the Windows source bundle."
+  },
+  {
+    "name": "objc2-metal",
+    "version": "0.2.2",
+    "checksum": "dd0cba1276f6023976a406a14ffa85e1fdd19df6b0f737b063b95f6c8c7aadd6",
+    "license": "MIT",
+    "files": [
+      "objc2/LICENSE.txt"
+    ],
+    "source": "https://github.com/madsmtm/objc2/tree/e282618be4c3a3b9542957e0c8540e9588472ce8/framework-crates/objc2-metal",
+    "rationale": "The pinned root LICENSE.txt supplies the MIT grant from Steven Sheldon. Apple-target package; do not include SDK-derived bindings in the Windows source bundle."
+  },
+  {
+    "name": "objc2-metal",
+    "version": "0.3.2",
+    "checksum": "a0125f776a10d00af4152d74616409f0d4a2053a6f57fa5b7d6aa2854ac04794",
+    "license": "MIT",
+    "files": [
+      "objc2/LICENSE.txt",
+      "objc2/LICENSE.md"
+    ],
+    "source": "https://github.com/madsmtm/objc2/tree/7b1abfd750a2cacaea71d6a56ecfb83cb7de560b/framework-crates/objc2-metal",
+    "rationale": "The manifest offers Zlib, Apache-2.0 or MIT; select MIT as confirmed in LICENSE.md. Preserve the earlier MIT grant and the later Apple SDK caveat. Exclude SDK-derived bindings from Windows source distribution."
+  },
+  {
+    "name": "objc2-quartz-core",
+    "version": "0.2.2",
+    "checksum": "e42bee7bff906b14b167da2bac5efe6b6a07e6f7c0a21a7308d40c960242dc7a",
+    "license": "MIT",
+    "files": [
+      "objc2/LICENSE.txt"
+    ],
+    "source": "https://github.com/madsmtm/objc2/tree/e282618be4c3a3b9542957e0c8540e9588472ce8/framework-crates/objc2-quartz-core",
+    "rationale": "The pinned root LICENSE.txt supplies the MIT grant from Steven Sheldon. Apple-target package; do not include SDK-derived bindings in the Windows source bundle."
+  },
+  {
+    "name": "objc2-quartz-core",
+    "version": "0.3.2",
+    "checksum": "96c1358452b371bf9f104e21ec536d37a650eb10f7ee379fff67d2e08d537f1f",
+    "license": "MIT",
+    "files": [
+      "objc2/LICENSE.txt",
+      "objc2/LICENSE.md"
+    ],
+    "source": "https://github.com/madsmtm/objc2/tree/7b1abfd750a2cacaea71d6a56ecfb83cb7de560b/framework-crates/objc2-quartz-core",
+    "rationale": "The manifest offers Zlib, Apache-2.0 or MIT; select MIT as confirmed in LICENSE.md. Preserve the earlier MIT grant and the later Apple SDK caveat. Exclude SDK-derived bindings from Windows source distribution."
+  },
+  {
+    "name": "objc2-symbols",
+    "version": "0.2.2",
+    "checksum": "0a684efe3dec1b305badae1a28f6555f6ddd3bb2c2267896782858d5a78404dc",
+    "license": "MIT",
+    "files": [
+      "objc2/LICENSE.txt"
+    ],
+    "source": "https://github.com/madsmtm/objc2/tree/e282618be4c3a3b9542957e0c8540e9588472ce8/framework-crates/objc2-symbols",
+    "rationale": "The pinned root LICENSE.txt supplies the MIT grant from Steven Sheldon. Apple-target package; do not include SDK-derived bindings in the Windows source bundle."
+  },
+  {
+    "name": "objc2-ui-kit",
+    "version": "0.2.2",
+    "checksum": "b8bb46798b20cd6b91cbd113524c490f1686f4c4e8f49502431415f3512e2b6f",
+    "license": "MIT",
+    "files": [
+      "objc2/LICENSE.txt"
+    ],
+    "source": "https://github.com/madsmtm/objc2/tree/e282618be4c3a3b9542957e0c8540e9588472ce8/framework-crates/objc2-ui-kit",
+    "rationale": "The pinned root LICENSE.txt supplies the MIT grant from Steven Sheldon. Apple-target package; do not include SDK-derived bindings in the Windows source bundle."
+  },
+  {
+    "name": "objc2-ui-kit",
+    "version": "0.3.2",
+    "checksum": "d87d638e33c06f577498cbcc50491496a3ed4246998a7fbba7ccb98b1e7eab22",
+    "license": "MIT",
+    "files": [
+      "objc2/LICENSE.txt",
+      "objc2/LICENSE.md"
+    ],
+    "source": "https://github.com/madsmtm/objc2/tree/7b1abfd750a2cacaea71d6a56ecfb83cb7de560b/framework-crates/objc2-ui-kit",
+    "rationale": "The manifest offers Zlib, Apache-2.0 or MIT; select MIT as confirmed in LICENSE.md. Preserve the earlier MIT grant and the later Apple SDK caveat. Exclude SDK-derived bindings from Windows source distribution."
+  },
+  {
+    "name": "objc2-uniform-type-identifiers",
+    "version": "0.2.2",
+    "checksum": "44fa5f9748dbfe1ca6c0b79ad20725a11eca7c2218bceb4b005cb1be26273bfe",
+    "license": "MIT",
+    "files": [
+      "objc2/LICENSE.txt"
+    ],
+    "source": "https://github.com/madsmtm/objc2/tree/e282618be4c3a3b9542957e0c8540e9588472ce8/framework-crates/objc2-uniform-type-identifiers",
+    "rationale": "The pinned root LICENSE.txt supplies the MIT grant from Steven Sheldon. Apple-target package; do not include SDK-derived bindings in the Windows source bundle."
+  },
+  {
+    "name": "objc2-user-notifications",
+    "version": "0.2.2",
+    "checksum": "76cfcbf642358e8689af64cee815d139339f3ed8ad05103ed5eaf73db8d84cb3",
+    "license": "MIT",
+    "files": [
+      "objc2/LICENSE.txt"
+    ],
+    "source": "https://github.com/madsmtm/objc2/tree/e282618be4c3a3b9542957e0c8540e9588472ce8/framework-crates/objc2-user-notifications",
+    "rationale": "The pinned root LICENSE.txt supplies the MIT grant from Steven Sheldon. Apple-target package; do not include SDK-derived bindings in the Windows source bundle."
+  },
+  {
+    "name": "profiling",
+    "version": "1.0.18",
+    "checksum": "3d595e54a326bc53c1c197b32d295e14b169e3cfeaa8dc82b529f947fba6bcf5",
+    "license": "MIT",
+    "files": [
+      "profiling/LICENSE-MIT"
+    ],
+    "source": "https://github.com/aclysma/profiling/tree/8271551172eb6fa4cba47369aedd93790c623df9/profiling",
+    "rationale": "Select MIT from the declared alternatives; preserve the repository notice crediting Philip Degarmo and other contributors."
+  },
+  {
+    "name": "rspolib",
+    "version": "0.1.2",
+    "checksum": "4fda9a7796aff63a7b1b39ccc93fffaaf65e20042984b4843041a49ca4677535",
+    "license": "MIT",
+    "files": [
+      "rspolib/LICENSE"
+    ],
+    "source": "https://github.com/mondeja/rspolib/tree/8170d99ebad29d894712ccb3dc6d0be2198d3055/rust",
+    "rationale": "The manifest specifies MIT and the pinned root license supplies the full author notice and grant."
+  },
+  {
+    "name": "skia-bindings",
+    "version": "0.157.0",
+    "checksum": "3930c7f5e8d813364d74c3b17b227f3bb3a84504f93bb1f8c222d8fd5a7d9c6f",
+    "license": "MIT",
+    "files": [
+      "rust-skia/LICENSE",
+      "rust-skia/Skia-LICENSE"
+    ],
+    "source": "https://github.com/rust-skia/rust-skia/tree/30669978c3f39a73e8a7ac74eead8d414eb1891d/skia-bindings",
+    "rationale": "The pinned workspace root MIT notice covers the Rust wrapper. This package is outside the Windows software renderer dependency tree. The registry marks the source dirty: generated bindings_docs.rs is additional. Retain the separate Skia notice for the declared m157.2 upstream version."
+  },
+  {
+    "name": "skia-safe",
+    "version": "0.157.0",
+    "checksum": "dc1c946dbc1a10b6b1ace7e368ea71f96c81448bbf55effcad0a9a3a392358eb",
+    "license": "MIT",
+    "files": [
+      "rust-skia/LICENSE"
+    ],
+    "source": "https://github.com/rust-skia/rust-skia/tree/30669978c3f39a73e8a7ac74eead8d414eb1891d/skia-safe",
+    "rationale": "The pinned workspace root MIT notice covers the Rust wrapper. This package is outside the Windows software renderer dependency tree."
+  },
+  {
+    "name": "spirv",
+    "version": "0.4.0+sdk-1.4.341.0",
+    "checksum": "d9571ea910ebd84c86af4b3ed27f9dbdc6ad06f17c5f96146b2b671e2976744f",
+    "license": "Apache-2.0",
+    "files": [
+      "Apache-2.0.txt"
+    ],
+    "source": "https://github.com/gfx-rs/rspirv/tree/8afc3d0ac8e158128cd1410bb2e4b4c26ab11bb4/spirv",
+    "rationale": "The crate declares Apache-2.0; the full pinned root LICENSE is identical to that of the reviewed gl-rs revisions."
+  },
+  {
+    "name": "taffy",
+    "version": "0.15.1",
+    "checksum": "31f7bd2d97198df05186f93a3a3c306845f40e8b3c22bf9279cdd7e5cf5fea7d",
+    "license": "MIT",
+    "files": [
+      "taffy/LICENSE"
+    ],
+    "source": "https://github.com/DioxusLabs/taffy/tree/0064bd54cbe38bf1d8bcd6ec6ab0704d45fb048a",
+    "rationale": "Retain the pinned MIT grant and notices of both Visly Inc. and the Taffy Authors."
+  }
+]

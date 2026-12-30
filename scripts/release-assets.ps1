@@ -38,7 +38,20 @@ function Assert-ReleaseAssets([string]$Directory, [string]$Version, [string]$Com
                     if (!$zip.GetEntry($path)) { throw "Missing source: $path" }
                 }
                 if (!($entries -like 'vendor/*/Cargo.toml')) { throw 'Missing vendored crates' }
-            } elseif (!$zip.GetEntry('DEPENDENCIES.json')) { throw 'Missing license inventory' }
+            } else {
+                foreach ($path in 'DEPENDENCIES.json','compliance/rust/notices.json','compliance/go/modules.json','compliance/windows/graph.json','publicsuffix/LICENSE') {
+                    if (!$zip.GetEntry($path)) { throw "Missing license evidence: $path" }
+                }
+                $reader = [IO.StreamReader]::new($zip.GetEntry('DEPENDENCIES.json').Open())
+                try { $inventory = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
+                if (!$inventory.rust.Count -or !$inventory.go.Count -or $inventory.missingNoticeFiles.Count) { throw 'Incomplete license inventory' }
+                foreach ($component in ($inventory.rust + $inventory.go)) {
+                    if ($component.scope -notin 'metadata','excluded' -and !$component.notices.Count) { throw 'No license for distributed component' }
+                    foreach ($notice in $component.notices) {
+                        if (!$zip.GetEntry($notice)) { throw "Missing license file: $notice" }
+                    }
+                }
+            }
         } finally { $zip.Dispose() }
     }
 }

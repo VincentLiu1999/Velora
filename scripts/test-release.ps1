@@ -27,7 +27,9 @@ try {
         try {
             $writer = [IO.StreamWriter]::new($zip.CreateEntry('RELEASE.json').Open())
             try { $writer.Write((@{commit=$env:GITHUB_SHA;version=$version} | ConvertTo-Json)) } finally { $writer.Dispose() }
-            foreach ($path in 'LICENSE','THIRD_PARTY_NOTICES.md','BUILD-OFFLINE.md','Cargo.lock','build.rs','src/main.rs','native/mihomo/go.mod','native/mihomo/vendor/modules.txt','vendor/example/Cargo.toml','DEPENDENCIES.json') {
+            $writer = [IO.StreamWriter]::new($zip.CreateEntry('DEPENDENCIES.json').Open())
+            try { $writer.Write('{"rust":[{"scope":"runtime","notices":["LICENSE"]}],"go":[{"scope":"windows","notices":["LICENSE"]}],"missingNoticeFiles":[]}') } finally { $writer.Dispose() }
+            foreach ($path in 'LICENSE','THIRD_PARTY_NOTICES.md','BUILD-OFFLINE.md','Cargo.lock','build.rs','src/main.rs','native/mihomo/go.mod','native/mihomo/vendor/modules.txt','vendor/example/Cargo.toml','compliance/rust/notices.json','compliance/go/modules.json','compliance/windows/graph.json','publicsuffix/LICENSE') {
                 $null = $zip.CreateEntry($path)
             }
         } finally { $zip.Dispose() }

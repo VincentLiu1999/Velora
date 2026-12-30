@@ -46,8 +46,8 @@ replace-with = "vendored-sources"
 directory = "vendor"
 '@ | Set-Content -LiteralPath '.cargo/offline.toml' -Encoding utf8NoBOM
         $metadata = cargo --config .cargo/offline.toml metadata --frozen --format-version 1 | ConvertFrom-Json -AsHashtable
-        go -C native/mihomo mod vendor
-        go -C native/mihomo list -mod=vendor -deps ./... | Out-Null
+        & "$source/compliance/windows/filter-vendor.ps1" -Source $source -Metadata $metadata
+        & "$source/compliance/go/prepare.ps1" -Directory (Resolve-Path 'native/mihomo').Path
         if (((Get-FileHash -LiteralPath $pins).Hash -join ',') -ne $before) { throw 'Vendoring changed locked inputs.' }
         $modules = @(Get-GoSources (Get-Content -LiteralPath 'native/mihomo/vendor/modules.txt'))
         $core = @($modules | Where-Object name -eq 'github.com/metacubex/mihomo')
@@ -59,18 +59,23 @@ directory = "vendor"
         }
         $identity | ConvertTo-Json | Set-Content -LiteralPath 'RELEASE.json' -Encoding utf8NoBOM
         Copy-Item -LiteralPath LICENSE, THIRD_PARTY_NOTICES.md, RELEASE.json -Destination $licenses
-        Write-Inventory $source $licenses $metadata $modules
+        Write-Inventory $source $licenses $metadata $modules -Release
 
         # Include sources of linked standard libraries, not executables or entire SDK installations.
         $rust = rustc --print sysroot
         $goRoot = go env GOROOT
         $runtime = Join-Path $source 'runtime-sources'
         [void][IO.Directory]::CreateDirectory($runtime)
-        Copy-Item -LiteralPath "$rust/lib/rustlib/src/rust/library" -Recurse -Force -Destination "$runtime/rust-library"
-        Copy-Item -LiteralPath "$goRoot/src" -Recurse -Force -Destination "$runtime/go-src"
+        Copy-RuntimeSources "$rust/lib/rustlib/src/rust/library" "$runtime/rust-library"
+        Copy-RuntimeSources "$goRoot/src" "$runtime/go-src"
+        & "$source/compliance/go/include-source.ps1" -Directory $source
+        Copy-Notices "$runtime/publicsuffix" $licenses 'publicsuffix' | Out-Null
         Copy-Item -LiteralPath "$rust/share/doc/rust/COPYRIGHT-library.html" -Destination $licenses
         Copy-Item -LiteralPath "$rust/share/doc/rust/licenses" -Recurse -Destination "$licenses/rust-toolchain"
         Copy-Item -LiteralPath "$goRoot/LICENSE", "$goRoot/PATENTS" -Destination "$licenses/go"
+        Copy-Item -LiteralPath "$goRoot/LICENSE", "$goRoot/PATENTS" -Destination "$runtime/go-src"
+        Copy-Item -LiteralPath "$rust/share/doc/rust/COPYRIGHT-library.html" -Destination "$runtime/rust-library"
+        Copy-Item -LiteralPath "$rust/share/doc/rust/licenses" -Recurse -Destination "$runtime/rust-library/licenses"
         Copy-Notices "$runtime/go-src" $licenses 'go-runtime' | Out-Null
         Copy-Item -LiteralPath "$PSScriptRoot/source/BUILD-OFFLINE.md" -Destination $source
     } finally { Pop-Location }

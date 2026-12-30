@@ -3,6 +3,11 @@ name: Verify published release
 on:
   release:
     types: [published]
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -20,7 +25,7 @@ jobs:
       - name: Check public downloads, release commit and source identity
         shell: pwsh
         env:
-          TAG: ${{ github.event.release.tag_name }}
+          TAG: ${{ inputs.tag || github.event.release.tag_name }}
         run: |
           $ErrorActionPreference = 'Stop'
           . ./scripts/release-assets.ps1

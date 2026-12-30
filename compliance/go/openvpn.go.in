@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Velora contributors, 2026-12-30: replace Mihomo's OpenVPN outbound.
+// The offline build does not distribute or link an LZO implementation.
+package outbound
+
+import "errors"
+
+type OpenVPNOption struct{ BasicOption }
+
+func NewOpenVPN(OpenVPNOption) (ProxyAdapter, error) {
+	return nil, errors.New("OpenVPN is unavailable in the Velora offline build")
+}

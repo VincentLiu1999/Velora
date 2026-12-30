@@ -13,9 +13,12 @@ $env:GOPROXY = 'off'
 $env:CGO_ENABLED = '1'
 $env:CC = 'x86_64-w64-mingw32-clang'
 $env:VELORA_GO_VENDOR = '1'
-go -C native/mihomo test -mod=vendor ./...
+$tags = (Get-Content compliance/go/tags.txt -Raw).Trim()
+go -C native/mihomo test -mod=vendor "-tags=$tags" ./...
 cargo --config .cargo/offline.toml test --frozen --release
 cargo --config .cargo/offline.toml build --frozen --release
 ```
 
 The result is `target/release/velora.exe`. The original Git snapshot is augmented with `vendor/` (Cargo), `.cargo/offline.toml`, `native/mihomo/vendor/` (Go, including the replacement in `go.mod`), `runtime-sources/` (reference standard-library sources), `RELEASE.json` and this guide. The installed toolchains provide the standard libraries. The original configuration files are not rewritten. Build flags, paths, toolchains, timestamps and signatures may affect byte identity. Follow the release workflow's path-remapping and verification steps before distributing any rebuild.
+
+This archive targets Windows x64 only. The `compliance/` directory documents the reviewed source selection and modifications. Unused platform packages may contain only resolution metadata. Do not regenerate the vendor directories: the supplied Go tree already excludes the optional components identified in the review. A normal checkout runs the preparation script automatically during `cargo build`.

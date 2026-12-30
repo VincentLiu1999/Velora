@@ -20,11 +20,19 @@ try {
         }
     }
 
-    # Warm the cache for the Windows build and tests without editing module pins.
-    go -C native/mihomo list -mod=readonly -deps -test ./... | Out-Null
-    go -C native/mihomo mod verify
-    go -C native/mihomo vet -mod=readonly ./...
-    go -C native/mihomo test -mod=readonly -count=1 ./...
+    # Exercise the same restricted source set as the linked release.
+    $module = [IO.Directory]::CreateTempSubdirectory('velora-ci-').FullName
+    try {
+        Copy-Item native/mihomo/go.mod,native/mihomo/go.sum,native/mihomo/*.go -Destination $module
+        & ./compliance/go/prepare.ps1 -Directory $module
+        go -C native/mihomo mod verify
+        $tags = [IO.File]::ReadAllText((Resolve-Path 'compliance/go/tags.txt')).Trim()
+        go -C $module vet -mod=vendor "-tags=$tags" ./...
+        go -C $module test -mod=vendor "-tags=$tags" -count=1 ./...
+    } finally {
+        if ([IO.Path]::GetDirectoryName($module) -eq [IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetTempPath()) -and
+            [IO.Path]::GetFileName($module).StartsWith('velora-ci-')) { [IO.Directory]::Delete($module, $true) }
+    }
     cargo clippy --locked --release --all-targets -- -D warnings
     cargo clippy --locked --release --all-targets --no-default-features -- -D warnings
     cargo test --locked --release --no-default-features

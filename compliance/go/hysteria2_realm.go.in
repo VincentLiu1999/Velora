@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Velora contributors, 2026-12-30: omit the separate realm-server component.
+package inbound
+
+import (
+	"errors"
+
+	C "github.com/metacubex/mihomo/constant"
+)
+
+func DefaultHysteria2RealmServerOption() *BaseOption { return &BaseOption{} }
+
+func NewHysteria2RealmServer(*BaseOption) (C.InboundListener, error) {
+	return nil, errors.New("realm server is unavailable in the Velora offline build")
+}

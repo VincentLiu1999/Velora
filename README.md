@@ -9,7 +9,7 @@
 
 ## English
 
-Velora is a native desktop client for Windows 10 and 11 x64 built with Rust and Slint. **0.2.0 is an interactive UI preview.** It does not include Mihomo, route traffic, download subscriptions or change Windows proxy settings.
+Velora is a native Windows x64 desktop client built with Rust and Slint. **0.3.0 is an unsigned embedded-core preview.** It runs Mihomo with an offline configuration. It does not route traffic, download subscriptions or change Windows proxy settings. Windows 10 has not been verified for this preview.
 
 ### Try the preview
 
@@ -18,14 +18,14 @@ Velora is a native desktop client for Windows 10 and 11 x64 built with Rust and 
 3. Filter **Connections** by protocol and **Logs** by level. These filters and sample selections last only until you close the app. Use Tab to move between controls and Enter or Space to activate them.
 4. In **Settings**, choose **System**, **English** or **Simplified Chinese** under **Display language**. System uses Simplified Chinese for Chinese locales and English otherwise. **Appearance** supports System, Light and Dark. Changes take effect immediately. Both settings are stored in `%LOCALAPPDATA%\Velora\preferences.ini`. Select System in both rows to restore the defaults.
 
-The development build uses decimal SI prefixes for sample rates and totals. Each direction selects its own unit: 1,000 B/s = 1 kB/s, 1,000 kB/s = 1 MB/s and 1,000 MB/s = 1 GB/s. The chart still uses example data, not live traffic.
+The preview uses decimal SI prefixes for sample rates and totals. Each direction selects its own unit: 1,000 B/s = 1 kB/s, 1,000 kB/s = 1 MB/s and 1,000 MB/s = 1 GB/s. The chart still uses example data, not live traffic.
 
-**Development build only:** Settings → Mihomo core has two independent preferences. Both default to on, including when upgrading from a build without these options. They are saved alongside language and appearance.
+**Settings → General → Mihomo core** has two independent preferences. Both default to on, including when upgrading from a build without these options. They are saved alongside language and appearance.
 
 - **Start the core with Velora** starts embedded Mihomo v1.19.36 once when you open the app, not at Windows sign-in. Changing the switch affects the next launch. Use **Start core** or **Stop core** for the current session. A manual stop or failed start does not trigger an automatic retry.
 - **Automatically enable system proxy** records your preference only. This offline build has no traffic listener and rejects all traffic, so it never changes Windows proxy settings. A running core does not mean traffic is routed. Sample nodes and charts are independent of the core.
 
-### Updates (development build)
+### Updates
 
 Go to **Settings → Updates** to view the app and embedded core versions. **Check for updates** contacts the official GitHub Releases API. Checks on launch and preview releases are separate opt-ins. Enable **Include preview releases** to see published previews; drafts never appear. Older builds without this page need a [manual download](https://github.com/VincentLiu1999/Velora/releases) first.
 
@@ -64,11 +64,11 @@ Copyright © 2026 Velora contributors. You may redistribute and modify Velora un
 
 ### Roadmap
 
-**Released:** [v0.2.0](https://github.com/VincentLiu1999/Velora/releases/tag/v0.2.0) includes six interactive pages with sample data. **In development:** automatic decimal units and offline validation of embedded Mihomo. See the [changelog](CHANGELOG.md) for shipped changes. The milestones below are plans, not release dates.
+**Preview:** v0.3.0 adds offline validation of embedded Mihomo to the six sample pages from [v0.2.0](https://github.com/VincentLiu1999/Velora/releases/tag/v0.2.0). See the [changelog](CHANGELOG.md) for details. The milestones below are plans, not release dates.
 
 #### v0.3.0 — Core integration review and validation
 
-**In progress.** The default Windows x64 build links Mihomo into Velora. Before distributing binaries, complete the [dependency, corresponding source and release checks](docs/core-integration.md).
+The Windows x64 preview links Mihomo into Velora. See the [dependency, corresponding source and release checks](docs/core-integration.md).
 
 1. **Review licensing.** Record the exact component versions, applicable licenses, redistribution terms and any source or notice requirements. Resolve open questions before packaging.
 2. **Define user controls.** Specify what runs, what data it can access and what happens on exit. Support automatic startup with Velora and manual controls. Keep Windows proxy settings unchanged in this milestone.
@@ -99,7 +99,7 @@ Copyright © 2026 Velora contributors. You may redistribute and modify Velora un
 
 ## 简体中文
 
-Velora 是一款使用 Rust 和 Slint 构建的 Windows 10/11 x64 原生桌面客户端。**0.2.0 是可交互的界面预览版**，不包含 Mihomo 内核，不代理流量，不下载订阅，也不更改 Windows 系统代理。
+Velora 是一款使用 Rust 和 Slint 构建的 Windows x64 原生桌面客户端。**0.3.0 是未签名的内嵌内核预览版**，使用离线配置运行 Mihomo，不代理流量、不下载订阅，也不更改 Windows 系统代理。本预览版尚未在 Windows 10 上验证。
 
 ### 体验预览版
 
@@ -108,14 +108,14 @@ Velora 是一款使用 Rust 和 Slint 构建的 Windows 10/11 x64 原生桌面�
 3. 在「连接」中按协议筛选，在「日志」中按级别筛选。筛选条件和示例选择会在关闭应用时重置。可用 Tab 移动焦点，按回车键或空格键操作。
 4. 在「设置」的「显示语言」中选择「跟随系统」、English 或「简体中文」。跟随系统时，中文区域使用简体中文，其他区域使用英文。「外观」支持跟随系统、浅色和深色。更改即时生效，两项偏好保存在 `%LOCALAPPDATA%\Velora\preferences.ini`。两行均选「跟随系统」即可恢复默认值。
 
-开发版中的示例速率和累计流量采用国际单位制十进制前缀。上传和下载分别选择单位：1,000 B/s = 1 kB/s，1,000 kB/s = 1 MB/s，1,000 MB/s = 1 GB/s。图表仍是示例数据，并非实时流量。
+预览版中的示例速率和累计流量采用国际单位制十进制前缀。上传和下载分别选择单位：1,000 B/s = 1 kB/s，1,000 kB/s = 1 MB/s，1,000 MB/s = 1 GB/s。图表仍是示例数据，并非实时流量。
 
-**仅限开发版：**「设置 → Mihomo 内核」提供两个独立的开关。首次使用或从不含这些选项的旧版本升级时，两项均默认开启，与语言和外观偏好一起保存。
+**「设置 → 常规 → Mihomo 内核」**提供两个独立的开关。首次使用或从不含这些选项的旧版本升级时，两项均默认开启，与语言和外观偏好一起保存。
 
 - **随应用启动内核**：打开 Velora 时自动启动一次内嵌的 Mihomo v1.19.36，不是 Windows 开机自启。开关变更在下次打开应用时生效。当前会话可用「启动内核」或「停止内核」手动控制。手动停止或启动失败后不会自动重试。
 - **自动开启系统代理**：当前仅记录选择。离线版没有流量监听端口，且配置会拒绝全部流量，因此不会更改 Windows 代理设置。内核运行中不代表正在代理流量。示例节点和图表与内核运行相互独立。
 
-### 版本更新（开发版）
+### 版本更新
 
 进入「设置 → 版本更新」查看应用及内嵌内核版本。点击「检查更新」会访问 GitHub 官方发布接口。启动时检查和包含预发布版本是两个独立选项，默认关闭。要接收已发布的预览版，请开启「包含预发布版本」。草稿不会出现在客户端。没有此页面的旧版本需先[手动下载新版](https://github.com/VincentLiu1999/Velora/releases)。
 
@@ -154,11 +154,11 @@ go -C native/mihomo test -mod=readonly ./...
 
 ### 开发路线
 
-**已发布：** [v0.2.0](https://github.com/VincentLiu1999/Velora/releases/tag/v0.2.0) 提供六个可交互的示例页面。**开发中：** 十进制单位自动换算和内嵌 Mihomo 离线验证。已发布内容见[更新日志](CHANGELOG.md)。以下版本均为计划，不承诺发布日期。
+**预览版：** v0.3.0 在 [v0.2.0](https://github.com/VincentLiu1999/Velora/releases/tag/v0.2.0) 六个交互示例页面的基础上增加内嵌 Mihomo 离线验证。详见[更新日志](CHANGELOG.md)。以下版本均为计划，不承诺发布日期。
 
 #### v0.3.0 — 内核集成评估与验证
 
-**开发中。** Windows x64 默认构建已将 Mihomo 直接链接到 Velora 进程中。分发二进制程序前，仍需完成[依赖许可、对应源码及发布检查](docs/core-integration.md)。
+Windows x64 预览版已将 Mihomo 直接链接到 Velora 进程中。详见[依赖许可、对应源码及发布检查](docs/core-integration.md)。
 
 1. **核对许可。** 记录各组件的确切版本、适用许可证、再分发条款，以及源码提供和版权声明要求。打包前解决未决问题。
 2. **明确用户控制范围。** 说明将运行哪些组件、可访问哪些数据、退出后如何处理。支持随应用自动启动内核和手动启停。本阶段不更改 Windows 系统代理设置。

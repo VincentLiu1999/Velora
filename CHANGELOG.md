@@ -1,9 +1,10 @@
 # Changelog / 更新日志
 
-## Unreleased / 未发布
+## 0.3.0 — Embedded core preview / 内嵌内核预览版
 
 ### English
 
+- Ship an unsigned Windows x64 preview with the corresponding source, license inventory and upstream notices. This is an offline core validation build, not a traffic proxy.
 - Check Windows builds on pushes and pull requests. Propose stable Mihomo upgrades after validation and derive the displayed core version from the Go module pin.
 - Build preview drafts with source, notices and checksums on app version bumps. Verify public downloads after manual publication.
 - Add Settings → Updates with optional startup and preview checks, verified downloads, confirmed portable installation and a recovery copy.
@@ -14,6 +15,7 @@
 
 ### 简体中文
 
+- 提供未签名的 Windows x64 预览版、对应源码、许可清单和上游声明。本版只验证离线内核，不代理流量。
 - 推送或创建拉取请求时检查 Windows 构建。验证 Mihomo 稳定版更新后提出合并申请，内核版本显示以 Go 模块固定版本为准。
 - 提高应用版本号时生成含源码、许可声明及校验清单的预发布草稿，人工发布后验证公开下载。
 - 新增「设置 → 版本更新」，支持可选的启动检查和预发布渠道、下载校验、确认后安装便携版及保留恢复副本。

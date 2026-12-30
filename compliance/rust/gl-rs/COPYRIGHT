@@ -1,0 +1,12 @@
+Rust sources in gl_generator and khronos_api (Apache-2.0):
+Copyright 2015 Brendan Zabarauskas and the gl-rs developers
+Copyright 2015-2016 Brendan Zabarauskas and the gl-rs developers
+
+Khronos GL, GLX and WGL XML registries (Apache-2.0):
+Copyright (c) 2013-2018 The Khronos Group Inc.
+
+ANGLE extension XML registries (see ANGLE-LICENSE):
+Copyright 2018 The ANGLE Project Authors. All rights reserved.
+
+EGL XML registry: see LICENSE.egl, including the Khronos copyright notice.
+WebGL IDL definitions: see LICENSE.webgl, including the Khronos copyright notice.
