@@ -77,7 +77,7 @@ export component Subscriptions inherits VerticalLayout {
             Heading { text: plan.name; font-size: 20px; }
             HorizontalLayout {
                 Caption { text: @tr("Nodes") + ": " + plan.nodes.length; horizontal-stretch: 1; }
-                Label { text: plan.used + " GB  /  " + plan.limit + " GB"; }
+                Label { text: Preview.format-quota(plan.used, plan.limit); }
             }
             Meter { fraction: plan.used / plan.limit; }
         }

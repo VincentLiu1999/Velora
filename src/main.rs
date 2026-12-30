@@ -3,11 +3,28 @@
 mod preferences;
 #[cfg(test)]
 mod preview_tests;
+mod units;
 
 use preferences::{Preferences, settings_path};
 use slint::ComponentHandle;
 
 slint::include_modules!();
+
+fn set_rates(preview: &Preview<'_>, download: u64, upload: u64) {
+    preview.set_download(units::rate(download));
+    preview.set_upload(units::rate(upload));
+}
+
+fn setup_preview(window: &AppWindow) {
+    let preview = window.global::<Preview>();
+    set_rates(&preview, 12_480_000, 820_000);
+    preview.on_format_bytes(|bytes| units::amount(bytes as u64).into());
+    // The sample plans use whole gigabytes because Slint integers are 32-bit.
+    preview.on_format_quota(|used, limit| {
+        let gb = |n: i32| units::amount(n as u64 * 1_000_000_000);
+        format!("{}  /  {}", gb(used), gb(limit)).into()
+    });
+}
 
 fn apply(window: &AppWindow, preferences: Preferences) {
     let locale = sys_locale::get_locale();
@@ -29,6 +46,7 @@ fn update(window: &AppWindow, language: i32, appearance: i32) {
 
 fn main() -> Result<(), slint::PlatformError> {
     let window = AppWindow::new()?;
+    setup_preview(&window);
     window.set_version(env!("CARGO_PKG_VERSION").into());
     let preferences = settings_path()
         .and_then(|path| std::fs::read_to_string(path).ok())

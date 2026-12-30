@@ -1,5 +1,15 @@
 # Changelog / 更新日志
 
+## Unreleased / 未发布
+
+### English
+
+- Select decimal units independently for download and upload rates. Use the same 1,000-based scale for connection totals and subscription usage.
+
+### 简体中文
+
+- 上传和下载速率分别自动选择十进制单位。连接累计流量和订阅用量统一采用 1,000 进制。
+
 ## 0.2.0 — Interactive desktop preview / 交互式桌面预览版
 
 ### English

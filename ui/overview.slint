@@ -1,5 +1,5 @@
 import { Action, Caption, Card, Colors, Divider, Heading, Label, Meter, Segments } from "controls.slint";
-import { Preview } from "preview.slint";
+import { Preview, Speed } from "preview.slint";
 
 component Hero inherits Rectangle {
     border-radius: 18px;
@@ -38,7 +38,7 @@ component Hero inherits Rectangle {
 component Rate inherits VerticalLayout {
     in property <color> dot;
     in property <string> label;
-    in property <string> value;
+    in property <Speed> speed;
     spacing: 3px;
     HorizontalLayout {
         alignment: start;
@@ -52,8 +52,8 @@ component Rate inherits VerticalLayout {
     HorizontalLayout {
         alignment: start;
         spacing: 6px;
-        Label { text: root.value; font-size: 23px; font-weight: 650; }
-        Caption { text: "MB/s"; }
+        Label { text: root.speed.value; font-size: 23px; font-weight: 650; }
+        Caption { text: root.speed.unit; }
     }
 }
 
@@ -72,8 +72,8 @@ component Traffic inherits Card {
         }
         HorizontalLayout {
             height: 54px;
-            Rate { label: @tr("Download"); dot: #8376ff; value: "12.48"; horizontal-stretch: 1; }
-            Rate { label: @tr("Upload"); dot: #23b9aa; value: "2.62"; horizontal-stretch: 1; }
+            Rate { label: @tr("Download"); dot: #8376ff; speed: Preview.download; horizontal-stretch: 1; }
+            Rate { label: @tr("Upload"); dot: #23b9aa; speed: Preview.upload; horizontal-stretch: 1; }
         }
         Rectangle {
             vertical-stretch: 1;
@@ -136,7 +136,7 @@ export component Overview inherits VerticalLayout {
                 vertical-stretch: 1;
                 Label { text: Preview.plan.name; font-size: 22px; font-weight: 650; vertical-stretch: 1; }
                 Meter { fraction: Preview.plan.used / Preview.plan.limit; }
-                Caption { text: Preview.plan.used + " GB  /  " + Preview.plan.limit + " GB"; height: 19px; }
+                Caption { text: Preview.format-quota(Preview.plan.used, Preview.plan.limit); height: 19px; }
             }
         }
     }

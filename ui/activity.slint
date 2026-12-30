@@ -52,7 +52,8 @@ export component Connections inherits Table {
         height: self.visible ? min(78px, root.height * 0.135) : 0px;
         Divider {}
         Row {
-            first: flow.application; second: flow.protocol; third: flow.down; fourth: flow.up;
+            first: flow.application; second: flow.protocol;
+            third: Preview.format-bytes(flow.down); fourth: Preview.format-bytes(flow.up);
             highlight: flow.protocol == "TCP" ? Colors.accent : Colors.aqua;
         }
     }
