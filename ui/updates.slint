@@ -1,0 +1,99 @@
+import { Action, Caption, Card, Colors, Divider, Heading, Label } from "controls.slint";
+import { StartupOption } from "core.slint";
+
+export enum UpdateState { idle, checking, current, available, downloading, ready, network, invalid, integrity, storage }
+
+export global Updater {
+    in-out property <UpdateState> state: UpdateState.idle;
+    in-out property <bool> check-on-launch;
+    in-out property <bool> include-previews;
+    in-out property <bool> preview;
+    in-out property <string> candidate;
+    in-out property <string> core-version;
+    callback toggle-check();
+    callback toggle-previews();
+    callback proceed();
+    callback dismiss();
+    out property <bool> busy: state == UpdateState.checking || state == UpdateState.downloading;
+    out property <bool> has-update: state == UpdateState.available || state == UpdateState.ready || state == UpdateState.downloading;
+    out property <bool> failed: state == UpdateState.network || state == UpdateState.invalid || state == UpdateState.integrity || state == UpdateState.storage;
+    out property <string> status: state == UpdateState.checking ? @tr("Checking GitHub Releases…") :
+        state == UpdateState.current ? @tr("No newer version on this channel.") :
+        state == UpdateState.available ? (preview ? @tr("Preview available:") : @tr("Update available:")) + "  v" + candidate :
+        state == UpdateState.downloading ? @tr("Downloading and verifying the Windows update…") :
+        state == UpdateState.ready ? @tr("SHA-256 verified. Install this unsigned update and restart Velora?") :
+        state == UpdateState.network ? @tr("Could not reach GitHub. Check your connection and try again.") :
+        state == UpdateState.invalid ? @tr("Release information is incomplete or invalid.") :
+        state == UpdateState.integrity ? @tr("Verification failed. The update was not launched.") :
+        state == UpdateState.storage ? @tr("Update failed. Check folder permissions and available space.") :
+        @tr("Check the official Velora releases on GitHub.");
+}
+
+export component UpdatePanel inherits VerticalLayout {
+    in property <string> version;
+    in property <bool> save-failed;
+    alignment: start;
+    spacing: 16px;
+    Card {
+        height: 202px;
+        VerticalLayout {
+            padding: 24px;
+            spacing: 12px;
+            HorizontalLayout {
+                Heading { text: "Velora  v" + root.version; horizontal-stretch: 1; }
+                if Updater.core-version != "": Caption { text: "Mihomo  " + Updater.core-version; }
+            }
+            Label {
+                text: Updater.status; wrap: word-wrap;
+                color: Updater.failed ? Colors.amber : Updater.has-update ? Colors.aqua : Colors.ink;
+            }
+            HorizontalLayout {
+                height: 40px;
+                spacing: 10px;
+                if !Updater.busy: primary := Action {
+                    width: 190px;
+                    label: Updater.state == UpdateState.ready ? @tr("Install and restart") :
+                        Updater.state == UpdateState.available ? @tr("Download update") : @tr("Check for updates");
+                    background: self.hovered ? Colors.edge : Colors.tint;
+                    activated => { Updater.proceed(); }
+                    Label { text: primary.label; horizontal-alignment: center; color: Colors.accent; font-weight: 600; }
+                }
+                if Updater.has-update && !Updater.busy: later := Action {
+                    width: 130px;
+                    label: @tr("Not now");
+                    background: self.hovered ? Colors.edge : Colors.base;
+                    activated => { Updater.dismiss(); }
+                    Label { text: later.label; horizontal-alignment: center; }
+                }
+                if Updater.has-update: Caption { text: "v" + Updater.candidate; }
+                Rectangle { horizontal-stretch: 1; }
+            }
+        }
+    }
+    Card {
+        height: 218px;
+        VerticalLayout {
+            padding: 24px;
+            spacing: 8px;
+            Heading { text: @tr("Update preferences"); }
+            StartupOption {
+                label: @tr("Check GitHub when Velora opens");
+                checked: Updater.check-on-launch;
+                activated => { Updater.toggle-check(); }
+            }
+            Divider {}
+            StartupOption {
+                label: @tr("Include preview releases");
+                checked: Updater.include-previews;
+                opacity: Updater.busy ? 0.55 : 1;
+                activated => { if !Updater.busy { Updater.toggle-previews(); } }
+            }
+            Caption {
+                wrap: word-wrap;
+                text: root.save-failed ? @tr("Could not save preferences. Changes apply to this session only.") :
+                    @tr("Checks send the app version to GitHub. Downloads and installation require your approval.");
+                color: root.save-failed ? Colors.amber : Colors.muted;
+            }
+        }
+    }
+}

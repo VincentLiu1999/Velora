@@ -18,6 +18,8 @@ For v0.3.0, allow only a fixed validation configuration. Do not accept user prof
 - Stop also cancels startup. A late or repeated readiness notification cannot turn a stopping session into a running one. A clean return without a stop request is an unexpected exit. Return only after cleanup; the controller joins the worker on exit and before reuse.
 - Report only typed failures. A confirmed policy denial disables Start for the session. Do not infer a specific policy from generic access denial. Stop testing, report the failure and require administrative clarification before any further execution. Never retry automatically.
 
+The application update client is independent of the core. Only a manual check or an explicitly enabled launch check contacts GitHub for metadata. Downloading a release requires a separate action. A core update is shipped as a new application build, never as a runtime replacement of the linked library. See [automation](automation.md).
+
 ## Static adapter
 
 Cargo compiles `native/mihomo` as a Windows amd64 Go `c-archive` in its output directory. Use Go 1.26.12 and LLVM-MinGW 20261215 UCRT x64 with Rust 1.101.0 MSVC. The project selects Rust's bundled COFF linker because `link.exe` rejects the Go object's unwind table (LNK1223). Do not strip the table. The Go module and checksum files pin the graph, including upstream's protobuf replacement. Use `go -C native/mihomo mod tidy` only when maintaining the graph. Build-time module access is separate from runtime behavior.

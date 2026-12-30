@@ -4,6 +4,9 @@
 
 ### English
 
+- Check Windows builds on pushes and pull requests. Propose stable Mihomo upgrades after validation and derive the displayed core version from the Go module pin.
+- Build preview drafts with source, notices and checksums on app version bumps. Verify public downloads after manual publication.
+- Add Settings → Updates with optional startup and preview checks, verified downloads, confirmed portable installation and a recovery copy.
 - License Velora under GNU GPL version 3 only (`GPL-3.0-only`) and document third-party notices and source distribution requirements.
 - Select decimal units independently for download and upload rates. Use the same 1,000-based scale for connection totals and subscription usage.
 - Statically link Mihomo v1.19.36 on Windows x64. Start and stop an offline validation session in Settings without routing traffic or changing Windows proxy settings. Keep a UI-only build option.
@@ -11,6 +14,9 @@
 
 ### 简体中文
 
+- 推送或创建拉取请求时检查 Windows 构建。验证 Mihomo 稳定版更新后提出合并申请，内核版本显示以 Go 模块固定版本为准。
+- 提高应用版本号时生成含源码、许可声明及校验清单的预发布草稿，人工发布后验证公开下载。
+- 新增「设置 → 版本更新」，支持可选的启动检查和预发布渠道、下载校验、确认后安装便携版及保留恢复副本。
 - Velora 采用 GNU GPL 仅第 3 版（`GPL-3.0-only`），补充第三方许可声明和源码分发要求。
 - 上传和下载速率分别自动选择十进制单位。连接累计流量和订阅用量统一采用 1,000 进制。
 - Windows x64 默认静态链接 Mihomo v1.19.36。在设置页手动启停离线验证会话，不转发流量、不修改 Windows 系统代理。保留纯界面构建选项。

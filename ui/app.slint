@@ -1,13 +1,14 @@
 import { Palette } from "std-widgets.slint";
-import { Action, Caption, Colors, Divider, Label } from "controls.slint";
+import { Action, Caption, Colors, Divider, Label, Segments } from "controls.slint";
 import { Preview, Speed } from "preview.slint";
 import { Overview } from "overview.slint";
 import { Nodes, Subscriptions } from "catalog.slint";
 import { Connections, Logs } from "activity.slint";
 import { Settings } from "settings.slint";
 import { Core, CoreState } from "core.slint";
+import { Updater, UpdatePanel, UpdateState } from "updates.slint";
 
-export { Preview, Speed, Core, CoreState }
+export { Preview, Speed, Core, CoreState, Updater, UpdateState }
 
 component NavItem inherits Action {
     in property <int> index;
@@ -78,6 +79,7 @@ export component AppWindow inherits Window {
     preferred-width: 1024px;
     preferred-height: 654px;
     private property <bool> dark-mode: appearance == 2 || (appearance == 0 && Palette.color-scheme == ColorScheme.dark);
+    private property <int> settings-tab: 0;
     init => { Colors.dark = self.dark-mode; }
     changed dark-mode => { Colors.dark = self.dark-mode; }
     // Paint the client area explicitly when switching themes with the software renderer.
@@ -93,6 +95,12 @@ export component AppWindow inherits Window {
         HorizontalLayout {
             height: 40px;
             Label { text: Preview.titles[Preview.page]; font-size: 27px; font-weight: 700; horizontal-stretch: 1; }
+            if Preview.page == 5: Segments {
+                width: 286px;
+                choices: [@tr("General"), Updater.has-update ? @tr("Update available") : @tr("Updates")];
+                selection: root.settings-tab;
+                change(i) => { root.settings-tab = i; }
+            }
             if Preview.page != 5: Rectangle {
                 width: notice.preferred-width + 42px;
                 Rectangle {
@@ -111,7 +119,11 @@ export component AppWindow inherits Window {
             if Preview.page == 2: Subscriptions {}
             if Preview.page == 3: Connections {}
             if Preview.page == 4: Logs {}
-            if Preview.page == 5: Settings {
+            if Preview.page == 5 && root.settings-tab == 1: UpdatePanel {
+                version: root.version;
+                save-failed: root.save-failed;
+            }
+            if Preview.page == 5 && root.settings-tab == 0: Settings {
                 language: root.language;
                 appearance: root.appearance;
                 save-failed: root.save-failed;

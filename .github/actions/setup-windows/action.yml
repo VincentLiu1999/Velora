@@ -1,0 +1,68 @@
+name: Set up Velora for Windows x64
+description: Install the repository MSVC toolchain and verified Go and LLVM-MinGW archives.
+
+runs:
+  using: composite
+  steps:
+    - name: Install pinned toolchains
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = 'Stop'
+        $PSNativeCommandUseErrorActionPreference = $true
+        if ($env:RUNNER_OS -ne 'Windows' -or $env:RUNNER_ARCH -ne 'X64') {
+            throw 'Velora requires a Windows x64 runner.'
+        }
+
+        # Honor rust-toolchain.toml without changing the machine-wide default.
+        $env:RUSTUP_TOOLCHAIN = $null
+        rustup toolchain install --no-self-update
+        $toolchain = (rustup show active-toolchain).Split(' ')[0]
+        if ($toolchain -notmatch '^\d+\.\d+\.\d+-x86_64-pc-windows-msvc$') {
+            throw 'Expected a pinned x64 MSVC Rust toolchain.'
+        }
+        # Include the standard library sources in the release source bundle.
+        rustup component add rust-src --toolchain $toolchain
+
+        $tools = Join-Path $env:RUNNER_TEMP "velora-$([guid]::NewGuid())"
+        New-Item -ItemType Directory -Path $tools | Out-Null
+        function Install-Archive([string] $Url, [string] $Sha256) {
+            $archive = Join-Path $tools ([IO.Path]::GetFileName($Url))
+            curl.exe --fail --location --proto '=https' --proto-redir '=https' `
+                --silent --show-error --retry 3 --retry-all-errors --connect-timeout 30 `
+                --max-time 300 --output $archive $Url
+            if ((Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash -ne $Sha256) {
+                throw "Unexpected SHA-256 for $Url"
+            }
+            tar.exe -xf $archive -C $tools
+        }
+
+        Install-Archive 'https://dl.google.com/go/go1.26.12.windows-amd64.zip' `
+            '9c7ccefaccc9865cc5493fb02f6eddc053d45acbc6e86f30ab6c400613d7fcf4'
+        Install-Archive 'https://github.com/mstorsjo/llvm-mingw/releases/download/20261215/llvm-mingw-20261215-ucrt-x86_64.zip' `
+            '3a8a99a53ba23f48e8f9c41214e3170a97aeb1b0b7d9dd2eb4e2c514669a2797'
+
+        $go = Join-Path $tools 'go'
+        $llvm = Join-Path $tools 'llvm-mingw-20261215-ucrt-x86_64\bin'
+        @("$go\bin", $llvm) | Add-Content -LiteralPath $env:GITHUB_PATH -Encoding utf8
+        @(
+            "RUSTUP_TOOLCHAIN=$toolchain"
+            'CARGO_NET_RETRY=4'
+            "GOROOT=$go"
+            'GOTOOLCHAIN=local'
+            'GOWORK=off'
+            'CGO_ENABLED=1'
+            'CC=x86_64-w64-mingw32-clang'
+        ) | Add-Content -LiteralPath $env:GITHUB_ENV -Encoding utf8
+
+    - name: Verify active tools
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = 'Stop'
+        $PSNativeCommandUseErrorActionPreference = $true
+        if ((go version) -ne 'go version go1.26.12 windows/amd64') {
+            throw 'The expected Go toolchain is not active.'
+        }
+        rustc -vV
+        cargo clippy --version
+        cargo fmt --version
+        & $env:CC --version

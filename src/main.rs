@@ -1,9 +1,12 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod install;
 mod preferences;
 #[cfg(test)]
 mod preview_tests;
 mod units;
+mod update_ui;
+mod updates;
 
 use preferences::{Preferences, settings_path};
 use slint::ComponentHandle;
@@ -77,6 +80,9 @@ fn apply(window: &AppWindow, preferences: Preferences) {
     let core = window.global::<Core>();
     core.set_auto_start_core(preferences.auto_start_core);
     core.set_auto_system_proxy(preferences.auto_system_proxy);
+    let updater = window.global::<Updater>();
+    updater.set_check_on_launch(preferences.check_on_launch);
+    updater.set_include_previews(preferences.include_previews);
 }
 
 fn update(window: &AppWindow, change: impl FnOnce(&mut Preferences)) {
@@ -86,6 +92,8 @@ fn update(window: &AppWindow, change: impl FnOnce(&mut Preferences)) {
         appearance: window.get_appearance(),
         auto_start_core: core.get_auto_start_core(),
         auto_system_proxy: core.get_auto_system_proxy(),
+        check_on_launch: window.global::<Updater>().get_check_on_launch(),
+        include_previews: window.global::<Updater>().get_include_previews(),
     };
     change(&mut preferences);
     apply(window, preferences);
@@ -103,6 +111,7 @@ fn main() -> Result<(), slint::PlatformError> {
         .unwrap_or_default();
     apply(&window, preferences);
     setup_core(&window);
+    update_ui::setup(&window);
     let weak = window.as_weak();
     window.on_choose_language(move |language| {
         if let Some(window) = weak.upgrade() {

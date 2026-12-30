@@ -1,6 +1,7 @@
 # Velora
 
 [![License: GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue.svg)](LICENSE)
+[![Windows CI](https://github.com/VincentLiu1999/Velora/actions/workflows/ci.yml/badge.svg)](https://github.com/VincentLiu1999/Velora/actions/workflows/ci.yml)
 
 **Lightweight by design. Fast by nature.**
 
@@ -24,6 +25,12 @@ The development build uses decimal SI prefixes for sample rates and totals. Each
 - **Start the core with Velora** starts embedded Mihomo v1.19.36 once when you open the app, not at Windows sign-in. Changing the switch affects the next launch. Use **Start core** or **Stop core** for the current session. A manual stop or failed start does not trigger an automatic retry.
 - **Automatically enable system proxy** records your preference only. This offline build has no traffic listener and rejects all traffic, so it never changes Windows proxy settings. A running core does not mean traffic is routed. Sample nodes and charts are independent of the core.
 
+### Updates (development build)
+
+Go to **Settings → Updates** to view the app and embedded core versions. **Check for updates** contacts the official GitHub Releases API. Checks on launch and preview releases are separate opt-ins. Enable **Include preview releases** to see published previews; drafts never appear. Older builds without this page need a [manual download](https://github.com/VincentLiu1999/Velora/releases) first.
+
+Choose **Download update**, then **Install and restart** to replace the portable app and its embedded core together. Velora checks the Windows x64 image, GitHub asset digests and SHA-256 manifest. These checks do not authenticate an unsigned publisher. Only update in a writable, trusted folder. Close other instances first. A backup remains in `.velora-update-*/previous.exe` beside the app. See the [update and recovery guide](docs/automation.md).
+
 ### Build on Windows
 
 Install Rustup with the x64 MSVC host, Visual Studio 2022 Build Tools with the MSVC v143 x64/x86 tools, and a Windows SDK. Rustup selects the pinned toolchain. Run these commands from the repository root in PowerShell:
@@ -46,6 +53,10 @@ go -C native/mihomo test -mod=readonly ./...
 ```
 
 English messages live in the Slint components under `ui/`. Update `translations/zh-CN/LC_MESSAGES/velora.po` alongside any copy change. The catalog test checks single-line messages across all components. Verify both languages and themes, then reopen the app to check persistence.
+
+### Automation
+
+[Windows CI](.github/workflows/ci.yml) checks pushes and pull requests. The [daily Mihomo check](.github/workflows/mihomo.yml) proposes verified stable updates for review; it never merges them. Increasing the app version on `main` triggers a [preview draft](.github/workflows/release.yml) with a Windows executable, vendored source, licenses and checksums. A maintainer reviews and publishes it manually. [Public verification](.github/workflows/verify-release.yml) then checks the downloads. See [workflow permissions and release instructions](docs/automation.md).
 
 ### License
 
@@ -104,6 +115,12 @@ Velora 是一款使用 Rust 和 Slint 构建的 Windows 10/11 x64 原生桌面�
 - **随应用启动内核**：打开 Velora 时自动启动一次内嵌的 Mihomo v1.19.36，不是 Windows 开机自启。开关变更在下次打开应用时生效。当前会话可用「启动内核」或「停止内核」手动控制。手动停止或启动失败后不会自动重试。
 - **自动开启系统代理**：当前仅记录选择。离线版没有流量监听端口，且配置会拒绝全部流量，因此不会更改 Windows 代理设置。内核运行中不代表正在代理流量。示例节点和图表与内核运行相互独立。
 
+### 版本更新（开发版）
+
+进入「设置 → 版本更新」查看应用及内嵌内核版本。点击「检查更新」会访问 GitHub 官方发布接口。启动时检查和包含预发布版本是两个独立选项，默认关闭。要接收已发布的预览版，请开启「包含预发布版本」。草稿不会出现在客户端。没有此页面的旧版本需先[手动下载新版](https://github.com/VincentLiu1999/Velora/releases)。
+
+选择「下载更新」，再确认「安装并重启」，即可一并替换便携版应用和内嵌内核。Velora 会检查 Windows x64 程序格式、GitHub 附件摘要及 SHA-256 清单。校验不能证明未签名程序的发布者身份。请先关闭其他实例，只在可信且可写的目录中更新。原程序保留在应用同目录下的 `.velora-update-*/previous.exe`。详见[更新与恢复指南](docs/automation.md)。
+
 ### 在 Windows 上构建
 
 安装默认使用 x64 MSVC 的 Rustup、包含 MSVC v143 x64/x86 工具的 Visual Studio 2022 Build Tools 和 Windows SDK。Rustup 会自动选择项目固定的工具链。在仓库根目录的 PowerShell 中执行：
@@ -126,6 +143,10 @@ go -C native/mihomo test -mod=readonly ./...
 ```
 
 英文源文案位于 `ui/` 下的 Slint 组件中。修改时同步更新 `translations/zh-CN/LC_MESSAGES/velora.po`。翻译测试会检查所有组件中的单行文案。请验证两种语言和主题，然后重新打开应用，确认偏好已保存。
+
+### 自动化
+
+[Windows CI](.github/workflows/ci.yml) 检查推送及拉取请求。[Mihomo 每日检查](.github/workflows/mihomo.yml) 对稳定版更新进行验证并提出合并申请，不自动合并。在 `main` 分支提高应用版本号会触发[预发布草稿构建](.github/workflows/release.yml)，附带 Windows 程序、含依赖的源码、许可证和校验清单。维护者审核后手动发布，随后[自动核对公开下载](.github/workflows/verify-release.yml)。详见[工作流权限与发布指南](docs/automation.md)。
 
 ### 开源许可
 

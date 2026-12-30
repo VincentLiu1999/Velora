@@ -11,10 +11,41 @@ fn main() {
     }
 }
 
+fn mihomo_version() -> &'static str {
+    let mut versions = include_str!("native/mihomo/go.mod")
+        .lines()
+        .filter_map(|line| {
+            let mut words = line.split_whitespace().peekable();
+            words.next_if_eq(&"require");
+            if words.next()? != "github.com/metacubex/mihomo" {
+                return None;
+            }
+            words.next()
+        });
+    let version = versions.next().expect("Missing Mihomo dependency");
+    let mut parts = version.strip_prefix('v').unwrap_or_default().split('.');
+    assert!(
+        versions.next().is_none()
+            && parts.clone().count() == 3
+            && parts
+                .all(|part| { !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit()) }),
+        "Expected a single stable Mihomo version in go.mod"
+    );
+    version
+}
+
 fn link_mihomo() {
     assert_eq!(env::var("TARGET").unwrap(), "x86_64-pc-windows-msvc");
     println!("cargo:rerun-if-changed=native/mihomo");
     println!("cargo:rerun-if-env-changed=CC");
+    println!("cargo:rerun-if-env-changed=VELORA_GO_VENDOR");
+    let mode = if env::var("VELORA_GO_VENDOR").as_deref() == Ok("1") {
+        "-mod=vendor"
+    } else {
+        "-mod=readonly"
+    };
+    let version = mihomo_version();
+    println!("cargo:rustc-env=VELORA_MIHOMO_VERSION={version}");
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
     let status = Command::new("go")
         .current_dir("native/mihomo")
@@ -29,10 +60,10 @@ fn link_mihomo() {
         .args([
             "build",
             "-buildmode=c-archive",
-            "-mod=readonly",
+            mode,
             "-trimpath",
             "-buildvcs=false",
-            "-ldflags=-w -X github.com/metacubex/mihomo/constant.Version=v1.19.36",
+            &format!("-ldflags=-w -X github.com/metacubex/mihomo/constant.Version={version}"),
             "-o",
         ])
         .arg(out.join("velora_mihomo.lib"))

@@ -1,4 +1,4 @@
-use super::{AppWindow, Core, CoreState, Preview};
+use super::{AppWindow, Core, CoreState, Preview, UpdateState, Updater};
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
 use slint::platform::{Platform, WindowAdapter};
 use slint::{ComponentHandle, Model, PlatformError};
@@ -25,6 +25,8 @@ fn preview_selection_follows_the_subscription_and_survives_translation() {
         },
     );
     super::setup_core(&window);
+    super::update_ui::setup(&window);
+    check_update_labels(&window.global::<Updater>());
     let core = window.global::<Core>();
     let demo = window.global::<Preview>();
     slint::select_bundled_translation("en").unwrap();
@@ -73,6 +75,44 @@ fn preview_selection_follows_the_subscription_and_survives_translation() {
     assert!(fresh.global::<Core>().get_auto_start_core());
     assert!(fresh.global::<Core>().get_auto_system_proxy());
     assert_eq!(fresh.global::<Preview>().get_node().code, "TYO");
+}
+
+fn check_update_labels(ui: &Updater<'_>) {
+    assert_eq!(ui.get_state(), UpdateState::Idle);
+    assert!(!ui.get_check_on_launch() && !ui.get_include_previews());
+    assert_eq!(!ui.get_core_version().is_empty(), cfg!(feature = "mihomo"));
+    for state in [
+        UpdateState::Idle,
+        UpdateState::Checking,
+        UpdateState::Current,
+        UpdateState::Available,
+        UpdateState::Downloading,
+        UpdateState::Ready,
+        UpdateState::Network,
+        UpdateState::Invalid,
+        UpdateState::Integrity,
+        UpdateState::Storage,
+    ] {
+        ui.set_state(state);
+        slint::select_bundled_translation("en").unwrap();
+        let english = ui.get_status();
+        assert!(!english.is_empty());
+        slint::select_bundled_translation("zh-CN").unwrap();
+        assert_ne!(ui.get_status(), english);
+        assert_eq!(
+            ui.get_busy(),
+            matches!(state, UpdateState::Checking | UpdateState::Downloading)
+        );
+        assert_eq!(
+            ui.get_has_update(),
+            matches!(
+                state,
+                UpdateState::Available | UpdateState::Downloading | UpdateState::Ready
+            )
+        );
+    }
+    ui.invoke_dismiss();
+    assert_eq!(ui.get_state(), UpdateState::Idle);
 }
 
 fn check_core_labels(core: &Core<'_>) {

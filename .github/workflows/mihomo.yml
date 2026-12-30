@@ -1,0 +1,85 @@
+name: Mihomo stable updates
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mihomo-stable
+  cancel-in-progress: false
+
+jobs:
+  detect:
+    if: github.repository == 'VincentLiu1999/Velora' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+    outputs:
+      tag: ${{ steps.scan.outputs.tag }}
+      revision: ${{ steps.scan.outputs.revision }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: scan
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/update-mihomo.ps1 -Task Detect
+
+  check:
+    needs: detect
+    if: needs.detect.outputs.tag != ''
+    runs-on: windows-2025
+    timeout-minutes: 90
+    outputs:
+      mod: ${{ steps.prepare.outputs.mod }}
+      sum: ${{ steps.prepare.outputs.sum }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-windows
+      # Capture only the lock data, before executing any candidate code. PRs
+      # created with GITHUB_TOKEN cannot rely on a new CI run being triggered.
+      - id: prepare
+        shell: pwsh
+        env:
+          MIHOMO_TAG: ${{ needs.detect.outputs.tag }}
+          MIHOMO_REVISION: ${{ needs.detect.outputs.revision }}
+        run: ./scripts/update-mihomo.ps1 -Task Prepare
+      - shell: pwsh
+        run: ./scripts/ci.ps1
+
+  propose:
+    needs: [detect, check]
+    if: >-
+      !cancelled() && needs.detect.result == 'success' && needs.detect.outputs.tag != '' &&
+      (needs.check.result == 'success' || needs.check.result == 'failure')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    steps:
+      # Only the trusted main revision is ever checked out with write access.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MIHOMO_TAG: ${{ needs.detect.outputs.tag }}
+          MIHOMO_REVISION: ${{ needs.detect.outputs.revision }}
+          CHECK_RESULT: ${{ needs.check.result }}
+          CANDIDATE_MOD: ${{ needs.check.outputs.mod }}
+          CANDIDATE_SUM: ${{ needs.check.outputs.sum }}
+        run: ./scripts/update-mihomo.ps1 -Task Propose

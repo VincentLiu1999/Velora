@@ -17,6 +17,8 @@ pub struct Preferences {
     pub appearance: i32,
     pub auto_start_core: bool,
     pub auto_system_proxy: bool,
+    pub check_on_launch: bool,
+    pub include_previews: bool,
 }
 
 impl Default for Preferences {
@@ -26,6 +28,8 @@ impl Default for Preferences {
             appearance: 0,
             auto_start_core: true,
             auto_system_proxy: true,
+            check_on_launch: false,
+            include_previews: false,
         }
     }
 }
@@ -56,6 +60,8 @@ impl Preferences {
                 "appearance" => result.appearance = index(&APPEARANCES),
                 "auto_start_core" => result.auto_start_core = value.trim() == "true",
                 "auto_system_proxy" => result.auto_system_proxy = value.trim() == "true",
+                "check_on_launch" => result.check_on_launch = value.trim() == "true",
+                "include_previews" => result.include_previews = value.trim() == "true",
                 _ => {}
             }
         }
@@ -66,8 +72,11 @@ impl Preferences {
         let language = LANGUAGES[self.language as usize];
         let appearance = APPEARANCES[self.appearance as usize];
         format!(
-            "language={language}\nappearance={appearance}\nauto_start_core={}\nauto_system_proxy={}\n",
-            self.auto_start_core, self.auto_system_proxy
+            "language={language}\nappearance={appearance}\nauto_start_core={}\nauto_system_proxy={}\ncheck_on_launch={}\ninclude_previews={}\n",
+            self.auto_start_core,
+            self.auto_system_proxy,
+            self.check_on_launch,
+            self.include_previews
         )
     }
 
@@ -133,6 +142,24 @@ mod tests {
         }
         let prefs = Preferences::parse("auto_start_core=invalid\nauto_system_proxy=\n");
         assert!(!prefs.auto_start_core && !prefs.auto_system_proxy);
+    }
+
+    #[test]
+    fn update_requests_and_preview_releases_are_opt_in() {
+        for text in ["language=en", "check_on_launch=bad\ninclude_previews=yes"] {
+            let p = Preferences::parse(text);
+            assert!(!p.check_on_launch && !p.include_previews);
+        }
+        for check_on_launch in [false, true] {
+            for include_previews in [false, true] {
+                let p = Preferences {
+                    check_on_launch,
+                    include_previews,
+                    ..Default::default()
+                };
+                assert_eq!(Preferences::parse(&p.encode()), p);
+            }
+        }
     }
 
     #[test]

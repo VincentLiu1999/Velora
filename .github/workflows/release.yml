@@ -1,0 +1,88 @@
+name: Build release draft
+
+on:
+  push:
+    branches: [main]
+    paths: [Cargo.toml]
+  workflow_dispatch:
+    inputs:
+      draft:
+        description: Create an unpublished preview draft for this new version
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: velora-release-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    if: github.repository == 'VincentLiu1999/Velora' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: version
+        shell: pwsh
+        env:
+          BEFORE: ${{ github.event.before }}
+          CREATE_DRAFT: ${{ github.event_name == 'push' || inputs.draft }}
+        run: ./scripts/release-plan.ps1
+
+  package:
+    needs: plan
+    if: needs.plan.outputs.version != ''
+    runs-on: windows-2025
+    timeout-minutes: 90
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-windows
+      - name: Build and test remapped release, package sources and notices
+        shell: pwsh
+        run: ./scripts/package-release.ps1 -Version $env:VERSION -OutputDirectory "$env:RUNNER_TEMP/velora-release"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ github.sha }}
+          path: ${{ runner.temp }}/velora-release/*
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
+
+  draft:
+    needs: [plan, package]
+    if: github.event_name == 'push' || inputs.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    concurrency:
+      group: draft-${{ needs.plan.outputs.version }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          sparse-checkout: scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-${{ github.sha }}
+          path: ${{ runner.temp }}/velora-release
+      - name: Verify all attachments and create draft only
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: ./scripts/draft-release.ps1 -Version $env:VERSION -Directory "$env:RUNNER_TEMP/velora-release"

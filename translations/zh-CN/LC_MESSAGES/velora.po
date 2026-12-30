@@ -240,3 +240,69 @@ msgstr "无法保存偏好设置，更改仅在本次使用期间生效。"
 
 msgid "Preferences are saved on this device."
 msgstr "偏好设置会自动保存在此设备上。"
+
+msgid "General"
+msgstr "常规"
+
+msgid "Updates"
+msgstr "版本更新"
+
+msgid "Update available"
+msgstr "有可用更新"
+
+msgid "Checking GitHub Releases…"
+msgstr "正在检查 GitHub 发布的版本…"
+
+msgid "No newer version on this channel."
+msgstr "当前更新渠道没有更新的版本。"
+
+msgid "Preview available:"
+msgstr "发现新预览版："
+
+msgid "Update available:"
+msgstr "发现新版本："
+
+msgid "Downloading and verifying the Windows update…"
+msgstr "正在下载并校验 Windows 更新包…"
+
+msgid "SHA-256 verified. Install this unsigned update and restart Velora?"
+msgstr "SHA-256 校验通过。是否安装此未签名更新并重启 Velora？"
+
+msgid "Could not reach GitHub. Check your connection and try again."
+msgstr "无法连接 GitHub，请检查网络后重试。"
+
+msgid "Release information is incomplete or invalid."
+msgstr "版本信息不完整或无效。"
+
+msgid "Verification failed. The update was not launched."
+msgstr "校验失败，未启动更新程序。"
+
+msgid "Update failed. Check folder permissions and available space."
+msgstr "更新失败，请检查文件夹权限和可用空间。"
+
+msgid "Check the official Velora releases on GitHub."
+msgstr "在 GitHub 上检查 Velora 官方发布的版本。"
+
+msgid "Install and restart"
+msgstr "安装并重启"
+
+msgid "Download update"
+msgstr "下载更新"
+
+msgid "Check for updates"
+msgstr "检查更新"
+
+msgid "Not now"
+msgstr "暂不更新"
+
+msgid "Update preferences"
+msgstr "更新偏好"
+
+msgid "Check GitHub when Velora opens"
+msgstr "启动时通过 GitHub 检查更新"
+
+msgid "Include preview releases"
+msgstr "包含预发布版本"
+
+msgid "Checks send the app version to GitHub. Downloads and installation require your approval."
+msgstr "检查时会向 GitHub 发送应用版本号。下载和安装均需你确认。"

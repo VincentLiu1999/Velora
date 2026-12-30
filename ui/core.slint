@@ -33,7 +33,7 @@ export global Core {
         @tr("Automatic proxy is off. Windows proxy settings stay unchanged.");
 }
 
-component StartupOption inherits Action {
+export component StartupOption inherits Action {
     in property <bool> checked;
     height: 34px;
     accessible-role: checkbox;

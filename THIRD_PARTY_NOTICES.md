@@ -16,6 +16,10 @@ Copyright © SixtyFPS GmbH <info@slint.dev>
 
 Velora uses the [GPL-3.0-only](LICENSE) option of `GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0` for these crates. See the [upstream source](https://github.com/slint-ui/slint/tree/v1.19.1).
 
+## Update client
+
+The update client uses [ureq 3.6.1](https://crates.io/crates/ureq/3.6.1) with native TLS, [serde 1.0.230](https://crates.io/crates/serde/1.0.230), [serde_json 1.0.157](https://crates.io/crates/serde_json/1.0.157), [semver 1.0.28](https://crates.io/crates/semver/1.0.28) and [sha2 0.11.3](https://crates.io/crates/sha2/0.11.3). These versions declare `MIT OR Apache-2.0`. Retain each package's own copyright and license notices from the release inventory. The Windows build uses the platform certificate store. See [Cargo.lock](Cargo.lock) for exact transitive versions.
+
 ## sys-locale
 
 [sys-locale 0.3.2](https://crates.io/crates/sys-locale/0.3.2) supplies system locale detection. Velora selects MIT from `MIT OR Apache-2.0`.

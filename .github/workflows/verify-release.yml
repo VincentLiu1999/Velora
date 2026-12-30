@@ -1,0 +1,35 @@
+name: Verify published release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  download:
+    if: github.repository == 'VincentLiu1999/Velora'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - name: Check public downloads, release commit and source identity
+        shell: pwsh
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          . ./scripts/release-assets.ps1
+          if (!$env:TAG.StartsWith('v')) { throw 'Invalid release tag' }
+          $version = $env:TAG.Substring(1)
+          $names = @(Get-ReleaseNames $version) + 'SHA256SUMS.txt'
+          $dir = [IO.Directory]::CreateTempSubdirectory('velora-public-').FullName
+          $base = "https://github.com/VincentLiu1999/Velora/releases/download/$env:TAG"
+          foreach ($name in $names) {
+              Invoke-WebRequest "$base/$name" -OutFile (Join-Path $dir $name) -MaximumRetryCount 2
+          }
+          Assert-ReleaseAssets $dir $version (git rev-parse HEAD)
