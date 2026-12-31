@@ -59,7 +59,7 @@ fn linked_core_restarts_after_stop_cancellation_and_controller_drop() {
 
 #[cfg(feature = "local-proxy")]
 fn check_rejected_selections() {
-    use velora::mihomo::forwarding::{Event, LocalProxy};
+    use velora::mihomo::forwarding::{CheckResult, Event, LocalProxy};
     // No external names, no listener, no real catalog. Exercise startup errors
     // across the actual C archive and verify that the next worker can reserve it.
     for (input, port, expected) in [
@@ -76,10 +76,24 @@ fn check_rejected_selections() {
         ),
     ] {
         let (tx, rx) = mpsc::channel();
-        let task = LocalProxy::start(input.as_bytes(), port, move |event| tx.send(event).unwrap())
-            .unwrap();
+        let mut task =
+            LocalProxy::start(input.as_bytes(), port, move |event| tx.send(event).unwrap())
+                .unwrap();
         let event = rx.recv_timeout(Duration::from_secs(5)).unwrap();
         assert_eq!(event, expected);
+        // The startup failure has released the slot. No adapter can be dialed.
+        let (tx, rx) = mpsc::channel();
+        assert!(!task.check(0, |_| unreachable!()));
+        assert!(task.check(1, move |result| tx.send(result).unwrap()));
+        assert!(!task.check(2, |_| unreachable!()));
+        task.abort_check();
+        assert_eq!(
+            rx.recv_timeout(Duration::from_secs(5)).unwrap(),
+            CheckResult::Failed
+        );
+        assert!(!task.finish_check(2));
+        assert!(task.finish_check(1));
+        assert!(!task.finish_check(1));
         drop(task);
     }
 }

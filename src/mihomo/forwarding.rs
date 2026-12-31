@@ -5,6 +5,8 @@ unsafe extern "C" {
     fn VeloraForwardReserve() -> i32;
     fn VeloraForwardOpen(id: i32, input: *const u8, size: i32, port: i32) -> i32;
     fn VeloraForwardWait(id: i32) -> i32;
+    fn VeloraForwardCheck(id: i32, serial: i32) -> i32;
+    fn VeloraForwardAbortCheck(id: i32, serial: i32);
     fn VeloraForwardCancel(id: i32);
     fn VeloraForwardRelease(id: i32);
 }
@@ -19,6 +21,31 @@ pub enum Event {
     Failed,
 }
 
+#[derive(Debug, PartialEq, Eq)]
+pub enum CheckResult {
+    Passed,
+    Timeout,
+    Connection,
+    Tls,
+    Response,
+    Failed,
+    Cancelled,
+}
+
+impl From<i32> for CheckResult {
+    fn from(code: i32) -> Self {
+        match code {
+            1 => Self::Passed,
+            -1 => Self::Timeout,
+            -2 => Self::Connection,
+            -3 => Self::Tls,
+            -4 => Self::Response,
+            -6 => Self::Cancelled,
+            _ => Self::Failed,
+        }
+    }
+}
+
 struct Lease(i32);
 
 impl Drop for Lease {
@@ -31,6 +58,7 @@ impl Drop for Lease {
 pub struct LocalProxy {
     id: i32,
     worker: Option<JoinHandle<()>>,
+    check: Option<(i32, JoinHandle<()>)>,
 }
 
 impl LocalProxy {
@@ -84,7 +112,50 @@ impl LocalProxy {
         Some(Self {
             id,
             worker: Some(worker),
+            check: None,
         })
+    }
+
+    /// Start one explicit check. Consume its queued result with `finish_check`
+    /// before starting another. Serials must increase, even after cancellation.
+    pub fn check(
+        &mut self,
+        serial: i32,
+        notify: impl FnOnce(CheckResult) + Send + 'static,
+    ) -> bool {
+        if self.check.is_some() || serial <= 0 {
+            return false;
+        }
+        let id = self.id;
+        let Ok(handle) = thread::Builder::new()
+            .name("velora-check".into())
+            .spawn(move || {
+                // SAFETY: no pointers. Go validates the reservation and drains
+                // an in-flight request before releasing the adapter.
+                let code = unsafe { VeloraForwardCheck(id, serial) };
+                notify(code.into());
+            })
+        else {
+            return false;
+        };
+        self.check = Some((serial, handle));
+        true
+    }
+
+    pub fn abort_check(&self) {
+        if let Some((serial, _)) = &self.check {
+            // SAFETY: signal only this check; cancellation never closes the listener.
+            unsafe { VeloraForwardAbortCheck(self.id, *serial) };
+        }
+    }
+
+    pub fn finish_check(&mut self, serial: i32) -> bool {
+        if self.check.as_ref().is_some_and(|(id, _)| *id == serial)
+            && let Some((_, handle)) = self.check.take()
+        {
+            return handle.join().is_ok();
+        }
+        false
     }
 
     pub fn cancel(&self) {
@@ -96,6 +167,9 @@ impl LocalProxy {
 impl Drop for LocalProxy {
     fn drop(&mut self) {
         self.cancel();
+        if let Some((_, handle)) = self.check.take() {
+            let _ = handle.join();
+        }
         if let Some(worker) = self.worker.take() {
             let _ = worker.join();
         }

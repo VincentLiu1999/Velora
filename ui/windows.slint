@@ -1,5 +1,5 @@
 import { Action, Caption, Card, Colors, Divider, Heading, Label } from "controls.slint";
-import { Core, CoreState, StartupOption, Relay, RelayState } from "core.slint";
+import { Core, CoreState, StartupOption, Relay, RelayState, CheckState } from "core.slint";
 import { Profiles, CatalogButton } from "profiles.slint";
 
 export global Desktop {
@@ -25,6 +25,8 @@ component LocalProxyPanel inherits Card {
     private property <string> address: Relay.address;
     private property <string> preview-address;
     private property <bool> previewing: address != "" && preview-address == address;
+    private property <bool> checking: Relay.check-state == CheckState.checking;
+    private property <string> check-hint: @tr("Manual check: one HTTPS HEAD / to github.com via this node. No direct fallback.");
     changed address => { preview-address = ""; }
     private property <bool> ready: Core.state == CoreState.running && Profiles.active && Profiles.has-parameters && !Profiles.busy && !Profiles.reviewing && !Profiles.editing && !Profiles.entering;
     VerticalLayout {
@@ -52,7 +54,7 @@ component LocalProxyPanel inherits Card {
             wrap: word-wrap;
             color: Relay.port-error ? Colors.amber : Colors.ink;
             text: Relay.reviewing ? @tr("Any local user can use this node. Plain HTTP is not encrypted beyond the node. Windows proxy settings will not change.") :
-                Relay.busy ? @tr("CONNECT :443 and HTTP GET/HEAD :80. Listening does not verify the node. Clear app proxy settings before stopping.") :
+                Relay.busy ? @tr("CONNECT :443 and HTTP GET/HEAD :80. Clear app proxy settings before stopping.") :
                 Core.state != CoreState.running ? @tr("Start the Mihomo core in General first.") :
                 !root.ready ? @tr("Select a saved node with parameters and finish any pending import.") :
                 Relay.state == RelayState.invalid-port ? @tr("Enter a port from 1024 to 65535 without leading zeros, or leave it blank for automatic selection.") :
@@ -62,6 +64,12 @@ component LocalProxyPanel inherits Card {
                 Relay.state == RelayState.failed ? @tr("Local proxy unavailable. Check the core and try again.") :
                 Relay.state == RelayState.changed ? @tr("The node or port changed. Review your settings again.") :
                 @tr("Use basic Hysteria2 or HTTP over TLS. Leave the port blank for automatic selection. A successful start saves your choice.");
+        }
+        if Relay.can-check && !root.previewing: Caption { text: root.check-hint; wrap: word-wrap; }
+        if Relay.can-check && !root.previewing: Label {
+            text: Relay.check-status;
+            color: Relay.check-state == CheckState.passed ? Colors.aqua :
+                root.checking || Relay.check-state == CheckState.idle || Relay.check-state == CheckState.cancelled ? Colors.muted : Colors.amber;
         }
         HorizontalLayout {
             spacing: 10px; height: 39px;
@@ -81,6 +89,15 @@ component LocalProxyPanel inherits Card {
                     accessible-label: @tr("Local port");
                     edited => { if Relay.port-error { Relay.cancel(); } }
                     accepted => { if root.ready { Relay.review(); } }
+                }
+            }
+            // Keep Check away from the Start and Back positions, even at minimum width.
+            if Relay.can-check && (!root.previewing || root.checking): CatalogButton {
+                label: root.checking ? @tr("Cancel check") : @tr("Check GitHub");
+                accessible-label: root.checking ? self.label : self.label + ". " + root.check-hint;
+                activated => {
+                    if root.checking { Relay.cancel-check(); }
+                    else if Relay.can-check && !root.previewing { Relay.check(); }
                 }
             }
             Rectangle { horizontal-stretch: 1; }

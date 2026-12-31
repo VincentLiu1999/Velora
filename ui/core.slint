@@ -3,10 +3,12 @@ import { Action, Caption, Card, Colors, Divider, Heading, Label } from "controls
 export enum CoreState { unavailable, stopped, starting, running, stopping, failed, invalid-config, unexpected-exit, blocked }
 
 export enum RelayState { idle, review, starting, listening, stopping, unsupported, resolution, failed, changed, invalid-port, port-unavailable }
+export enum CheckState { idle, checking, passed, timeout, connection, tls, response, failed, cancelled }
 
 export global Relay {
     in property <bool> enabled;
     in property <RelayState> state: RelayState.idle;
+    in property <CheckState> check-state: CheckState.idle;
     in property <int> port;
     in property <int> preferred-port;
     in-out property <string> port-text;
@@ -15,11 +17,24 @@ export global Relay {
     callback start();
     callback cancel();
     callback event(int);
+    callback check();
+    callback cancel-check();
+    callback checked(int, CheckState);
     out property <bool> reviewing: state == RelayState.review;
     out property <bool> port-error: state == RelayState.invalid-port || state == RelayState.port-unavailable;
     out property <string> port-label: @tr("Local port") + " · " + (port-text == "" ? @tr("Automatic") : port-text);
     out property <bool> busy: state == RelayState.starting || state == RelayState.listening || state == RelayState.stopping;
     out property <string> address: enabled && state == RelayState.listening && port > 0 && port <= 65535 ? "127.0.0.1:" + port : "";
+    out property <bool> can-check: address != "" && Core.state == CoreState.running;
+    out property <string> check-status: !can-check ? "" :
+        check-state == CheckState.idle ? @tr("Listening does not verify the node. No check yet.") :
+        check-state == CheckState.checking ? @tr("Checking GitHub through this node…") :
+        check-state == CheckState.passed ? @tr("Last check: GitHub returned 2xx over HTTPS.") :
+        check-state == CheckState.timeout ? @tr("Last check: timed out.") :
+        check-state == CheckState.connection ? @tr("Last check: could not connect through this node.") :
+        check-state == CheckState.tls ? @tr("Last check: TLS handshake with GitHub failed.") :
+        check-state == CheckState.response ? @tr("Last check: no valid 2xx response from GitHub.") :
+        check-state == CheckState.cancelled ? @tr("Last check: cancelled.") : @tr("Last check: failed.");
     out property <string> label: address != "" ? @tr("Local proxy") + " · " + address :
         state == RelayState.starting ? @tr("Starting local proxy…") :
         state == RelayState.stopping ? @tr("Stopping local proxy…") : @tr("Local proxy off");

@@ -1,8 +1,25 @@
 //! Explicit, memory-only consent for one exact saved selection. The worker
 //! reports only the loopback port or a typed status, never private fields.
 use super::*;
-use crate::{Core, CoreState, Relay, RelayState, preferences::local_port};
-use velora::mihomo::forwarding::{Event, LocalProxy};
+use crate::{CheckState, Core, CoreState, Relay, RelayState, preferences::local_port};
+use velora::mihomo::forwarding::{CheckResult, Event, LocalProxy};
+
+#[cfg(test)]
+mod check_ui_tests;
+
+impl From<CheckResult> for CheckState {
+    fn from(result: CheckResult) -> Self {
+        match result {
+            CheckResult::Passed => Self::Passed,
+            CheckResult::Timeout => Self::Timeout,
+            CheckResult::Connection => Self::Connection,
+            CheckResult::Tls => Self::Tls,
+            CheckResult::Response => Self::Response,
+            CheckResult::Failed => Self::Failed,
+            CheckResult::Cancelled => Self::Cancelled,
+        }
+    }
+}
 
 impl AsRef<[u8]> for PrivateBytes {
     fn as_ref(&self) -> &[u8] {
@@ -49,6 +66,9 @@ pub(super) struct Binding {
     approved: Option<(Selection, u16)>,
     worker: Option<LocalProxy>,
     changed: bool,
+    // Never reuse a serial across workers, even on the same fixed port.
+    check_serial: i32,
+    check_cancelled: bool,
 }
 
 fn eligible(window: &AppWindow) -> bool {
@@ -74,6 +94,7 @@ impl Binding {
 
     fn cancel(&mut self, ui: &Relay<'_>, changed: bool) {
         self.approved = None;
+        ui.set_check_state(CheckState::Idle);
         self.changed |= changed;
         if let Some(worker) = &self.worker {
             ui.set_state(RelayState::Stopping);
@@ -84,6 +105,74 @@ impl Binding {
             } else {
                 RelayState::Idle
             });
+        }
+    }
+
+    fn current_listener(&self, window: &AppWindow, book: &Book) -> bool {
+        window.global::<Relay>().get_can_check()
+            && self
+                .approved
+                .as_ref()
+                .is_some_and(|(selection, _)| Selection::current(book).as_ref() == Some(selection))
+    }
+
+    fn check(&mut self, window: &AppWindow, book: &Book) {
+        let ui = window.global::<Relay>();
+        if ui.get_check_state() == CheckState::Checking || !self.current_listener(window, book) {
+            return;
+        }
+        let Some(worker) = self.worker.as_mut() else {
+            return;
+        };
+        let Some(serial) = self.check_serial.checked_add(1) else {
+            ui.set_check_state(CheckState::Failed);
+            return;
+        };
+        self.check_serial = serial;
+        self.check_cancelled = false;
+        let weak = window.as_weak();
+        let started = worker.check(serial, move |result| {
+            let _ = weak.upgrade_in_event_loop(move |window| {
+                window
+                    .global::<Relay>()
+                    .invoke_checked(serial, result.into());
+            });
+        });
+        ui.set_check_state(if started {
+            CheckState::Checking
+        } else {
+            CheckState::Failed
+        });
+    }
+
+    fn check_outcome(
+        &self,
+        window: &AppWindow,
+        book: &Book,
+        serial: i32,
+        result: CheckState,
+    ) -> Option<CheckState> {
+        if serial != self.check_serial
+            || window.global::<Relay>().get_check_state() != CheckState::Checking
+            || !self.current_listener(window, book)
+        {
+            return None;
+        }
+        // A cancellation can arrive after the worker posts success, but before
+        // the event loop consumes it. The user's cancellation takes precedence.
+        Some(if self.check_cancelled {
+            CheckState::Cancelled
+        } else {
+            result
+        })
+    }
+
+    fn checked(&mut self, window: &AppWindow, book: &Book, serial: i32, result: CheckState) {
+        if let Some(outcome) = self.check_outcome(window, book, serial, result)
+            && let Some(worker) = &mut self.worker
+            && worker.finish_check(serial)
+        {
+            window.global::<Relay>().set_check_state(outcome);
         }
     }
 
@@ -152,6 +241,7 @@ impl Binding {
         }
         self.worker = None;
         self.approved = None;
+        ui.set_check_state(CheckState::Idle);
         ui.set_port(0);
         ui.set_state(match code {
             _ if self.changed => RelayState::Changed,
@@ -168,6 +258,34 @@ impl Binding {
 pub(super) fn bind(window: &AppWindow, session: &Rc<RefCell<Session>>) {
     let ui = window.global::<Relay>();
     session.borrow().relay.borrow_mut().window = window.as_weak();
+    let state = session.clone();
+    let weak = window.as_weak();
+    ui.on_check(move || {
+        if let Some(window) = weak.upgrade() {
+            let state = state.borrow();
+            state.relay.borrow_mut().check(&window, &state.book);
+        }
+    });
+    let state = session.clone();
+    ui.on_cancel_check(move || {
+        let state = state.borrow();
+        let mut binding = state.relay.borrow_mut();
+        binding.check_cancelled = true;
+        if let Some(worker) = &binding.worker {
+            worker.abort_check();
+        }
+    });
+    let state = session.clone();
+    let weak = window.as_weak();
+    ui.on_checked(move |serial, result| {
+        if let Some(window) = weak.upgrade() {
+            let state = state.borrow();
+            state
+                .relay
+                .borrow_mut()
+                .checked(&window, &state.book, serial, result);
+        }
+    });
     let state = session.clone();
     let weak = window.as_weak();
     ui.on_review(move || {
@@ -267,6 +385,53 @@ mod tests {
     }
 
     #[test]
+    fn late_checks_cannot_replace_cancellation_or_certify_a_new_selection() {
+        slint::platform::set_platform(Box::new(Headless)).unwrap();
+        let window = AppWindow::new().unwrap();
+        window.global::<Core>().set_state(CoreState::Running);
+        let ui = window.global::<Relay>();
+        ui.set_enabled(true);
+        ui.set_port(7890);
+        ui.set_state(RelayState::Listening);
+        ui.set_check_state(CheckState::Checking);
+        let mut book = Book::default();
+        book.entries.push(collection::Entry {
+            id: 1,
+            history: History {
+                current: Some(catalog(443)),
+                previous: None,
+            },
+            ..Default::default()
+        });
+        let mut binding = Binding {
+            window: window.as_weak(),
+            approved: Some((Selection::current(&book).unwrap(), 7890)),
+            check_serial: 2,
+            ..Default::default()
+        };
+        let passed = CheckState::from(CheckResult::Passed);
+        assert_eq!(binding.check_outcome(&window, &book, 1, passed), None);
+        assert_eq!(
+            binding.check_outcome(&window, &book, 2, passed),
+            Some(CheckState::Passed)
+        );
+        binding.check_cancelled = true;
+        assert_eq!(
+            binding.check_outcome(&window, &book, 2, passed),
+            Some(CheckState::Cancelled)
+        );
+        binding.check_cancelled = false;
+        window.global::<Core>().set_state(CoreState::Stopping);
+        assert_eq!(binding.check_outcome(&window, &book, 2, passed), None);
+        window.global::<Core>().set_state(CoreState::Running);
+        book.entries[0].history.current = Some(catalog(444));
+        assert_eq!(binding.check_outcome(&window, &book, 2, passed), None);
+        binding.reconcile(&book);
+        assert_eq!(ui.get_check_state(), CheckState::Idle);
+        assert_eq!(ui.get_state(), RelayState::Changed);
+    }
+
+    #[test]
     fn windows_preview_uses_only_the_bound_address_and_keeps_stop_accessible() {
         slint::platform::set_platform(Box::new(Headless)).unwrap();
         let window = AppWindow::new().unwrap();
@@ -312,6 +477,7 @@ mod tests {
         press(Key::Return); // Windows
         let _ = capture();
         press(Key::Tab); // Exit (no tray in this fixture)
+        press(Key::Tab); // Check GitHub
         press(Key::Tab); // Proxy preview
         let closed = capture();
         press(Key::Return);

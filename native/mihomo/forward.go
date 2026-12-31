@@ -24,6 +24,7 @@ type forwarding struct {
 	worker   sync.Mutex
 	adapter  Cst.ProxyAdapter
 	listener *forwardListener
+	check    forwardCheck
 }
 
 var slot struct {

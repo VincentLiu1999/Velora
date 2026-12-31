@@ -29,6 +29,7 @@ const (
 
 type forwardListener struct {
 	port   int
+	ctx    context.Context
 	done   chan struct{}
 	cancel context.CancelFunc
 }
@@ -65,7 +66,7 @@ func listenForward(parent context.Context, adapter C.ProxyAdapter, port int) (*f
 		return nil, err
 	}
 	ctx, cancel := context.WithCancel(parent)
-	f := &forwardListener{port: ln.Addr().(*net.TCPAddr).Port, done: make(chan struct{}), cancel: cancel}
+	f := &forwardListener{port: ln.Addr().(*net.TCPAddr).Port, ctx: ctx, done: make(chan struct{}), cancel: cancel}
 	go f.serve(ctx, ln, adapter)
 	return f, nil
 }

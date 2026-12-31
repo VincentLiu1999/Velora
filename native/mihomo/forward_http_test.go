@@ -19,6 +19,7 @@ const syntheticHTTP = "GET http://site.invalid/a%2Fb?q=1 HTTP/1.1\r\nHost: site.
 func openForwardHTTP(t *testing.T, f *forwardListener, mock *net.TCPListener, method string) (*net.TCPConn, *net.TCPConn) {
 	t.Helper()
 	request := strings.Replace(syntheticHTTP, "GET", method, 1) +
+		"Content-Length: 0\r\n" +
 		"Accept: text/plain\r\nConnection: keep-alive, Range\r\nRange: bytes=1-2\r\n" +
 		"Proxy-Connection: Accept-Language\r\nAccept-Language: en\r\n" +
 		"Proxy-Authorization: synthetic\r\nAuthorization: synthetic\r\nCookie: synthetic\r\nX-Local: synthetic\r\n\r\n"
@@ -39,6 +40,9 @@ func openForwardHTTP(t *testing.T, f *forwardListener, mock *net.TCPListener, me
 	got, err := http.ReadRequest(r)
 	if err != nil || got.Method != method || got.Host != "site.invalid" || got.RequestURI != "/a%2Fb?q=1" || !got.Close || got.Header.Get("Accept") != "text/plain" {
 		t.Fatal("unexpected origin request")
+	}
+	if got.ContentLength != 0 || len(got.TransferEncoding) != 0 || got.Body != http.NoBody {
+		t.Fatal("unexpected request body or framing")
 	}
 	for field := range got.Header {
 		if field != "Accept" && field != "Connection" {
@@ -102,7 +106,15 @@ func TestForwardHTTPRejectBeforeDial(t *testing.T) {
 		strings.ReplaceAll(syntheticHTTP, "site.invalid", "[::1]"),
 		strings.ReplaceAll(syntheticHTTP, "site.invalid", "test.local"),
 		syntheticHTTP + "Host: site.invalid\r\n",
-		syntheticHTTP + "Content-Length: 0\r\n",
+		syntheticHTTP + "Content-Length: 1\r\n",
+		syntheticHTTP + "Content-Length: \r\n",
+		syntheticHTTP + "Content-Length: 00\r\n",
+		syntheticHTTP + "Content-Length: +0\r\n",
+		syntheticHTTP + "Content-Length: 0, 0\r\n",
+		syntheticHTTP + "Content-Length: 0\r\ncontent-length: 0\r\n",
+		syntheticHTTP + "Content-Length: 0\r\nTransfer-Encoding: chunked\r\n",
+		syntheticHTTP + "Content-Length: 0\r\nConnection: Content-Length\r\n",
+		syntheticHTTP + "Content-Length: 0\r\nExpect: 100-continue\r\n",
 		syntheticHTTP + "Transfer-Encoding: chunked\r\n",
 		syntheticHTTP + "Connection: Content-Length\r\nContent-Length: 1\r\n",
 		syntheticHTTP + "Upgrade: websocket\r\n",
@@ -117,11 +129,61 @@ func TestForwardHTTPRejectBeforeDial(t *testing.T) {
 	if a.count.Load() != 0 {
 		t.Fatal("invalid request caused a dial")
 	}
-	input := syntheticHTTP + "\r\n" + syntheticHTTP + "\r\n"
-	request, dest := readForwardHTTP(bufio.NewReader(strings.NewReader(input)))
-	var out bytes.Buffer
-	if dest == nil || request.Write(&out) != nil || strings.Count(out.String(), "GET ") != 1 {
-		t.Fatal("pipelined request was not isolated")
+	for _, framing := range []string{"", "Content-Length: 0\r\n"} {
+		input := syntheticHTTP + framing + "\r\n" + syntheticHTTP + "\r\n"
+		r := bufio.NewReader(strings.NewReader(input))
+		request, dest := readForwardHTTP(r)
+		var out bytes.Buffer
+		if dest == nil || request.Write(&out) != nil || strings.Count(out.String(), "GET ") != 1 || strings.Contains(out.String(), "Content-Length") {
+			t.Fatal("pipelined request or framing was not isolated")
+		}
+		if extra, err := io.ReadAll(r); err != nil || string(extra) != syntheticHTTP+"\r\n" {
+			t.Fatal("bodyless request consumed additional bytes")
+		}
+	}
+}
+
+func TestForwardHTTPEarlyHints(t *testing.T) {
+	f, mock := testForwardProxy(t, t.Context())
+	const hint = "HTTP/1.1 103 Early Hints\r\nLink: </asset>; rel=preload\r\nX-Hint: private\r\n\r\n"
+	const final = "HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\n"
+	for _, method := range []string{"GET", "HEAD"} {
+		client, remote := openForwardHTTP(t, f, mock, method)
+		_, _ = io.WriteString(remote, strings.Repeat(hint, 4)+final+"hello")
+		data, err := io.ReadAll(client)
+		if err != nil || !bytes.HasPrefix(data, []byte("HTTP/1.1 200 OK\r\n")) || bytes.Contains(data, []byte("X-Hint")) || bytes.Contains(data, []byte("Link:")) {
+			t.Fatal("early hints were forwarded or replaced the final response")
+		}
+		_, body, found := bytes.Cut(data, []byte("\r\n\r\n"))
+		if !found || (method == "GET" && string(body) != "hello") || (method == "HEAD" && len(body) != 0) {
+			t.Fatal("unexpected final body after early hints")
+		}
+	}
+	// The last CRLF of the final response must fit in the same 16 KiB.
+	const prefix = "HTTP/1.1 103 Early Hints\r\nX-Pad: "
+	pad := strings.Repeat("a", forwardHeaderLimit-len(prefix)-len("\r\n\r\n")-len(final))
+	exact := prefix + pad + "\r\n\r\n" + final
+	if readForwardResponse(bufio.NewReaderSize(strings.NewReader(exact), forwardHeaderLimit), "HEAD") == nil {
+		t.Fatal("response within the shared budget was refused")
+	}
+	for _, invalid := range []string{
+		strings.Repeat(hint, 5), prefix + pad + "a\r\n\r\n",
+		"HTTP/1.0 103 Early Hints\r\n\r\n",
+		"HTTP/1.1 103 Early Hints\r\nContent-Length: 0\r\n\r\n",
+		"HTTP/1.1 103 Early Hints\r\nTransfer-Encoding: chunked\r\n\r\n",
+		"HTTP/1.1 103 Early Hints\r\nUpgrade: websocket\r\n\r\n",
+		"HTTP/1.1 103 Early Hints\r\nConnection: Upgrade\r\n\r\n",
+		hint + "HTTP/1.1 100 Continue\r\n\r\n",
+		hint + "HTTP/1.1 101 Switching Protocols\r\n\r\n",
+	} {
+		client, remote := openForwardHTTP(t, f, mock, "GET")
+		_, _ = io.WriteString(remote, invalid+final+"hello")
+		if data, err := io.ReadAll(client); err != nil || string(data) != "HTTP/1.1 502 Bad Gateway\r\nConnection: close\r\nContent-Length: 0\r\n\r\n" {
+			t.Fatal("invalid early hints did not produce a generic error")
+		}
+	}
+	if readForwardResponse(bufio.NewReader(strings.NewReader(hint)), "HEAD") != nil {
+		t.Fatal("early hints without a final response were accepted")
 	}
 }
 

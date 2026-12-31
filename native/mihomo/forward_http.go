@@ -107,7 +107,12 @@ func readForwardHTTP(r *bufio.Reader) (*http.Request, *C.Metadata) {
 		return nil, nil
 	}
 	h := forwardFields(r, &remaining)
-	if len(h.Values("Host")) != 1 || !strings.EqualFold(strings.TrimSuffix(h.Get("Host"), ":80"), host) || h["Content-Length"] != nil || h["Transfer-Encoding"] != nil {
+	if len(h.Values("Host")) != 1 || !strings.EqualFold(strings.TrimSuffix(h.Get("Host"), ":80"), host) || h["Transfer-Encoding"] != nil {
+		return nil, nil
+	}
+	// Some clients explicitly declare an empty body. Never merge lengths or
+	// carry the framing header into the rebuilt request.
+	if lengths := h.Values("Content-Length"); lengths != nil && (len(lengths) != 1 || lengths[0] != "0") {
 		return nil, nil
 	}
 	// Rebuild an origin-form request; never relay buffered client bytes or
@@ -133,6 +138,18 @@ type forwardResponse struct {
 func readForwardResponse(r *bufio.Reader, method string) *forwardResponse {
 	remaining := forwardHeaderLimit
 	line, ok := forwardLine(r, &remaining)
+	// Discard Early Hints; only the final response can reach the client. All
+	// status lines and fields share the same byte budget and setup deadline.
+	for hints := 0; line == "HTTP/1.1 103" || strings.HasPrefix(line, "HTTP/1.1 103 "); hints++ {
+		if hints == 4 {
+			return nil
+		}
+		h := forwardFields(r, &remaining)
+		if h == nil || h["Content-Length"] != nil || h["Transfer-Encoding"] != nil {
+			return nil
+		}
+		line, ok = forwardLine(r, &remaining)
+	}
 	version, rest, _ := strings.Cut(line, " ")
 	status, _, _ := strings.Cut(rest, " ")
 	code, err := strconv.Atoi(status)

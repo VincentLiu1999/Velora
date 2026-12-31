@@ -91,8 +91,44 @@ msgstr "自动分配"
 msgid "Any local user can use this node. Plain HTTP is not encrypted beyond the node. Windows proxy settings will not change."
 msgstr "本机其他用户也能使用此节点。普通 HTTP 从节点到网站之间不加密。不会更改 Windows 代理设置。"
 
-msgid "CONNECT :443 and HTTP GET/HEAD :80. Listening does not verify the node. Clear app proxy settings before stopping."
-msgstr "支持 CONNECT 至 443 端口和 HTTP GET/HEAD 至 80 端口。监听成功不代表节点可用。停止前请清除应用代理设置。"
+msgid "CONNECT :443 and HTTP GET/HEAD :80. Clear app proxy settings before stopping."
+msgstr "支持 CONNECT 至 443 端口和 HTTP GET/HEAD 至 80 端口。停止前请清除应用代理设置。"
+
+msgid "Manual check: one HTTPS HEAD / to github.com via this node. No direct fallback."
+msgstr "仅手动检查：通过此节点向 github.com 发送一次 HTTPS HEAD / 请求，不回退到直连。"
+
+msgid "Check GitHub"
+msgstr "检查 GitHub"
+
+msgid "Cancel check"
+msgstr "取消检查"
+
+msgid "Listening does not verify the node. No check yet."
+msgstr "监听成功不代表节点可用。尚未检查。"
+
+msgid "Checking GitHub through this node…"
+msgstr "正在通过此节点检查 GitHub 连通性…"
+
+msgid "Last check: GitHub returned 2xx over HTTPS."
+msgstr "上次检查：已通过 HTTPS 收到 GitHub 的 2xx 响应。"
+
+msgid "Last check: timed out."
+msgstr "上次检查：请求超时。"
+
+msgid "Last check: could not connect through this node."
+msgstr "上次检查：无法通过此节点建立连接。"
+
+msgid "Last check: TLS handshake with GitHub failed."
+msgstr "上次检查：与 GitHub 的 TLS 握手失败。"
+
+msgid "Last check: no valid 2xx response from GitHub."
+msgstr "上次检查：未收到 GitHub 的有效 2xx 响应。"
+
+msgid "Last check: cancelled."
+msgstr "上次检查：已取消。"
+
+msgid "Last check: failed."
+msgstr "上次检查：失败。"
 
 msgid "Enter a port from 1024 to 65535 without leading zeros, or leave it blank for automatic selection."
 msgstr "请输入 1024 至 65535 的端口号，不要以 0 开头。留空则自动分配。"

@@ -7,10 +7,10 @@ import { Nodes, Subscriptions } from "catalog.slint";
 import { Connections, Logs } from "activity.slint";
 import { Settings } from "settings.slint";
 import { Desktop, WindowsPanel } from "windows.slint";
-import { Core, CoreState, Relay, RelayState } from "core.slint";
+import { Core, CoreState, Relay, RelayState, CheckState } from "core.slint";
 import { Updater, UpdatePanel, UpdateState } from "updates.slint";
 
-export { Preview, Speed, Core, CoreState, Updater, UpdateState, Profiles, ProfileStatus, CatalogRow, Desktop, Relay, RelayState }
+export { Preview, Speed, Core, CoreState, Updater, UpdateState, Profiles, ProfileStatus, CatalogRow, Desktop, Relay, RelayState, CheckState }
 
 component NavItem inherits Action {
     in property <int> index;
