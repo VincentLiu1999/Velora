@@ -307,8 +307,8 @@ msgstr "包含预发布版本"
 msgid "Checks send the app version to GitHub. Downloads and installation require your approval."
 msgstr "检查时会向 GitHub 发送应用版本号。下载和安装均需你确认。"
 
-msgid "Offline · No traffic routed"
-msgstr "离线目录 · 不代理流量"
+msgid "Catalog only · No traffic routed"
+msgstr "仅管理目录 · 不代理流量"
 
 msgid "Sample activity · No traffic routed"
 msgstr "活动数据为示例 · 不代理流量"
@@ -385,5 +385,62 @@ msgstr "恢复上一版"
 msgid "Clear catalog"
 msgstr "清除目录"
 
-msgid "Clear the saved catalog and its backup, and return to samples?"
-msgstr "清除已保存的目录和备份，并返回示例数据？"
+msgid "Clear both catalogs and all saved links, and return to samples?"
+msgstr "清除当前目录、上一版目录和所有已保存的订阅链接，并返回示例数据？"
+
+msgid "Subscription"
+msgstr "在线订阅"
+
+msgid "Fetching subscription…"
+msgstr "正在获取订阅…"
+
+msgid "Use a public HTTPS link without a username, password or fragment."
+msgstr "请使用公网 HTTPS 链接，不能包含用户名、密码或 # 片段。"
+
+msgid "Download failed. Check your connection and the server certificate."
+msgstr "下载失败，请检查网络连接和服务器证书。"
+
+msgid "The server refused the request. Check the link and subscription status."
+msgstr "服务器未返回订阅，请检查链接及订阅状态。"
+
+msgid "Redirect blocked. Use the final HTTPS link from your provider."
+msgstr "已阻止跳转，请使用服务商提供的最终 HTTPS 链接。"
+
+msgid "Up to date. Node names, types and order have not changed."
+msgstr "已是最新，节点名称、类型和顺序均未变化。"
+
+msgid "Change link"
+msgstr "更换链接"
+
+msgid "Import link"
+msgstr "导入链接"
+
+msgid "HTTPS subscription link"
+msgstr "HTTPS 订阅链接"
+
+msgid "Use a trusted Clash or Mihomo link that returns YAML with a proxies list."
+msgstr "请使用可信的 Clash 或 Mihomo 订阅链接，需返回含 proxies 列表的 YAML。"
+
+msgid "Paste your link here"
+msgstr "在这里粘贴订阅链接"
+
+msgid "Preview contacts the provider directly. Nothing is applied to the core."
+msgstr "获取预览时会直接访问订阅服务商，不会将配置应用到内核。"
+
+msgid "Saving encrypts the link for manual updates under this Windows account."
+msgstr "确认保存后，链接将使用当前 Windows 账户加密，供手动更新使用。"
+
+msgid "Fetch preview"
+msgstr "获取预览"
+
+msgid "Save the encrypted link and catalog for manual updates. No connection test."
+msgstr "确认后加密保存链接与节点目录，供手动更新使用。不测试节点连接。"
+
+msgid "Saving this local file replaces the subscription. Restore previous to undo."
+msgstr "保存本地目录会替换当前订阅，可通过「恢复上一版」撤销。"
+
+msgid "Link encrypted on this device. Updates run only when you request them."
+msgstr "订阅链接已在本机加密保存，仅在你手动更新时访问。"
+
+msgid "Update now"
+msgstr "立即更新"

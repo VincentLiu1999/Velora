@@ -1,7 +1,7 @@
 import { Palette } from "std-widgets.slint";
 import { Action, Caption, Colors, Divider, Label, Segments } from "controls.slint";
 import { Preview, Speed } from "preview.slint";
-import { Profiles, ProfileStatus, CatalogRow, LocalPlan, LocalNodes, ReviewPanel } from "profiles.slint";
+import { Profiles, ProfileStatus, CatalogRow, LocalPlan, LocalNodes, ReviewPanel, LinkPanel } from "profiles.slint";
 import { Overview } from "overview.slint";
 import { Nodes, Subscriptions } from "catalog.slint";
 import { Connections, Logs } from "activity.slint";
@@ -111,7 +111,7 @@ export component AppWindow inherits Window {
                     Rectangle { x: 13px; width: 7px; height: 7px; border-radius: 4px; background: Colors.accent; }
                     notice := Label {
                         x: 28px;
-                        text: (Preview.page == 2 && Profiles.reviewing) || (Profiles.active && (Preview.page == 1 || Preview.page == 2)) ? @tr("Offline · No traffic routed") :
+                        text: (Preview.page == 2 && (Profiles.entering || Profiles.busy || Profiles.reviewing)) || (Profiles.active && (Preview.page == 1 || Preview.page == 2)) ? @tr("Catalog only · No traffic routed") :
                             Profiles.active && Preview.page == 0 ? @tr("Sample activity · No traffic routed") : @tr("Sample data · No traffic routed");
                         font-size: 13px; color: Colors.accent; font-weight: 500;
                     }
@@ -123,8 +123,9 @@ export component AppWindow inherits Window {
             if Preview.page == 0: Overview {}
             if Preview.page == 1 && !Profiles.active: Nodes {}
             if Preview.page == 1 && Profiles.active: LocalNodes {}
-            if Preview.page == 2 && !Profiles.reviewing && !Profiles.active: Subscriptions {}
-            if Preview.page == 2 && !Profiles.reviewing && Profiles.active: LocalPlan {}
+            if Preview.page == 2 && Profiles.entering: LinkPanel {}
+            if Preview.page == 2 && !Profiles.entering && !Profiles.reviewing && !Profiles.active: Subscriptions {}
+            if Preview.page == 2 && !Profiles.entering && !Profiles.reviewing && Profiles.active: LocalPlan {}
             if Preview.page == 2 && Profiles.reviewing: ReviewPanel {}
             if Preview.page == 3: Connections {}
             if Preview.page == 4: Logs {}

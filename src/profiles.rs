@@ -1,4 +1,4 @@
-//! Offline catalog only. Never pass user input to the Mihomo executor.
+//! Catalog metadata only. Never pass user input to the Mihomo executor.
 use crate::{
     AppWindow, CatalogRow, ProfileStatus, Profiles, preferences, profile_windows as platform,
 };
@@ -35,11 +35,23 @@ fn parse(bytes: &[u8]) -> Result<Vec<Node>, ProfileStatus> {
     if bytes.len() > 1024 * 1024 {
         return Err(ProfileStatus::Limit);
     }
+    project(|output| velora::mihomo::catalog_json(bytes, output))
+}
+
+fn download(link: &Link) -> Result<Vec<Node>, ProfileStatus> {
+    project(|output| velora::mihomo::subscription_json(&link.0, output))
+}
+
+fn project(reader: impl FnOnce(&mut [u8]) -> i32) -> Result<Vec<Node>, ProfileStatus> {
     let mut output = vec![0; 512 * 1024];
-    let count = velora::mihomo::catalog_json(bytes, &mut output);
+    let count = reader(&mut output);
     match count {
         -2 => Err(ProfileStatus::Limit),
         -3 => Err(ProfileStatus::Unsupported),
+        -4 => Err(ProfileStatus::InvalidLink),
+        -5 => Err(ProfileStatus::Network),
+        -6 => Err(ProfileStatus::Refused),
+        -7 => Err(ProfileStatus::Redirect),
         n if n > 0 && n as usize <= output.len() => {
             serde_json::from_slice::<Vec<Node>>(&output[..n as usize])
                 .ok()
@@ -50,11 +62,31 @@ fn parse(bytes: &[u8]) -> Result<Vec<Node>, ProfileStatus> {
     }
 }
 
+// No Debug or Display. A subscription URL frequently carries a bearer token.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(transparent)]
+struct Link(String);
+
+impl Link {
+    fn plausible(&self) -> bool {
+        (9..=8192).contains(&self.0.len())
+            && self.0.as_bytes()[..8].eq_ignore_ascii_case(b"https://")
+            && self.0.bytes().all(|b| b.is_ascii_graphic())
+            && !self.0.contains(['#', '\\'])
+            && self.0[8..]
+                .split(['/', '?'])
+                .next()
+                .is_some_and(|host| !host.is_empty() && !host.contains('@'))
+    }
+}
+
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Catalog {
     nodes: Vec<Node>,
     selected: usize,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    link: Option<Link>,
 }
 
 #[derive(Default, Clone, Serialize, Deserialize)]
@@ -71,11 +103,11 @@ impl History {
         };
         let history: Self = serde_json::from_slice(&data).map_err(|_| ())?;
         if history.current.is_none() && history.previous.is_some()
-            || history
-                .current
-                .iter()
-                .chain(&history.previous)
-                .any(|c| !valid(&c.nodes) || c.selected >= c.nodes.len())
+            || history.current.iter().chain(&history.previous).any(|c| {
+                !valid(&c.nodes)
+                    || c.selected >= c.nodes.len()
+                    || c.link.as_ref().is_some_and(|l| !l.plausible())
+            })
         {
             return Err(());
         }
@@ -86,7 +118,15 @@ impl History {
         self.current.as_ref().map_or(&[], |c| &c.nodes)
     }
 
-    fn preview(&self, nodes: Vec<Node>) -> Catalog {
+    fn link(&self) -> Option<&Link> {
+        self.current.as_ref()?.link.as_ref()
+    }
+
+    fn matches(&self, candidate: &Catalog) -> bool {
+        self.nodes() == candidate.nodes && self.link() == candidate.link.as_ref()
+    }
+
+    fn preview(&self, nodes: Vec<Node>, link: Option<Link>) -> Catalog {
         let selected = self
             .current
             .as_ref()
@@ -96,7 +136,11 @@ impl History {
                     .position(|n| n.name == old.nodes[old.selected].name)
             })
             .unwrap_or(0);
-        Catalog { nodes, selected }
+        Catalog {
+            nodes,
+            selected,
+            link,
+        }
     }
 }
 
@@ -119,7 +163,7 @@ impl Session {
         match change {
             Change::Apply => {
                 let candidate = self.pending.as_ref().ok_or(())?;
-                if candidate.nodes != next.nodes() {
+                if !next.matches(candidate) {
                     next.previous = next.current.replace(candidate.clone());
                 }
             }
@@ -146,13 +190,21 @@ impl Session {
         ui.set_selected(index as i32);
         ui.set_nodes(rows(self.history.nodes().iter().map(|n| row(n, 0))));
         ui.set_restorable(self.history.previous.is_some());
+        ui.set_linked(self.history.link().is_some());
+        ui.set_candidate_linked(false);
+        ui.set_entering(false);
         ui.set_review(ModelRc::default());
         ui.set_next_name(Default::default());
         ui.set_status(ProfileStatus::Idle);
     }
 
-    fn stage(&mut self, ui: &Profiles<'_>, nodes: Vec<Node>) {
-        let candidate = self.history.preview(nodes);
+    fn stage(&mut self, ui: &Profiles<'_>, nodes: Vec<Node>, link: Option<Link>) {
+        let candidate = self.history.preview(nodes, link);
+        if candidate.link.is_some() && self.history.matches(&candidate) {
+            ui.set_status(ProfileStatus::Current);
+            return;
+        }
+        ui.set_candidate_linked(candidate.link.is_some());
         let (changes, added, removed, changed) = diff(self.history.nodes(), &candidate.nodes);
         ui.set_added(added);
         ui.set_removed(removed);
@@ -221,10 +273,26 @@ pub fn setup(window: &AppWindow) {
         ui.set_status(ProfileStatus::Locked);
         return;
     };
-    bind(window, path, history);
+    bind(window, path, history, download);
 }
 
-fn bind(window: &AppWindow, path: PathBuf, history: History) {
+type Fetch = fn(&Link) -> Result<Vec<Node>, ProfileStatus>;
+
+enum Source {
+    File(PathBuf),
+    Remote(Link),
+}
+
+impl Source {
+    fn fetch(self, download: Fetch) -> Result<(Vec<Node>, Option<Link>), ProfileStatus> {
+        match self {
+            Self::File(file) => read(file).map(|nodes| (nodes, None)),
+            Self::Remote(link) => download(&link).map(|nodes| (nodes, Some(link))),
+        }
+    }
+}
+
+fn bind(window: &AppWindow, path: PathBuf, history: History, download: Fetch) {
     let ui = window.global::<Profiles>();
     let session = Rc::new(RefCell::new(Session {
         history,
@@ -236,31 +304,68 @@ fn bind(window: &AppWindow, path: PathBuf, history: History) {
     // Wake Slint only when a read finishes. The worker never owns any UI state.
     let (tx, rx) = mpsc::sync_channel(1);
     let weak = window.as_weak();
+    let start = Rc::new(move |source: Source| {
+        let Some(window) = weak.upgrade() else { return };
+        let ui = window.global::<Profiles>();
+        if ui.get_busy() || ui.get_reviewing() {
+            return;
+        }
+        let failure = match &source {
+            Source::File(_) => {
+                ui.set_status(ProfileStatus::Reading);
+                ProfileStatus::Read
+            }
+            Source::Remote(link) => {
+                ui.set_entering(false);
+                if !link.plausible() {
+                    ui.set_status(ProfileStatus::InvalidLink);
+                    return;
+                }
+                ui.set_status(ProfileStatus::Fetching);
+                ProfileStatus::Network
+            }
+        };
+        let tx = tx.clone();
+        let weak = weak.clone();
+        if std::thread::Builder::new()
+            .spawn(move || {
+                if tx.send(source.fetch(download)).is_ok() {
+                    let _ = weak.upgrade_in_event_loop(|w| w.global::<Profiles>().invoke_finish());
+                }
+            })
+            .is_err()
+        {
+            ui.set_status(failure);
+        }
+    });
+    let import = start.clone();
+    ui.on_subscribe(move |value| {
+        let value = value.trim();
+        let link = if value.len() <= 8192 {
+            value.to_owned()
+        } else {
+            String::new()
+        };
+        import(Source::Remote(Link(link)));
+    });
+    let refresh = start.clone();
+    let state = session.clone();
+    ui.on_refresh(move || {
+        if let Some(link) = state.borrow().history.link().cloned() {
+            refresh(Source::Remote(link));
+        }
+    });
+    let weak = window.as_weak();
     ui.on_pick(move || {
         let Some(window) = weak.upgrade() else { return };
         let ui = window.global::<Profiles>();
         if ui.get_busy() || ui.get_reviewing() {
             return;
         }
-        ui.set_status(ProfileStatus::Reading);
         match platform::pick() {
             Ok(None) => ui.set_status(ProfileStatus::Idle),
             Err(()) => ui.set_status(ProfileStatus::Read),
-            Ok(Some(file)) => {
-                let tx = tx.clone();
-                let weak = weak.clone();
-                if std::thread::Builder::new()
-                    .spawn(move || {
-                        if tx.send(read(file)).is_ok() {
-                            let _ = weak
-                                .upgrade_in_event_loop(|w| w.global::<Profiles>().invoke_finish());
-                        }
-                    })
-                    .is_err()
-                {
-                    ui.set_status(ProfileStatus::Read);
-                }
-            }
+            Ok(Some(file)) => start(Source::File(file)),
         }
     });
     let weak = window.as_weak();
@@ -269,7 +374,7 @@ fn bind(window: &AppWindow, path: PathBuf, history: History) {
         let Some(window) = weak.upgrade() else { return };
         let ui = window.global::<Profiles>();
         match rx.try_recv() {
-            Ok(Ok(nodes)) => state.borrow_mut().stage(&ui, nodes),
+            Ok(Ok((nodes, link))) => state.borrow_mut().stage(&ui, nodes, link),
             Ok(Err(status)) => ui.set_status(status),
             Err(_) => (),
         }
@@ -309,4 +414,4 @@ fn bind(window: &AppWindow, path: PathBuf, history: History) {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

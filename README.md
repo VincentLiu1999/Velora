@@ -11,9 +11,11 @@
 
 Velora is a native Windows x64 desktop client built with Rust and Slint. **0.3.0 is an unsigned embedded-core preview.** It runs Mihomo with an offline configuration. It does not route traffic, download subscriptions or change Windows proxy settings. Windows 10 has not been verified for this preview.
 
-**In development, not in the 0.3.0 download:** In a default build from this branch, choose **Subscriptions → Import YAML**. Select a local UTF-8 YAML file with an inline `proxies` list (up to 1 MiB, 512 nodes). Review names and types, then save or cancel. **Nodes** and **Overview** share your selection across restarts. A replacement keeps the selected name when possible, otherwise selects the first entry. **Restore previous** rolls back one replacement, including its selection. **Clear catalog** removes both snapshots after confirmation.
+**In development, not in the 0.3.0 download:** In the default build, open **Subscriptions → Import link**. Paste a trusted Clash/Mihomo HTTPS subscription and choose **Fetch preview**. Review the nodes and choose **Save catalog** or **Cancel**. Use **Update now** to check the saved link manually. **Change link** previews a replacement; **Import YAML** reads a local file instead. Both inputs require UTF-8 YAML with an inline `proxies` list (up to 1 MiB, 512 nodes). Base64 share lists and provider-only profiles are not supported.
 
-This is an offline catalog, not a working connection profile. Only names, types and selection are saved under `%LOCALAPPDATA%\Velora\catalog-v1.dat` using Windows account encryption. Node names are visible on screen; avoid private labels. No provider fetch, credential validation, latency test or configuration activation occurs. See [limits and recovery](docs/core-integration.md#local-catalog-development-builds).
+Velora contacts the provider directly only on request, not at startup. Use a public HTTPS URL without user info or fragments. Cross-origin redirects are blocked. Treat the URL like a password: never include it in screenshots or issues. Confirming saves the link, node names, types and selection with Windows account encryption under `%LOCALAPPDATA%\Velora\catalog-v1.dat`. Names are visible on screen. The raw response is not saved. This is a catalog, not a live connection: Velora does not apply the configuration or test nodes.
+
+**Nodes** and **Overview** share the saved selection. Updates keep the selected name when possible, otherwise select the first entry. A failed or canceled update keeps the existing catalog. **Restore previous** rolls back one replacement, including its link and selection. **Clear catalog** clears both snapshots and their links after confirmation. See [limits and recovery](docs/core-integration.md#local-catalog-development-builds).
 
 ### Try the preview
 
@@ -103,9 +105,11 @@ The Windows x64 preview links Mihomo into Velora. See the [dependency, correspon
 
 Velora 是一款使用 Rust 和 Slint 构建的 Windows x64 原生桌面客户端。**0.3.0 是未签名的内嵌内核预览版**，使用离线配置运行 Mihomo，不代理流量、不下载订阅，也不更改 Windows 系统代理。本预览版尚未在 Windows 10 上验证。
 
-**开发中，0.3.0 下载版不包含此功能：** 从本分支按默认配置构建后，进入「订阅 → 导入 YAML」，选择内含 `proxies` 列表的本地 UTF-8 YAML 文件（不超过 1 MiB、512 个节点）。预览名称和类型后可保存或取消。「节点」与「概览」共享选择，重启后保留。替换目录时优先保留同名节点，否则选择首项。「恢复上一版」可回退一次替换及当时的选择；「清除目录」经确认后清除两版记录。
+**开发中，0.3.0 下载版不包含此功能：** 使用默认构建进入「订阅 → 导入链接」，粘贴可信的 Clash/Mihomo HTTPS 订阅，点击「获取预览」，核对节点后选择「保存目录」或「取消」。通过「立即更新」手动检查已保存的订阅。「更换链接」可预览新订阅，也可用「导入 YAML」读取本地文件。两种方式均要求含内联 `proxies` 列表的 UTF-8 YAML（不超过 1 MiB、512 个节点）。不支持 Base64 分享列表或仅含远程提供者的配置。
 
-这是离线目录，不是可连接的代理配置。仅将名称、类型和选择用当前 Windows 账户加密，保存在 `%LOCALAPPDATA%\Velora\catalog-v1.dat`。节点名称会显示在屏幕上，请勿在名称中包含隐私信息。不拉取远程节点、不验证凭据、不测速，也不启用导入的配置。详见[限制与恢复说明](docs/core-integration.md#local-catalog-development-builds)。
+仅在你主动请求时直连服务商，启动时不访问订阅。请使用不含用户信息或片段的公网 HTTPS 链接，不支持跨源跳转。订阅链接相当于密码，不要在截图或问题报告中包含它。确认后，链接、节点名称、类型和选择将用当前 Windows 账户加密，保存在 `%LOCALAPPDATA%\Velora\catalog-v1.dat`。名称会显示在屏幕上，不保存响应原文。这是节点目录，不是实际连接：不会启用配置，也不测试节点。
+
+「节点」与「概览」共享保存的选择。更新时优先保留同名节点，否则选择首项；失败或取消不会替换现有目录。「恢复上一版」可回退一次替换，包括链接和当时的选择；「清除目录」经确认后清除两版记录及其链接。详见[限制与恢复说明](docs/core-integration.md#local-catalog-development-builds)。
 
 ### 体验预览版
 

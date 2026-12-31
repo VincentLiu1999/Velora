@@ -1,6 +1,6 @@
 import { Action, Caption, Colors, Heading, Label, Meter } from "controls.slint";
 import { Preview } from "preview.slint";
-import { Feedback, ImportButton, Profiles } from "profiles.slint";
+import { Feedback, ImportButton, LinkButton, Profiles } from "profiles.slint";
 
 component Choice inherits Action {
     in property <bool> selected;
@@ -69,7 +69,6 @@ export component Subscriptions inherits VerticalLayout {
         height: 39px; spacing: 8px;
         if Profiles.message == "": Caption { text: @tr("Choose a sample subscription to change the available nodes."); horizontal-stretch: 1; }
         if Profiles.message != "": Feedback { horizontal-stretch: 1; }
-        if Profiles.available && !Profiles.busy: ImportButton {}
     }
     for plan[i] in Preview.plans: Choice {
         height: min(165px, root.height * 0.32);
@@ -88,12 +87,17 @@ export component Subscriptions inherits VerticalLayout {
             Meter { fraction: plan.used / plan.limit; }
         }
     }
-    Action {
-        width: 180px;
-        height: 41px;
-        label: @tr("View nodes");
-        background: self.hovered ? Colors.edge : Colors.tint;
-        activated => { Preview.page = 1; }
-        Label { text: parent.label; color: Colors.accent; font-weight: 600; horizontal-alignment: center; }
+    HorizontalLayout {
+        alignment: start; spacing: 10px;
+        if Profiles.available && !Profiles.busy: LinkButton {}
+        if Profiles.available && !Profiles.busy: ImportButton {}
+        Action {
+            width: 146px;
+            height: 39px;
+            label: @tr("View nodes");
+            background: self.hovered ? Colors.edge : Colors.tint;
+            activated => { Preview.page = 1; }
+            Label { text: parent.label; color: Colors.accent; font-weight: 600; horizontal-alignment: center; }
+        }
     }
 }

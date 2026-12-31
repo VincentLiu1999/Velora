@@ -85,6 +85,12 @@ fn preview_selection_follows_the_subscription_and_survives_translation() {
         super::ProfileStatus::Unsupported,
         super::ProfileStatus::Storage,
         super::ProfileStatus::Locked,
+        super::ProfileStatus::Fetching,
+        super::ProfileStatus::InvalidLink,
+        super::ProfileStatus::Network,
+        super::ProfileStatus::Refused,
+        super::ProfileStatus::Redirect,
+        super::ProfileStatus::Current,
     ] {
         catalog.set_status(status);
         slint::select_bundled_translation("en").unwrap();
@@ -93,6 +99,8 @@ fn preview_selection_follows_the_subscription_and_survives_translation() {
         slint::select_bundled_translation("zh-CN").unwrap();
         assert_ne!(catalog.get_message(), message);
     }
+    #[cfg(feature = "mihomo")]
+    super::profiles::tests::check_subscription_flow();
 }
 
 fn check_update_labels(ui: &Updater<'_>) {

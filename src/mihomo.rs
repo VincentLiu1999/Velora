@@ -8,6 +8,7 @@ unsafe extern "C" {
     fn VeloraMihomoStart() -> i32;
     fn VeloraMihomoStop() -> i32;
     fn VeloraProfile(data: *const u8, len: i32, output: *mut u8, capacity: i32) -> i32;
+    fn VeloraSubscription(data: *const u8, len: i32, output: *mut u8, capacity: i32) -> i32;
 }
 
 fn initialize_runtime() {
@@ -20,13 +21,27 @@ fn initialize_runtime() {
 /// Read display metadata without starting a core session. Positive results are
 /// JSON byte counts; negative values are the reader's fixed status codes.
 pub fn catalog_json(bytes: &[u8], output: &mut [u8]) -> i32 {
+    read_catalog(bytes, output, VeloraProfile)
+}
+
+/// Fetch a user-requested HTTPS subscription on a worker, not the UI thread.
+/// Only projected catalog JSON or a fixed status crosses back to Rust.
+pub fn subscription_json(link: &str, output: &mut [u8]) -> i32 {
+    read_catalog(link.as_bytes(), output, VeloraSubscription)
+}
+
+fn read_catalog(
+    bytes: &[u8],
+    output: &mut [u8],
+    reader: unsafe extern "C" fn(*const u8, i32, *mut u8, i32) -> i32,
+) -> i32 {
     let (Ok(len), Ok(capacity)) = (bytes.len().try_into(), output.len().try_into()) else {
         return -2;
     };
     initialize_runtime();
     // SAFETY: both buffers are live and disjoint for this synchronous call.
     // The adapter bounds the copy and retains no pointers.
-    unsafe { VeloraProfile(bytes.as_ptr(), len, output.as_mut_ptr(), capacity) }
+    unsafe { reader(bytes.as_ptr(), len, output.as_mut_ptr(), capacity) }
 }
 
 pub struct Mihomo;

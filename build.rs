@@ -58,6 +58,8 @@ fn link_mihomo() {
             "main_test.go",
             "profile.go",
             "profile_test.go",
+            "subscription.go",
+            "subscription_test.go",
         ] {
             fs::copy(PathBuf::from("native/mihomo").join(file), module.join(file))
                 .expect("Could not stage the Go adapter");

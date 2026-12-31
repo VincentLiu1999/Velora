@@ -1,7 +1,7 @@
 import { Action, Caption, Card, Colors, Heading, Label } from "controls.slint";
 import { Preview } from "preview.slint";
 
-export enum ProfileStatus { idle, reading, read, limit, unsupported, invalid, storage, locked }
+export enum ProfileStatus { idle, reading, read, limit, unsupported, invalid, storage, locked, fetching, invalid-link, network, refused, redirect, current }
 export struct CatalogRow { name: string, kind: string, change: int }
 
 export global Profiles {
@@ -10,17 +10,26 @@ export global Profiles {
     in property <[CatalogRow]> nodes;
     in property <int> selected;
     in property <bool> restorable;
+    in property <bool> linked;
+    in property <bool> candidate-linked;
+    in-out property <bool> entering;
     in property <[CatalogRow]> review;
     in property <int> added;
     in property <int> removed;
     in property <int> changed-count;
     in property <string> next-name;
-    out property <bool> busy: status == ProfileStatus.reading;
+    out property <bool> busy: status == ProfileStatus.reading || status == ProfileStatus.fetching;
     out property <bool> active: nodes.length > 0;
     out property <bool> reviewing: review.length > 0;
     out property <string> current-name: active ? nodes[selected].name : "";
-    out property <string> title: @tr("Local catalog");
+    out property <string> title: linked ? @tr("Subscription") : @tr("Local catalog");
     out property <string> message: status == ProfileStatus.reading ? @tr("Reading local YAML…") :
+        status == ProfileStatus.fetching ? @tr("Fetching subscription…") :
+        status == ProfileStatus.invalid-link ? @tr("Use a public HTTPS link without a username, password or fragment.") :
+        status == ProfileStatus.network ? @tr("Download failed. Check your connection and the server certificate.") :
+        status == ProfileStatus.refused ? @tr("The server refused the request. Check the link and subscription status.") :
+        status == ProfileStatus.redirect ? @tr("Redirect blocked. Use the final HTTPS link from your provider.") :
+        status == ProfileStatus.current ? @tr("Up to date. Node names, types and order have not changed.") :
         status == ProfileStatus.read ? @tr("Choose a readable YAML file on a local drive.") :
         status == ProfileStatus.limit ? @tr("Use a simpler file, up to 1 MiB and 512 nodes.") :
         status == ProfileStatus.unsupported ? @tr("Use an inline proxies list with supported node types.") :
@@ -28,6 +37,8 @@ export global Profiles {
         status == ProfileStatus.storage ? @tr("Could not save. Your catalog is unchanged.") :
         status == ProfileStatus.locked ? @tr("Cannot open the saved catalog. Import is disabled to protect it.") : "";
     callback pick();
+    callback subscribe(string);
+    callback refresh();
     callback finish();
     callback cancel();
     callback apply();
@@ -52,14 +63,62 @@ export component CatalogButton inherits Action {
 
 export component Feedback inherits Caption {
     text: Profiles.message;
-    color: Profiles.busy ? Colors.muted : Colors.amber;
+    color: Profiles.status == ProfileStatus.current ? Colors.aqua : Profiles.busy ? Colors.muted : Colors.amber;
     height: 24px;
 }
 
 export component ImportButton inherits CatalogButton {
     label: @tr("Import YAML");
-    primary: true;
     activated => { Profiles.pick(); }
+}
+
+export component LinkButton inherits CatalogButton {
+    label: Profiles.linked ? @tr("Change link") : @tr("Import link");
+    primary: !Profiles.linked;
+    activated => { Profiles.entering = true; }
+}
+
+export component LinkPanel inherits VerticalLayout {
+    spacing: 16px;
+    alignment: start;
+    init => { field.focus(); }
+    function submit() {
+        Profiles.subscribe(field.text);
+        field.text = "";
+    }
+    Card {
+        height: 248px;
+        VerticalLayout {
+            padding: 24px;
+            spacing: 10px;
+            Heading { text: @tr("HTTPS subscription link"); }
+            Caption { text: @tr("Use a trusted Clash or Mihomo link that returns YAML with a proxies list."); }
+            Rectangle {
+                height: 48px; border-radius: 9px;
+                background: Colors.base;
+                border-width: field.has-focus ? 2px : 1px;
+                border-color: field.has-focus ? Colors.accent : Colors.edge;
+                clip: true;
+                if field.text == "": Caption { x: 14px; text: @tr("Paste your link here"); }
+                field := TextInput {
+                    x: 14px; width: parent.width - 28px;
+                    color: Colors.ink; font-size: 16px;
+                    vertical-alignment: center;
+                    single-line: true;
+                    input-type: password;
+                    accessible-label: @tr("HTTPS subscription link");
+                    accepted => { root.submit(); }
+                }
+            }
+            Caption { text: @tr("Preview contacts the provider directly. Nothing is applied to the core."); }
+            Caption { text: @tr("Saving encrypts the link for manual updates under this Windows account."); }
+        }
+    }
+    HorizontalLayout {
+        alignment: end; spacing: 10px;
+        CatalogButton { label: @tr("Cancel"); activated => { field.text = ""; Profiles.cancel(); } }
+        CatalogButton { label: @tr("Fetch preview"); primary: true; activated => { root.submit(); } }
+    }
 }
 
 component Pager inherits HorizontalLayout {
@@ -131,7 +190,8 @@ export component ReviewPanel inherits VerticalLayout {
         Heading { text: @tr("Review catalog"); horizontal-stretch: 1; }
         Label { text: @tr("Added") + " " + Profiles.added + "    " + @tr("Removed") + " " + Profiles.removed + "    " + @tr("Type changed") + " " + Profiles.changed-count; }
     }
-    Caption { text: @tr("Only node names and types are compared and saved. No connection test."); }
+    Caption { text: Profiles.candidate-linked ? @tr("Save the encrypted link and catalog for manual updates. No connection test.") :
+        Profiles.linked ? @tr("Saving this local file replaces the subscription. Restore previous to undo.") : @tr("Only node names and types are compared and saved. No connection test."); }
     Card {
         vertical-stretch: 1;
         VerticalLayout {
@@ -175,17 +235,22 @@ export component LocalPlan inherits VerticalLayout {
             }
             Caption { text: @tr("Selected node"); }
             Heading { text: Profiles.current-name; color: Colors.accent; font-size: 21px; }
-            Caption { text: @tr("Encrypted for this Windows account. The original YAML is not saved."); }
+            Caption { text: Profiles.linked ? @tr("Link encrypted on this device. Updates run only when you request them.") : @tr("Encrypted for this Windows account. The original YAML is not saved."); }
         }
     }
     if !confirming && !Profiles.busy: HorizontalLayout {
         spacing: 10px; alignment: start;
         CatalogButton { label: @tr("View nodes"); activated => { Preview.page = 1; } }
+        if Profiles.linked: CatalogButton { primary: true; label: @tr("Update now"); activated => { Profiles.refresh(); } }
+        LinkButton {}
         ImportButton {}
-        if Profiles.restorable: CatalogButton { label: @tr("Restore previous"); activated => { Profiles.restore(); } }
     }
-    if !confirming && !Profiles.busy: CatalogButton { label: @tr("Clear catalog"); activated => { root.confirming = true; } }
-    if confirming: Caption { text: @tr("Clear the saved catalog and its backup, and return to samples?"); }
+    if !confirming && !Profiles.busy: HorizontalLayout {
+        spacing: 10px; alignment: start;
+        if Profiles.restorable: CatalogButton { label: @tr("Restore previous"); activated => { Profiles.restore(); } }
+        CatalogButton { label: @tr("Clear catalog"); activated => { root.confirming = true; } }
+    }
+    if confirming: Caption { text: @tr("Clear both catalogs and all saved links, and return to samples?"); }
     if confirming: HorizontalLayout {
         spacing: 10px; alignment: start;
         CatalogButton { label: @tr("Cancel"); activated => { root.confirming = false; } }
