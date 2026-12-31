@@ -19,7 +19,8 @@ export global Relay {
     out property <bool> port-error: state == RelayState.invalid-port || state == RelayState.port-unavailable;
     out property <string> port-label: @tr("Local port") + " · " + (port-text == "" ? @tr("Automatic") : port-text);
     out property <bool> busy: state == RelayState.starting || state == RelayState.listening || state == RelayState.stopping;
-    out property <string> label: state == RelayState.listening ? @tr("Local proxy") + " · 127.0.0.1:" + port :
+    out property <string> address: enabled && state == RelayState.listening && port > 0 && port <= 65535 ? "127.0.0.1:" + port : "";
+    out property <string> label: address != "" ? @tr("Local proxy") + " · " + address :
         state == RelayState.starting ? @tr("Starting local proxy…") :
         state == RelayState.stopping ? @tr("Stopping local proxy…") : @tr("Local proxy off");
     out property <string> stop-label: @tr("Stop proxy");

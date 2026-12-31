@@ -61,6 +61,24 @@ msgstr "启动代理"
 msgid "Review proxy"
 msgstr "核对代理设置"
 
+msgid "Proxy preview"
+msgstr "预览系统代理"
+
+msgid "Back"
+msgstr "返回"
+
+msgid "Windows proxy · Read-only preview"
+msgstr "Windows 系统代理 · 只读预览"
+
+msgid "This would enable the manual proxy for this user and replace the server list with:"
+msgstr "拟为当前用户开启手动代理，并将代理服务器列表替换为："
+
+msgid "Unchanged: bypass rules, PAC, auto-detection and WinHTTP."
+msgstr "保持不变：代理例外规则、PAC、自动检测和 WinHTTP。"
+
+msgid "No Windows settings read or changed. This limited proxy is not for system use."
+msgstr "未读取或修改 Windows 设置。本地代理功能有限，不适合作为系统代理。"
+
 msgid "Preference saved only. The local proxy never changes Windows settings."
 msgstr "仅保存偏好。本地代理不会更改 Windows 设置。"
 

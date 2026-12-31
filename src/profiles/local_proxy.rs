@@ -267,6 +267,86 @@ mod tests {
     }
 
     #[test]
+    fn windows_preview_uses_only_the_bound_address_and_keeps_stop_accessible() {
+        slint::platform::set_platform(Box::new(Headless)).unwrap();
+        let window = AppWindow::new().unwrap();
+        let relay = window.global::<Relay>();
+        relay.set_preferred_port(7890);
+        relay.set_port_text("7891".into());
+        relay.set_port(65535);
+        relay.set_state(RelayState::Listening);
+        assert!(relay.get_address().is_empty());
+        relay.set_enabled(true);
+        relay.set_state(RelayState::Starting);
+        assert!(relay.get_address().is_empty());
+        relay.set_state(RelayState::Listening);
+        assert_eq!(relay.get_address(), "127.0.0.1:65535");
+        let weak = window.as_weak();
+        relay.on_cancel(move || {
+            weak.unwrap()
+                .global::<Relay>()
+                .set_state(RelayState::Stopping);
+        });
+        window.global::<Core>().set_state(CoreState::Running);
+        window.global::<Preview>().set_page(5);
+        window.window().set_size(slint::PhysicalSize::new(852, 560));
+        window.show().unwrap();
+        let press = |key: Key| {
+            window
+                .window()
+                .dispatch_event(WindowEvent::KeyPressed { text: key.into() });
+            window
+                .window()
+                .dispatch_event(WindowEvent::KeyReleased { text: key.into() });
+        };
+        let capture = || {
+            slint::platform::update_timers_and_animations();
+            window.window().take_snapshot().unwrap()
+        };
+        slint::select_bundled_translation("en").unwrap();
+        window.set_appearance(1);
+        let _ = capture();
+        for _ in 0..9 {
+            press(Key::Tab);
+        }
+        press(Key::Return); // Windows
+        let _ = capture();
+        press(Key::Tab); // Exit (no tray in this fixture)
+        press(Key::Tab); // Proxy preview
+        let closed = capture();
+        press(Key::Return);
+        let english = capture();
+        assert!(closed.as_bytes() != english.as_bytes());
+        assert_eq!(relay.get_state(), RelayState::Listening);
+        press(Key::Return); // Back
+        assert!(closed.as_bytes() == capture().as_bytes());
+        press(Key::Return);
+        assert!(english.as_bytes() == capture().as_bytes());
+        // An endpoint change must discard the preview even if the old port returns.
+        relay.set_port(54321);
+        let _ = capture();
+        relay.set_port(65535);
+        assert!(closed.as_bytes() == capture().as_bytes());
+        press(Key::Return);
+        slint::select_bundled_translation("zh-CN").unwrap();
+        window.set_appearance(2);
+        let chinese = capture();
+        assert!(english.as_bytes() != chinese.as_bytes());
+        press(Key::Return);
+        assert!(chinese.as_bytes() != capture().as_bytes());
+        press(Key::Return);
+        assert!(chinese.as_bytes() == capture().as_bytes());
+        press(Key::Tab);
+        press(Key::Return); // Stop remains available without leaving the preview.
+        assert_eq!(relay.get_state(), RelayState::Stopping);
+        assert!(relay.get_address().is_empty());
+        assert!(chinese.as_bytes() != capture().as_bytes());
+        assert_eq!(relay.get_preferred_port(), 7890);
+        assert_eq!(relay.get_port_text(), "7891");
+        window.hide().unwrap();
+    }
+
+    #[test]
     fn consent_is_bound_to_one_saved_node_and_never_applies_from_a_review() {
         slint::platform::set_platform(Box::new(Headless)).unwrap();
         let window = AppWindow::new().unwrap();

@@ -20,6 +20,7 @@ mod local_proxy;
 mod report;
 use automatic::Scheduler;
 use collection::{Book, Change, Session};
+use platform::PrivateBytes;
 use report::{Report, Usage};
 
 // Keep scalar tags and text separate: e.g. a quoted numeric password is not
@@ -58,19 +59,6 @@ impl<'de> Deserialize<'de> for Parameters {
             return Err(serde::de::Error::custom("invalid node parameters"));
         }
         Ok(Self(Arc::new(fields)))
-    }
-}
-
-// Best effort for temporary plaintext buffers, not a guarantee about copies
-// inside parsers, allocators, the OS or the Go runtime.
-struct PrivateBytes(Vec<u8>);
-
-impl Drop for PrivateBytes {
-    fn drop(&mut self) {
-        for byte in &mut self.0 {
-            // SAFETY: the vector is exclusively borrowed until the write completes.
-            unsafe { std::ptr::write_volatile(byte, 0) };
-        }
     }
 }
 

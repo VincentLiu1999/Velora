@@ -8,6 +8,9 @@ mod preview_tests;
 mod profile_windows;
 #[cfg(feature = "mihomo")]
 mod profiles;
+// Exercise the transaction protocol only with an isolated settings backend.
+#[cfg(all(test, feature = "mihomo"))]
+mod system_proxy;
 mod tray;
 mod units;
 mod update_ui;

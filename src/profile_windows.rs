@@ -1,4 +1,4 @@
-//! Windows boundaries for local profile input and the per-user catalog.
+//! Windows boundaries for local profile input and protected per-user files.
 
 use std::ffi::OsString;
 use std::fs::{self, File, OpenOptions};
@@ -26,7 +26,31 @@ const PROFILE_LIMIT: usize = 1024 * 1024;
 pub(crate) const NODE_SET_LIMIT: usize = 4 * PROFILE_LIMIT;
 pub(crate) const MAX_CATALOGS: usize = 8;
 const CATALOG_LIMIT: usize = MAX_CATALOGS * (2 * NODE_SET_LIMIT + 64 * 1024);
-const PROTECTED_LIMIT: usize = CATALOG_LIMIT + 64 * 1024;
+const CATALOG: ProtectedFile = ProtectedFile {
+    context: b"Velora local catalog v1",
+    limit: CATALOG_LIMIT,
+    prefix: "catalog",
+};
+
+#[cfg(test)]
+pub(crate) const PROXY_RECOVERY: ProtectedFile = ProtectedFile {
+    context: b"Velora manual proxy recovery v1",
+    limit: 64 * 1024,
+    prefix: "proxy-recovery",
+};
+
+// Best effort for temporary plaintext buffers, not a guarantee about copies
+// inside parsers, allocators, the OS or the Go runtime.
+pub(crate) struct PrivateBytes(pub(crate) Vec<u8>);
+
+impl Drop for PrivateBytes {
+    fn drop(&mut self) {
+        for byte in &mut self.0 {
+            // SAFETY: the vector is exclusively borrowed until the write completes.
+            unsafe { std::ptr::write_volatile(byte, 0) };
+        }
+    }
+}
 
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum ReadError {
@@ -192,73 +216,121 @@ pub(crate) fn read_local(path: &Path) -> Result<Vec<u8>, ReadError> {
     Ok(bytes)
 }
 
-fn dpapi(bytes: &[u8], protect: bool) -> Result<Vec<u8>, ()> {
-    let (input_limit, output_limit) = if protect {
-        (CATALOG_LIMIT, PROTECTED_LIMIT)
-    } else {
-        (PROTECTED_LIMIT, CATALOG_LIMIT)
-    };
-    if bytes.is_empty() || bytes.len() > input_limit {
-        return Err(());
+pub(crate) struct ProtectedFile {
+    context: &'static [u8],
+    limit: usize,
+    prefix: &'static str,
+}
+
+impl ProtectedFile {
+    fn protected_limit(&self) -> usize {
+        self.limit + 64 * 1024
     }
-    let blob = |data: &[u8]| CRYPT_INTEGER_BLOB {
-        cbData: data.len() as u32,
-        pbData: data.as_ptr().cast_mut(),
-    };
-    let input = blob(bytes);
-    // Public context, not a key. Keep unrelated DPAPI blobs out of this format.
-    let context = blob(b"Velora local catalog v1");
-    let mut output = CRYPT_INTEGER_BLOB::default();
-    // SAFETY: DPAPI reads the input slices synchronously. On success it returns
-    // a LocalAlloc buffer of cbData bytes; copy before wiping and freeing it.
-    unsafe {
-        let ok = if protect {
-            CryptProtectData(
-                &input,
-                null(),
-                &context,
-                null(),
-                null(),
-                CRYPTPROTECT_UI_FORBIDDEN,
-                &mut output,
-            )
+
+    fn dpapi(&self, bytes: &[u8], protect: bool) -> Result<Vec<u8>, ()> {
+        let (input_limit, output_limit) = if protect {
+            (self.limit, self.protected_limit())
         } else {
-            CryptUnprotectData(
-                &input,
-                null_mut(),
-                &context,
-                null(),
-                null(),
-                CRYPTPROTECT_UI_FORBIDDEN,
-                &mut output,
-            )
+            (self.protected_limit(), self.limit)
         };
-        if ok == 0 || output.pbData.is_null() {
+        if bytes.is_empty() || bytes.len() > input_limit {
             return Err(());
         }
-        let data = std::slice::from_raw_parts_mut(output.pbData, output.cbData as usize);
-        let result = (1..=output_limit)
-            .contains(&data.len())
-            .then(|| data.to_vec())
-            .ok_or(());
-        if !protect {
-            for byte in data {
-                std::ptr::write_volatile(byte, 0);
+        let blob = |data: &[u8]| CRYPT_INTEGER_BLOB {
+            cbData: data.len() as u32,
+            pbData: data.as_ptr().cast_mut(),
+        };
+        let input = blob(bytes);
+        // Public context, not a key. Keep unrelated DPAPI blobs out of this format.
+        let context = blob(self.context);
+        let mut output = CRYPT_INTEGER_BLOB::default();
+        // SAFETY: DPAPI reads the input slices synchronously. On success it returns
+        // a LocalAlloc buffer of cbData bytes; copy before wiping and freeing it.
+        unsafe {
+            let ok = if protect {
+                CryptProtectData(
+                    &input,
+                    null(),
+                    &context,
+                    null(),
+                    null(),
+                    CRYPTPROTECT_UI_FORBIDDEN,
+                    &mut output,
+                )
+            } else {
+                CryptUnprotectData(
+                    &input,
+                    null_mut(),
+                    &context,
+                    null(),
+                    null(),
+                    CRYPTPROTECT_UI_FORBIDDEN,
+                    &mut output,
+                )
+            };
+            if ok == 0 || output.pbData.is_null() {
+                return Err(());
             }
+            let data = std::slice::from_raw_parts_mut(output.pbData, output.cbData as usize);
+            let result = (1..=output_limit)
+                .contains(&data.len())
+                .then(|| data.to_vec())
+                .ok_or(());
+            if !protect {
+                for byte in data {
+                    std::ptr::write_volatile(byte, 0);
+                }
+            }
+            LocalFree(output.pbData.cast());
+            result
         }
-        LocalFree(output.pbData.cast());
-        result
+    }
+
+    pub(crate) fn load(&self, path: &Path) -> Result<Option<Vec<u8>>, ()> {
+        match read_bounded(path, self.protected_limit()) {
+            Ok(bytes) => self.dpapi(&bytes, false).map(Some),
+            Err(e) if e.kind() == ErrorKind::NotFound => Ok(None),
+            Err(_) => Err(()),
+        }
+    }
+
+    pub(crate) fn save(&self, path: &Path, bytes: &[u8]) -> Result<(), ()> {
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        let encrypted = self.dpapi(bytes, true)?;
+        let _parents = local_parents(path, true).map_err(|_| ())?;
+        for _ in 0..16 {
+            let id = NEXT.fetch_add(1, Ordering::Relaxed);
+            let temp =
+                path.with_file_name(format!(".{}-{}-{id}.tmp", self.prefix, std::process::id()));
+            let mut file = match File::create_new(&temp) {
+                Ok(file) => file,
+                Err(e) if e.kind() == ErrorKind::AlreadyExists => continue,
+                Err(_) => return Err(()),
+            };
+            let written = file.write_all(&encrypted).and_then(|()| file.sync_all());
+            drop(file);
+            if written.and_then(|()| fs::rename(&temp, path)).is_err() {
+                let _ = fs::remove_file(&temp);
+                return Err(());
+            }
+            return Ok(());
+        }
+        Err(())
     }
 }
 
-// Keep one writer (including scheduled refreshes) per collection. The empty
-// sidecar holds no data; an OS handle, not its existence, owns the lease.
+// Keep one writer per file. The empty sidecar holds no data; an OS handle,
+// not its existence, owns the lease.
 pub(crate) fn lease(path: &Path) -> io::Result<File> {
-    let _parents = local_parents(path, true)?;
+    open_lease(path, true)
+}
+
+pub(crate) fn open_lease(path: &Path, create: bool) -> io::Result<File> {
+    let _parents = local_parents(path, create)?;
     let file = OpenOptions::new()
         .read(true)
         .write(true)
-        .create(true)
+        .create(create)
         .truncate(false)
         .share_mode(0)
         .custom_flags(NO_LINKS)
@@ -268,44 +340,21 @@ pub(crate) fn lease(path: &Path) -> io::Result<File> {
 }
 
 pub(crate) fn load(path: &Path) -> Result<Option<Vec<u8>>, ()> {
-    match read_bounded(path, PROTECTED_LIMIT) {
-        Ok(bytes) => dpapi(&bytes, false).map(Some),
-        Err(e) if e.kind() == ErrorKind::NotFound => Ok(None),
-        Err(_) => Err(()),
-    }
+    CATALOG.load(path)
 }
 
 pub(crate) fn save(path: &Path, bytes: &[u8]) -> Result<(), ()> {
-    static NEXT: AtomicU64 = AtomicU64::new(0);
-    let encrypted = dpapi(bytes, true)?;
-    let _parents = local_parents(path, true).map_err(|_| ())?;
-    for _ in 0..16 {
-        let id = NEXT.fetch_add(1, Ordering::Relaxed);
-        let temp = path.with_file_name(format!(".catalog-{}-{id}.tmp", std::process::id()));
-        let mut file = match File::create_new(&temp) {
-            Ok(file) => file,
-            Err(e) if e.kind() == ErrorKind::AlreadyExists => continue,
-            Err(_) => return Err(()),
-        };
-        let written = file.write_all(&encrypted).and_then(|()| file.sync_all());
-        drop(file);
-        if written.and_then(|()| fs::rename(&temp, path)).is_err() {
-            let _ = fs::remove_file(&temp);
-            return Err(());
-        }
-        return Ok(());
-    }
-    Err(())
+    CATALOG.save(path, bytes)
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
-    struct Scratch(PathBuf);
+    pub(crate) struct Scratch(pub(crate) PathBuf);
 
     impl Scratch {
-        fn new() -> Self {
+        pub(crate) fn new() -> Self {
             static NEXT: AtomicU64 = AtomicU64::new(0);
             let id = NEXT.fetch_add(1, Ordering::Relaxed);
             let path = std::env::temp_dir()
@@ -382,7 +431,7 @@ mod tests {
         assert!(load(&path).is_err());
         File::create(&path)
             .unwrap()
-            .set_len(PROTECTED_LIMIT as u64 + 1)
+            .set_len(CATALOG.protected_limit() as u64 + 1)
             .unwrap();
         assert!(load(&path).is_err());
     }

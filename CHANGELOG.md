@@ -4,12 +4,14 @@
 
 ### English
 
+- Preview the proposed Windows manual proxy change for the active local port in the development build. The preview does not read or change Windows proxy settings. Test conditional restoration with simulated settings and protected temporary files only.
 - Allow bodyless HTTP/1.1 GET and HEAD on port 80 in the local proxy development build. Remember automatic or fixed loopback port selection after a successful start. Report unavailable ports without switching silently.
 - Add a separate `local-proxy` development target for manually confirmed HTTP CONNECT to port 443 via one basic Hysteria2 or HTTPS proxy node. Do not change Windows settings, start automatically or include forwarding in preview builds.
 - Show or hide Velora, check the offline core state, start or stop it when available, and exit from the Windows tray. Closing the window still exits by default. Opt into background operation in Settings → Windows.
 
 ### 简体中文
 
+- 开发版可按实际监听端口预览拟议的 Windows 手动代理变更，不读取或修改系统代理设置。仅在模拟设置和加密临时文件中测试有条件的恢复流程。
 - 本地代理开发版支持发往 80 端口、无请求体的 HTTP/1.1 GET 和 HEAD。启动成功后记住自动分配或固定的回环端口选择。端口不可用时提示，不会自行更换。
 - 新增独立的 `local-proxy` 开发构建，手动确认后可通过一个基础 Hysteria2 或 HTTPS 代理节点转发至 443 端口的 HTTP CONNECT 请求。不修改 Windows 设置，不自动启动转发，预览构建不包含该功能。
 - 可通过 Windows 托盘显示或隐藏 Velora、查看离线内核状态、在可用时启停内核或退出应用。默认关闭窗口仍会退出，可在「设置 → Windows」中选择关闭后留在后台运行。
