@@ -12,7 +12,8 @@ const sampleProfile = `proxies:
   - {name: Alpha, type: http, server: example.invalid, port: 443}
 `
 
-const sampleCatalog = `[{"name":"Alpha","kind":"http","params":{"port":{"scalar":["!!int","443"]},"server":{"scalar":["!!str","example.invalid"]}}}]`
+const sampleNodes = `[{"name":"Alpha","kind":"http","params":{"port":{"scalar":["!!int","443"]},"server":{"scalar":["!!str","example.invalid"]}}}]`
+const sampleCatalog = `{"nodes":` + sampleNodes + `,"issues":0}`
 
 func TestProfileProjection(t *testing.T) {
 	assertStopped(t)
@@ -26,13 +27,13 @@ proxy-providers:
   ignored: {type: file, path: nonexistent}
 mixed-port: 1
 `
-	want := strings.TrimSuffix(sampleCatalog, "]") + `,{"name":"☃","kind":"hysteria2","params":{` +
+	want := `{"nodes":` + strings.TrimSuffix(sampleNodes, "]") + `,{"name":"☃","kind":"hysteria2","params":{` +
 		`"extra":{"map":{"field":{"list":[{"scalar":["!!bool","true"]},{"scalar":["!!null","null"]},{"map":{}},{"list":[]}]},` +
 		`"name":{"scalar":["!!str","nested"]},"type":{"scalar":["!!str","<a&b>"]}}},` +
-		`"password":{"scalar":["!!str","00042"]},"port":{"scalar":["!!str","65535"]},"server":{"scalar":["!!str","2001:db8::1"]}}}]`
+		`"password":{"scalar":["!!str","00042"]},"port":{"scalar":["!!str","65535"]},"server":{"scalar":["!!str","2001:db8::1"]}}}],"issues":8}`
 	data, status := profileJSON([]byte(input))
 	if status != ok || string(data) != want {
-		t.Fatal("expected only ordered node records with typed parameters")
+		t.Fatal("expected only ordered private nodes and compatibility warnings for provider-dependent input")
 	}
 	assertStopped(t)
 }

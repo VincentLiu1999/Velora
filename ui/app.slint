@@ -81,6 +81,12 @@ export component AppWindow inherits Window {
     preferred-height: 654px;
     private property <bool> dark-mode: appearance == 2 || (appearance == 0 && Palette.color-scheme == ColorScheme.dark);
     private property <int> settings-tab: 0;
+    private property <int> current-page: Preview.page;
+    changed current-page => {
+        if (current-page != 2 && (Profiles.editing || Profiles.entering)) {
+            Profiles.cancel();
+        }
+    }
     init => { Colors.dark = self.dark-mode; }
     changed dark-mode => { Colors.dark = self.dark-mode; }
     // Paint the client area explicitly when switching themes with the software renderer.

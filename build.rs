@@ -56,6 +56,8 @@ fn link_mihomo() {
             "go.sum",
             "main.go",
             "main_test.go",
+            "compatibility.go",
+            "compatibility_test.go",
             "profile.go",
             "profile_test.go",
             "subscription.go",

@@ -13,11 +13,16 @@ Velora is a native Windows x64 desktop client built with Rust and Slint. **0.3.0
 
 **In development, not in the 0.3.0 download:** In the default build, open **Subscriptions → Import link**. Paste a trusted Clash/Mihomo HTTPS subscription and choose **Fetch preview**. Review the nodes and choose **Save catalog** or **Cancel**. Use **Update now** to check the saved link manually. **Change link** previews a replacement; **Import YAML** reads a local file instead. Both inputs require UTF-8 YAML with an inline `proxies` list (up to 1 MiB, 512 nodes). Base64 share lists and provider-only profiles are not supported.
 
-Velora contacts the provider directly only on request, not at startup. Use a public HTTPS URL without user info or fragments. Cross-origin redirects are blocked. Treat the URL like a password: never include it in screenshots or issues. Confirming saves the link, selection and all inline node fields **including credentials** with Windows account encryption under `%LOCALAPPDATA%\Velora\catalog-v1.dat`. Names are visible on screen. The raw response and other top-level sections are not saved. Velora does not apply the configuration or test nodes.
+Velora contacts providers directly on request or on a schedule you enable. Use a public HTTPS URL without user info or fragments. Cross-origin redirects are blocked. Treat the URL like a password: never include it in screenshots or issues. Confirming saves the link, selection and all inline node fields **including credentials** with Windows account encryption under `%LOCALAPPDATA%\Velora\catalog-v1.dat`. Names are visible on screen. The raw response and other top-level sections are not saved. Velora does not apply the configuration or test nodes.
 
 Already imported a catalog with just names and types? Choose **Update now** or reimport the local file. **Add parameters** means there are no old values to compare. Save to opt in or cancel to keep the old catalog. Subsequent previews flag changes to servers, credentials and nested options without displaying their values. Older development builds cannot open snapshots containing parameters.
 
-**Nodes** and **Overview** share the saved selection. Updates keep the selected name when possible, otherwise select the first entry. A failed or canceled update keeps the existing catalog. **Restore previous** rolls back one replacement, including its link and selection. **Clear catalog** clears both snapshots and their links after confirmation. See [limits and recovery](docs/core-integration.md#local-catalog-development-builds).
+Use **Add link** or **Add YAML** to keep up to eight catalogs. **Change link** and **Replace YAML** replace the current source instead. Rename or switch catalogs without losing their individual selections or rollback points. **Delete** removes both versions of just the selected catalog after confirmation. Existing single catalogs open without a download. Once the new collection has been saved, older builds cannot read it.
+
+- **Usage and expiry** come from the provider's `Subscription-Userinfo` header, not local measurements. Usage is upload plus download, in decimal units. Expiry is in UTC. Missing information appears as unknown. A change to these figures alone does not consume the rollback point.
+- **Auto-update** is off by default for each link. Enable a check at startup, every 1, 6, 12 or 24 hours while open, or both. Even inactive subscriptions with permission can update. Eligible changes are saved automatically. Removals, missing old parameters and compatibility warnings require **Update now** for manual review. Errors or cancellation keep the saved catalog.
+- **Mihomo offline check** uses the embedded version's option types to check inline nodes, static references and selected configuration fields. A partial check means some sections or options were not examined. This is not full validation or a connectivity test.
+- **Nodes** and **Overview** share the selection. Updates keep the selected name if possible, otherwise select the first node. **Restore previous** recovers the last source, settings and selection. Restoring or replacing the source disables its schedule. See [limits and recovery](docs/core-integration.md#local-catalog-development-builds).
 
 ### Try the preview
 
@@ -109,11 +114,16 @@ Velora 是一款使用 Rust 和 Slint 构建的 Windows x64 原生桌面客户�
 
 **开发中，0.3.0 下载版不包含此功能：** 使用默认构建进入「订阅 → 导入链接」，粘贴可信的 Clash/Mihomo HTTPS 订阅，点击「获取预览」，核对节点后选择「保存目录」或「取消」。通过「立即更新」手动检查已保存的订阅。「更换链接」可预览新订阅，也可用「导入 YAML」读取本地文件。两种方式均要求含内联 `proxies` 列表的 UTF-8 YAML（不超过 1 MiB、512 个节点）。不支持 Base64 分享列表或仅含远程提供者的配置。
 
-仅在你主动请求时直连服务商，启动时不访问订阅。请使用不含用户信息或片段的公网 HTTPS 链接，不支持跨源跳转。订阅链接相当于密码，不要在截图或问题报告中包含它。确认后，链接、节点选择和所有内联节点字段（**含凭据**）将用当前 Windows 账户加密，保存在 `%LOCALAPPDATA%\Velora\catalog-v1.dat`。名称会显示在屏幕上，不保存响应原文或其他顶层配置。不会启用配置，也不测试节点。
+仅在你主动请求或按你启用的计划直连服务商。请使用不含用户信息或片段的公网 HTTPS 链接，不支持跨源跳转。订阅链接相当于密码，不要在截图或问题报告中包含它。确认后，链接、节点选择和所有内联节点字段（**含凭据**）将用当前 Windows 账户加密，保存在 `%LOCALAPPDATA%\Velora\catalog-v1.dat`。名称会显示在屏幕上，不保存响应原文或其他顶层配置。不会启用配置，也不测试节点。
 
 如果之前只保存了节点名称和类型，请点击「立即更新」或重新导入本地文件。「补全参数」表示没有旧参数可供比较。确认保存后才会写入参数，取消则保留旧目录。之后的预览会标记服务器、凭据和嵌套选项的变化，不显示具体值。旧开发版无法打开含参数的快照。
 
-「节点」与「概览」共享保存的选择。更新时优先保留同名节点，否则选择首项；失败或取消不会替换现有目录。「恢复上一版」可回退一次替换，包括链接和当时的选择；「清除目录」经确认后清除两版记录及其链接。详见[限制与恢复说明](docs/core-integration.md#local-catalog-development-builds)。
+通过「新增订阅链接」或「新增 YAML」最多可保存 8 份目录。「更换链接」和「替换 YAML」则会替换当前来源。重命名或切换目录不会丢失各自的节点选择和回退记录。「删除」经确认后只移除当前目录的两版记录。已有的单目录可直接打开，无需下载。保存为新格式后，旧开发版无法读取。
+
+- **用量和到期时间**来自服务商的 `Subscription-Userinfo` 响应头，不是本地统计。用量为上传与下载之和，采用十进制单位。到期时间以 UTC 显示，信息缺失时显示未知。仅更新这些数字不会占用回退记录。
+- **自动更新**按链接单独设置，默认关闭。可选择在启动时、运行期间每隔 1、6、12 或 24 小时更新，也可以同时开启。已获授权的非当前订阅也能更新。符合条件的变更会自动保存；遇到节点移除、缺少旧参数或兼容性警告时需点「立即更新」手动核对。失败或取消会保留原目录。
+- **Mihomo 离线检查**使用内嵌版本的选项类型，检查内联节点、静态引用及部分配置字段。「部分检查」表示有未检查的配置段或选项。它不等同于完整验证或连通性测试。
+- 「节点」与「概览」共享选择。更新时优先保留同名节点，否则选择首项。「恢复上一版」可恢复上一次的来源、参数和节点选择。恢复或更换来源后，该目录的自动更新会关闭。详见[限制与恢复说明](docs/core-integration.md#local-catalog-development-builds)。
 
 ### 体验预览版
 

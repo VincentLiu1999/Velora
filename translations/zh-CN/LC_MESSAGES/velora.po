@@ -334,8 +334,8 @@ msgstr "YAML 或节点字段无效，请检查名称、类型、服务器和端�
 msgid "Could not save. Your catalog is unchanged."
 msgstr "保存失败，原目录未更改。"
 
-msgid "Cannot open the saved catalog. Import is disabled to protect it."
-msgstr "无法打开原目录。为避免覆盖，已停用导入。"
+msgid "Catalog unavailable or open in another instance. Import is disabled."
+msgstr "无法打开目录，或目录正由另一个 Velora 窗口使用。已停用导入。"
 
 msgid "Import YAML"
 msgstr "导入 YAML"
@@ -388,17 +388,17 @@ msgstr "已使用当前 Windows 账户加密保存节点参数，不保留原始
 msgid "Names and types only. Choose Update now to preview missing parameters."
 msgstr "仅保存了节点名称和类型。点击「立即更新」可预览并补全参数。"
 
-msgid "Names and types only. Import YAML again to add parameters."
-msgstr "仅保存了节点名称和类型。重新导入 YAML 可补全参数。"
+msgid "Names and types only. Replace YAML to add parameters."
+msgstr "仅保存了节点名称和类型。点击「替换 YAML」可补全参数。"
 
 msgid "Restore previous"
 msgstr "恢复上一版"
 
-msgid "Clear catalog"
-msgstr "清除目录"
+msgid "Delete catalog?"
+msgstr "删除此目录？"
 
-msgid "Clear both catalogs, including saved credentials and links, and return to samples?"
-msgstr "清除当前和上一版目录（含节点凭据和订阅链接），并返回示例数据？"
+msgid "This deletes both versions of this catalog, including credentials and links."
+msgstr "将删除此目录的当前及上一版记录，包括节点凭据和订阅链接。"
 
 msgid "Subscription"
 msgstr "在线订阅"
@@ -451,8 +451,140 @@ msgstr "确认后加密保存订阅链接和所有节点参数（含凭据）。
 msgid "Saving replaces the subscription and encrypts all node settings, including credentials."
 msgstr "保存将替换当前订阅，并加密保存所有节点参数（含凭据）。"
 
-msgid "Link and node settings encrypted. Updates are manual."
-msgstr "订阅链接和节点参数已加密保存，仅在你手动更新时访问订阅。"
+msgid "Link and node settings encrypted for this Windows account."
+msgstr "已使用当前 Windows 账户加密保存订阅链接和节点参数。"
 
 msgid "Update now"
 msgstr "立即更新"
+
+msgid "Catalog"
+msgstr "目录"
+
+msgid "New catalog"
+msgstr "新增目录"
+
+msgid "Choose a unique name (1–48 characters), not a link."
+msgstr "请输入不重复的名称（1–48 个字符），请勿填写链接。"
+
+msgid "You can save up to 8 catalogs. Delete one before adding another."
+msgstr "最多保存 8 个目录，请先删除一个再添加。"
+
+msgid "This link is already saved in another catalog."
+msgstr "此链接已保存在其他目录中。"
+
+msgid "8 catalogs saved · Limit reached"
+msgstr "已保存 8 个目录，达到上限"
+
+msgid "Add link"
+msgstr "新增订阅链接"
+
+msgid "Add YAML"
+msgstr "新增 YAML"
+
+msgid "Replace YAML"
+msgstr "替换 YAML"
+
+msgid "Use link"
+msgstr "改用订阅链接"
+
+msgid "Replace source:"
+msgstr "更换来源："
+
+msgid "Rename"
+msgstr "重命名"
+
+msgid "Catalog name"
+msgstr "目录名称"
+
+msgid "Names are visible on screen. Do not enter links or passwords."
+msgstr "名称会显示在屏幕上，请勿填写链接或密码。"
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Delete"
+msgstr "删除"
+
+msgid "Unknown"
+msgstr "未知"
+
+msgid "Usage"
+msgstr "用量"
+
+msgid "Expires"
+msgstr "到期时间"
+
+msgid "Mihomo offline check · Not checked"
+msgstr "Mihomo 离线检查 · 尚未检查"
+
+msgid "Mihomo offline check · No issues found in checked fields"
+msgstr "Mihomo 离线检查 · 已检查的字段未发现问题"
+
+msgid "Mihomo offline check"
+msgstr "Mihomo 离线检查"
+
+msgid "Node fields"
+msgstr "节点字段异常"
+
+msgid "References"
+msgstr "引用异常"
+
+msgid "Field types"
+msgstr "字段类型异常"
+
+msgid "Partial check"
+msgstr "仅部分检查"
+
+msgid "Auto-update"
+msgstr "自动更新"
+
+msgid "At startup"
+msgstr "启动时更新"
+
+msgid "Update interval while Velora is open"
+msgstr "Velora 运行期间的更新间隔"
+
+msgid "On"
+msgstr "开启"
+
+msgid "Off"
+msgstr "关闭"
+
+msgid "h"
+msgstr "小时"
+
+msgid "1 h"
+msgstr "1 小时"
+
+msgid "6 h"
+msgstr "6 小时"
+
+msgid "12 h"
+msgstr "12 小时"
+
+msgid "24 h"
+msgstr "24 小时"
+
+msgid "Updated"
+msgstr "已更新"
+
+msgid "No changes"
+msgstr "无变化"
+
+msgid "Failed. Saved catalog kept."
+msgstr "更新失败，已保留原目录。"
+
+msgid "Choose Update now to review changes."
+msgstr "请点击「立即更新」查看变更。"
+
+msgid "Checking…"
+msgstr "检查中…"
+
+msgid "When enabled, Velora contacts this provider directly and saves changes automatically."
+msgstr "开启后，Velora 将直接访问此订阅服务商并自动保存变更。"
+
+msgid "You can restore the previous catalog. Nothing is applied to the core."
+msgstr "可恢复上一版目录。不会将配置应用到内核。"
+
+msgid "Removals, warnings and missing parameters need manual review."
+msgstr "移除节点、出现兼容性警告或需补全参数时，均需要手动确认。"

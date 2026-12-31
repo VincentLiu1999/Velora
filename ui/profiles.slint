@@ -1,12 +1,23 @@
-import { Action, Caption, Card, Colors, Heading, Label } from "controls.slint";
+import { Action, Caption, Card, Colors, Divider, Heading, Label, Segments } from "controls.slint";
 import { Preview } from "preview.slint";
 
-export enum ProfileStatus { idle, reading, read, limit, unsupported, invalid, storage, locked, fetching, invalid-link, network, refused, redirect, current }
+export enum ProfileStatus { idle, reading, read, limit, unsupported, invalid, storage, locked, fetching, invalid-link, network, refused, redirect, current, invalid-name, full, duplicate-link }
 export struct CatalogRow { name: string, kind: string, change: int }
 
 export global Profiles {
     in property <bool> available;
     in property <ProfileStatus> status;
+    in property <[string]> names;
+    in property <int> active-index;
+    in property <bool> adding;
+    in-out property <bool> editing;
+    in property <string> used;
+    in property <string> total;
+    in property <string> expires;
+    in property <int> issues: -1;
+    in property <int> interval;
+    in property <bool> startup;
+    in property <int> auto-result;
     in property <[CatalogRow]> nodes;
     in property <int> selected;
     in property <bool> restorable;
@@ -24,7 +35,10 @@ export global Profiles {
     out property <bool> active: nodes.length > 0;
     out property <bool> reviewing: review.length > 0;
     out property <string> current-name: active ? nodes[selected].name : "";
-    out property <string> title: linked ? @tr("Subscription") : @tr("Local catalog");
+    out property <string> catalog-name: active-index < names.length ? names[active-index] : "";
+    out property <string> title: catalog-name != "" ? catalog-name :
+        (linked ? @tr("Subscription") : @tr("Local catalog")) + " " + (active-index + 1);
+    out property <string> quota: (used != "" ? used : @tr("Unknown")) + " / " + (total != "" ? total : @tr("Unknown"));
     out property <string> message: status == ProfileStatus.reading ? @tr("Reading local YAML…") :
         status == ProfileStatus.fetching ? @tr("Fetching subscription…") :
         status == ProfileStatus.invalid-link ? @tr("Use a public HTTPS link without a username, password or fragment.") :
@@ -32,13 +46,21 @@ export global Profiles {
         status == ProfileStatus.refused ? @tr("The server refused the request. Check the link and subscription status.") :
         status == ProfileStatus.redirect ? @tr("Redirect blocked. Use the final HTTPS link from your provider.") :
         status == ProfileStatus.current ? @tr("Up to date. Nodes, parameters and order have not changed.") :
+        status == ProfileStatus.invalid-name ? @tr("Choose a unique name (1–48 characters), not a link.") :
+        status == ProfileStatus.full ? @tr("You can save up to 8 catalogs. Delete one before adding another.") :
+        status == ProfileStatus.duplicate-link ? @tr("This link is already saved in another catalog.") :
         status == ProfileStatus.read ? @tr("Choose a readable YAML file on a local drive.") :
         status == ProfileStatus.limit ? @tr("Use a simpler file, up to 1 MiB and 512 nodes.") :
         status == ProfileStatus.unsupported ? @tr("Use an inline proxies list with supported node types.") :
         status == ProfileStatus.invalid ? @tr("Invalid YAML or node fields. Check names, types, servers and ports.") :
         status == ProfileStatus.storage ? @tr("Could not save. Your catalog is unchanged.") :
-        status == ProfileStatus.locked ? @tr("Cannot open the saved catalog. Import is disabled to protect it.") : "";
+        status == ProfileStatus.locked ? @tr("Catalog unavailable or open in another instance. Import is disabled.") : "";
     callback pick();
+    callback add-link();
+    callback add-file();
+    callback switch-to(int);
+    callback rename(string);
+    callback schedule(int, bool);
     callback subscribe(string);
     callback refresh();
     callback finish();
@@ -70,13 +92,13 @@ export component Feedback inherits Caption {
 }
 
 export component ImportButton inherits CatalogButton {
-    label: @tr("Import YAML");
+    label: Profiles.active ? @tr("Replace YAML") : @tr("Import YAML");
     activated => { Profiles.pick(); }
 }
 
 export component LinkButton inherits CatalogButton {
-    label: Profiles.linked ? @tr("Change link") : @tr("Import link");
-    primary: !Profiles.linked;
+    label: Profiles.linked ? @tr("Change link") : Profiles.active ? @tr("Use link") : @tr("Import link");
+    primary: !Profiles.active;
     activated => { Profiles.entering = true; }
 }
 
@@ -93,7 +115,7 @@ export component LinkPanel inherits VerticalLayout {
         VerticalLayout {
             padding: 24px;
             spacing: 10px;
-            Heading { text: @tr("HTTPS subscription link"); }
+            Heading { text: Profiles.adding || !Profiles.active ? @tr("Add link") : @tr("Replace source:") + " " + Profiles.title; }
             Caption { text: @tr("Use a trusted Clash or Mihomo link that returns YAML with a proxies list."); }
             Rectangle {
                 height: 48px; border-radius: 9px;
@@ -143,6 +165,8 @@ component Pager inherits HorizontalLayout {
 
 export component LocalNodes inherits VerticalLayout {
     private property <int> page: Math.floor(Profiles.selected / 5);
+    private property <[CatalogRow]> entries: Profiles.nodes;
+    changed entries => { page = Math.floor(Profiles.selected / 5); }
     spacing: 10px;
     HorizontalLayout {
         height: 39px;
@@ -150,8 +174,8 @@ export component LocalNodes inherits VerticalLayout {
         CatalogButton { label: @tr("Subscriptions"); activated => { Preview.page = 2; } }
     }
     if Profiles.message != "": Feedback {}
-    if Profiles.reviewing: Caption { text: @tr("Finish the import in Subscriptions before choosing a node."); }
-    for i in min(5, Profiles.nodes.length - page * 5): item := Action {
+    if Profiles.reviewing || Profiles.editing || Profiles.entering: Caption { text: @tr("Finish the import in Subscriptions before choosing a node."); }
+    for i in max(0, min(5, Profiles.nodes.length - page * 5)): item := Action {
         private property <int> index: root.page * 5 + i;
         private property <CatalogRow> entry: Profiles.nodes[index];
         private property <bool> chosen: index == Profiles.selected;
@@ -162,7 +186,7 @@ export component LocalNodes inherits VerticalLayout {
         border-width: self.focused ? 2px : 1px;
         border-color: self.focused || chosen || self.hovered ? Colors.accent : Colors.edge;
         background: chosen || self.hovered ? Colors.tint : Colors.surface;
-        activated => { if !Profiles.busy && !Profiles.reviewing && !chosen { Profiles.choose(index); } }
+        activated => { if !Profiles.busy && !Profiles.reviewing && !Profiles.editing && !Profiles.entering && !chosen { Profiles.choose(index); } }
         HorizontalLayout {
             padding-left: 18px;
             padding-right: 18px;
@@ -184,20 +208,43 @@ export component LocalNodes inherits VerticalLayout {
     if Profiles.nodes.length > 5: Pager { page <=> root.page; count: Math.ceil(Profiles.nodes.length / 5); }
 }
 
+component Allowance inherits HorizontalLayout {
+    height: 22px;
+    spacing: 10px;
+    Caption { text: @tr("Usage"); }
+    Label { text: Profiles.quota; horizontal-stretch: 1; font-weight: 600; }
+    Caption { text: @tr("Expires"); }
+    Label { text: Profiles.expires != "" ? Profiles.expires : @tr("Unknown"); }
+}
+
+component Compatibility inherits Caption {
+    height: 21px;
+    color: Profiles.issues < 0 ? Colors.muted : Profiles.issues == 0 ? Colors.aqua : Colors.amber;
+    text: Profiles.issues < 0 ? @tr("Mihomo offline check · Not checked") :
+        Profiles.issues == 0 ? @tr("Mihomo offline check · No issues found in checked fields") :
+        @tr("Mihomo offline check") +
+        (Math.mod(Profiles.issues, 2) == 1 ? "  ·  " + @tr("Node fields") : "") +
+        (Math.mod(Math.floor(Profiles.issues / 2), 2) == 1 ? "  ·  " + @tr("References") : "") +
+        (Math.mod(Math.floor(Profiles.issues / 4), 2) == 1 ? "  ·  " + @tr("Field types") : "") +
+        (Profiles.issues >= 8 ? "  ·  " + @tr("Partial check") : "");
+}
+
 export component ReviewPanel inherits VerticalLayout {
     private property <int> page: 0;
-    spacing: 10px;
+    spacing: 7px;
     HorizontalLayout {
         height: 33px;
-        Heading { text: @tr("Review catalog"); horizontal-stretch: 1; }
+        Heading { text: Profiles.adding || !Profiles.active ? @tr("New catalog") : @tr("Review catalog"); horizontal-stretch: 1; }
         Label {
             text: @tr("Added") + " " + Profiles.added + "    " + @tr("Removed") + " " + Profiles.removed +
                 "    " + @tr("Type changed") + " " + Profiles.changed-count + "    " +
-                (Profiles.active && !Profiles.has-parameters ? @tr("Add parameters") : @tr("Parameters changed")) + " " + Profiles.parameter-count;
+                (Profiles.active && !Profiles.adding && !Profiles.has-parameters ? @tr("Add parameters") : @tr("Parameters changed")) + " " + Profiles.parameter-count;
         }
     }
     Caption { text: Profiles.candidate-linked ? @tr("Saving encrypts the link and all node settings, including credentials.") :
-        Profiles.linked ? @tr("Saving replaces the subscription and encrypts all node settings, including credentials.") : @tr("Saving encrypts all node settings, including credentials. No connection test."); }
+        Profiles.linked && !Profiles.adding ? @tr("Saving replaces the subscription and encrypts all node settings, including credentials.") : @tr("Saving encrypts all node settings, including credentials. No connection test."); }
+    if Profiles.candidate-linked: Allowance {}
+    Compatibility {}
     Card {
         vertical-stretch: 1;
         VerticalLayout {
@@ -228,44 +275,199 @@ export component ReviewPanel inherits VerticalLayout {
     }
 }
 
-export component LocalPlan inherits VerticalLayout {
-    private property <bool> confirming;
+component ScheduleSummary inherits Caption {
+    height: 21px;
+    color: Profiles.auto-result == 3 || Profiles.auto-result == 4 ? Colors.amber : Colors.muted;
+    text: @tr("Auto-update") + ": " + (Profiles.startup ? @tr("At startup") : "") +
+        (Profiles.interval > 0 ? (Profiles.startup ? " + " : "") + Profiles.interval + " " + @tr("h") : Profiles.startup ? "" : @tr("Off")) +
+        (Profiles.auto-result == 1 ? "  ·  " + @tr("Updated") :
+         Profiles.auto-result == 2 ? "  ·  " + @tr("No changes") :
+         Profiles.auto-result == 3 ? "  ·  " + @tr("Failed. Saved catalog kept.") :
+         Profiles.auto-result == 4 ? "  ·  " + @tr("Choose Update now to review changes.") :
+         Profiles.auto-result == 5 ? "  ·  " + @tr("Checking…") : "");
+}
+
+component CancelButton inherits CatalogButton {
+    label: @tr("Cancel");
+    activated => { Profiles.cancel(); }
+}
+
+component SwitchPanel inherits VerticalLayout {
+    spacing: 7px;
     alignment: start;
-    spacing: 15px;
-    if Profiles.message != "": Feedback {}
+    HorizontalLayout {
+        height: 39px;
+        Heading { text: @tr("Switch subscription"); horizontal-stretch: 1; }
+        CancelButton {}
+    }
+    for name[i] in Profiles.names: option := CatalogButton {
+        width: root.width;
+        height: 36px;
+        primary: i == Profiles.active-index;
+        accessible-role: radio-button;
+        accessible-checked: self.primary;
+        label: name != "" ? name : @tr("Catalog") + " " + (i + 1);
+        activated => { if (self.primary) { Profiles.cancel(); } else { Profiles.switch-to(i); } }
+    }
+}
+
+component RenamePanel inherits VerticalLayout {
+    alignment: start;
+    spacing: 12px;
+    init => { field.focus(); }
     Card {
-        height: 185px;
+        height: 178px;
+        VerticalLayout {
+            padding: 22px;
+            spacing: 10px;
+            Heading { text: @tr("Rename") + "  /  " + Profiles.title; }
+            Rectangle {
+                height: 46px; border-radius: 9px;
+                background: Colors.base;
+                border-width: field.has-focus ? 2px : 1px;
+                border-color: field.has-focus ? Colors.accent : Colors.edge;
+                clip: true;
+                field := TextInput {
+                    x: 14px; width: parent.width - 28px;
+                    text: Profiles.catalog-name;
+                    color: Colors.ink; font-size: 16px;
+                    vertical-alignment: center;
+                    single-line: true;
+                    accessible-label: @tr("Catalog name");
+                    accepted => { Profiles.rename(self.text); }
+                }
+            }
+            Caption { text: @tr("Names are visible on screen. Do not enter links or passwords."); }
+        }
+    }
+    HorizontalLayout {
+        spacing: 10px; alignment: end;
+        CancelButton {}
+        CatalogButton { label: @tr("Save"); primary: true; activated => { Profiles.rename(field.text); } }
+    }
+}
+
+component SchedulePanel inherits VerticalLayout {
+    private property <int> hours: Profiles.interval;
+    private property <bool> at-start: Profiles.startup;
+    private property <[int]> options: [0, 1, 6, 12, 24];
+    alignment: start;
+    spacing: 12px;
+    Card {
+        height: 304px;
         VerticalLayout {
             padding: 22px; spacing: 10px;
+            Heading { text: @tr("Auto-update") + "  /  " + Profiles.title; }
             HorizontalLayout {
-                Heading { text: Profiles.title; horizontal-stretch: 1; }
+                height: 38px;
+                Label { text: @tr("At startup"); horizontal-stretch: 1; }
+                Segments {
+                    width: 176px;
+                    choices: [@tr("Off"), @tr("On")];
+                    selection: root.at-start ? 1 : 0;
+                    change(i) => { root.at-start = i == 1; }
+                }
+            }
+            Label { text: @tr("Update interval while Velora is open"); }
+            Segments {
+                choices: [@tr("Off"), @tr("1 h"), @tr("6 h"), @tr("12 h"), @tr("24 h")];
+                selection: root.hours == 0 ? 0 : root.hours == 1 ? 1 : root.hours == 6 ? 2 : root.hours == 12 ? 3 : 4;
+                change(i) => { root.hours = root.options[i]; }
+            }
+            Divider {}
+            Caption { text: @tr("When enabled, Velora contacts this provider directly and saves changes automatically."); }
+            Caption { text: @tr("You can restore the previous catalog. Nothing is applied to the core."); }
+            Caption { text: @tr("Removals, warnings and missing parameters need manual review."); }
+        }
+    }
+    HorizontalLayout {
+        spacing: 10px; alignment: end;
+        CancelButton {}
+        CatalogButton { label: @tr("Save"); primary: true; activated => { Profiles.schedule(root.hours, root.at-start); } }
+    }
+}
+
+component DeletePanel inherits VerticalLayout {
+    alignment: start;
+    spacing: 12px;
+    Card {
+        height: 148px;
+        VerticalLayout {
+            padding: 22px; spacing: 8px;
+            Heading { text: @tr("Delete catalog?"); color: Colors.amber; }
+            Heading { text: Profiles.title; }
+            Caption { text: @tr("This deletes both versions of this catalog, including credentials and links."); }
+        }
+    }
+    HorizontalLayout {
+        spacing: 10px; alignment: end;
+        CancelButton {}
+        CatalogButton { label: @tr("Delete"); activated => { Profiles.forget(); } }
+    }
+}
+
+enum EditMode { switcher, rename, schedule, remove }
+
+export component LocalPlan inherits VerticalLayout {
+    private property <EditMode> panel;
+    function edit(mode: EditMode) {
+        root.panel = mode;
+        Profiles.editing = true;
+    }
+    alignment: start;
+    spacing: 10px;
+    if Profiles.message != "" && (!Profiles.editing || Profiles.status == ProfileStatus.invalid-name || Profiles.status == ProfileStatus.storage): Feedback {}
+    if Profiles.editing && panel == EditMode.switcher: SwitchPanel {}
+    if Profiles.editing && panel == EditMode.rename: RenamePanel {}
+    if Profiles.editing && panel == EditMode.schedule: SchedulePanel {}
+    if Profiles.editing && panel == EditMode.remove: DeletePanel {}
+    if !Profiles.editing && !Profiles.busy: HorizontalLayout {
+        spacing: 10px;
+        if Profiles.names.length > 1: CatalogButton {
+            label: @tr("Switch subscription"); width: 174px;
+            activated => { root.edit(EditMode.switcher); }
+        }
+        Caption { text: @tr("Catalog") + " " + (Profiles.active-index + 1) + " / " + Profiles.names.length; horizontal-stretch: 1; }
+        if Profiles.names.length < 8: CatalogButton { label: @tr("Add link"); activated => { Profiles.add-link(); } }
+        if Profiles.names.length < 8: CatalogButton { label: @tr("Add YAML"); activated => { Profiles.add-file(); } }
+        if Profiles.names.length >= 8: Caption { text: @tr("8 catalogs saved · Limit reached"); }
+    }
+    if !Profiles.editing: Card {
+        height: min(260px, root.height * 0.53);
+        VerticalLayout {
+            padding: 19px; spacing: 6px;
+            HorizontalLayout {
+                Heading { text: Profiles.title; horizontal-stretch: 1; font-size: 20px; }
                 Caption { text: @tr("Nodes") + ": " + Profiles.nodes.length; }
             }
-            Caption { text: @tr("Selected node"); }
-            Heading { text: Profiles.current-name; color: Colors.accent; font-size: 21px; }
+            HorizontalLayout {
+                spacing: 12px;
+                Caption { text: @tr("Selected node"); }
+                Heading { text: Profiles.current-name; horizontal-stretch: 1; color: Colors.accent; }
+            }
+            if Profiles.linked: Allowance {}
+            Divider {}
+            Compatibility {}
+            if Profiles.linked: ScheduleSummary {}
             Caption {
                 color: Profiles.has-parameters ? Colors.muted : Colors.amber;
-                text: Profiles.has-parameters ? (Profiles.linked ? @tr("Link and node settings encrypted. Updates are manual.") : @tr("Node settings encrypted for this Windows account. Original YAML not saved.")) :
-                    Profiles.linked ? @tr("Names and types only. Choose Update now to preview missing parameters.") : @tr("Names and types only. Import YAML again to add parameters.");
+                text: Profiles.has-parameters ? (Profiles.linked ? @tr("Link and node settings encrypted for this Windows account.") : @tr("Node settings encrypted for this Windows account. Original YAML not saved.")) :
+                    Profiles.linked ? @tr("Names and types only. Choose Update now to preview missing parameters.") : @tr("Names and types only. Replace YAML to add parameters.");
             }
         }
     }
-    if !confirming && !Profiles.busy: HorizontalLayout {
+    if !Profiles.editing && !Profiles.busy: HorizontalLayout {
         spacing: 10px; alignment: start;
         CatalogButton { label: @tr("View nodes"); activated => { Preview.page = 1; } }
         if Profiles.linked: CatalogButton { primary: true; label: @tr("Update now"); activated => { Profiles.refresh(); } }
+        if Profiles.linked: CatalogButton { label: @tr("Auto-update"); activated => { root.edit(EditMode.schedule); } }
+        if Profiles.restorable: CatalogButton { label: @tr("Restore previous"); activated => { Profiles.restore(); } }
+    }
+    if !Profiles.editing && !Profiles.busy: HorizontalLayout {
+        spacing: 10px; alignment: start;
+        CatalogButton { label: @tr("Rename"); activated => { root.edit(EditMode.rename); } }
         LinkButton {}
         ImportButton {}
-    }
-    if !confirming && !Profiles.busy: HorizontalLayout {
-        spacing: 10px; alignment: start;
-        if Profiles.restorable: CatalogButton { label: @tr("Restore previous"); activated => { Profiles.restore(); } }
-        CatalogButton { label: @tr("Clear catalog"); activated => { root.confirming = true; } }
-    }
-    if confirming: Caption { text: @tr("Clear both catalogs, including saved credentials and links, and return to samples?"); }
-    if confirming: HorizontalLayout {
-        spacing: 10px; alignment: start;
-        CatalogButton { label: @tr("Cancel"); activated => { root.confirming = false; } }
-        CatalogButton { label: @tr("Clear catalog"); activated => { root.confirming = false; Profiles.forget(); } }
+        CatalogButton { label: @tr("Delete"); activated => { root.edit(EditMode.remove); } }
     }
 }

@@ -4,12 +4,18 @@
 
 ### English
 
+- Manage up to eight encrypted subscriptions or local catalogs, each with its own selection, name, refresh schedule and rollback point. Read existing single catalogs without fetching them.
+- Show provider-reported usage and UTC expiry. Support opt-in startup and interval updates, leaving removals, legacy upgrades and warnings for manual review.
+- Check selected Mihomo options, references and rule fields offline during preview. Do not activate configurations or test connections.
 - Encrypt inline node settings, including credentials, after confirmation. Detect parameter-only changes, upgrade older catalogs on request and restore the previous settings with the selection.
 - Import a Clash/Mihomo YAML subscription over HTTPS and update it manually. Preview changes before saving the encrypted link; cancel or restore the previous source and selection without activating the configuration.
 - Preview local YAML node names and types, confirm changes, select a node across pages and restore the previous catalog. Protect both snapshots with Windows user encryption. The offline core does not use imported data.
 
 ### 简体中文
 
+- 最多管理 8 份加密订阅或本地目录，分别保存选择、名称、更新计划和回退记录。读取已有单目录无需下载。
+- 显示服务商提供的流量用量和 UTC 到期时间。可单独开启启动更新及定时更新，节点移除、旧版补全和兼容性警告留待手动核对。
+- 预览时离线检查部分 Mihomo 选项、引用和规则字段，不启用配置或测试连接。
 - 确认后加密保存内联节点参数（含凭据），识别仅参数发生变化的节点。旧目录可手动补全参数，回退时一并恢复参数与节点选择。
 - 支持通过 HTTPS 导入 Clash/Mihomo YAML 订阅并手动更新。保存加密链接前可预览变更，支持取消或恢复上一版来源及选择，不启用订阅配置。
 - 预览本地 YAML 节点名称和类型，确认变更，跨页面选择节点并可恢复上一版目录。两版目录均使用 Windows 用户账户加密。离线内核不使用导入的数据。

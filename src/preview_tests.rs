@@ -91,6 +91,9 @@ fn preview_selection_follows_the_subscription_and_survives_translation() {
         super::ProfileStatus::Refused,
         super::ProfileStatus::Redirect,
         super::ProfileStatus::Current,
+        super::ProfileStatus::InvalidName,
+        super::ProfileStatus::Full,
+        super::ProfileStatus::DuplicateLink,
     ] {
         catalog.set_status(status);
         slint::select_bundled_translation("en").unwrap();

@@ -26,7 +26,13 @@ const (
 )
 
 // Private storage data, not a display model. Never decode the document into
-// a Mihomo config: even validation can have filesystem or network effects.
+// an executable Mihomo config: it can have filesystem or network effects.
+type profileResult struct {
+	Nodes  []profileNode      `json:"nodes"`
+	Issues int                `json:"issues"`
+	Usage  *subscriptionUsage `json:"usage,omitempty"`
+}
+
 type profileNode struct {
 	Name   string                  `json:"name"`
 	Kind   string                  `json:"kind"`
@@ -178,6 +184,10 @@ func readProfileNode(proxy *yaml.Node) (profileNode, int) {
 }
 
 func profileJSON(input []byte) ([]byte, int) {
+	return profileWithUsage(input, nil)
+}
+
+func profileWithUsage(input []byte, usage *subscriptionUsage) ([]byte, int) {
 	if len(input) > maxProfileBytes {
 		return nil, profileLimit
 	}
@@ -234,7 +244,8 @@ func profileJSON(input []byte) ([]byte, int) {
 	var buf bytes.Buffer
 	encoder := json.NewEncoder(&buf)
 	encoder.SetEscapeHTML(false)
-	if encoder.Encode(nodes) != nil {
+	result := profileResult{Nodes: nodes, Issues: compatibility(root), Usage: usage}
+	if encoder.Encode(result) != nil {
 		return nil, profileInvalid
 	}
 	data := bytes.TrimSuffix(buf.Bytes(), []byte{'\n'})

@@ -156,6 +156,62 @@ func subscriptionBody(r io.Reader) ([]byte, int) {
 	return body, ok
 }
 
+// Fields are independent. Missing counters are not zero and malformed usage
+// information must never prevent an otherwise valid subscription from loading.
+type subscriptionUsage struct {
+	Upload   *uint64 `json:"upload,omitempty"`
+	Download *uint64 `json:"download,omitempty"`
+	Total    *uint64 `json:"total,omitempty"`
+	Expire   *uint64 `json:"expire,omitempty"`
+}
+
+func readUsage(header http.Header) *subscriptionUsage {
+	var raw string
+	for key, values := range header {
+		if !strings.EqualFold(key, "Subscription-Userinfo") {
+			continue
+		}
+		// Reject repeated header lines, including comma-joined variants.
+		if raw != "" || len(values) != 1 || values[0] == "" || len(values[0]) > 1024 || strings.Contains(values[0], ",") {
+			return nil
+		}
+		raw = values[0]
+	}
+	if raw == "" {
+		return nil
+	}
+	fields := make(map[string]*uint64, 4)
+	for item := range strings.SplitSeq(raw, ";") {
+		key, text, _ := strings.Cut(item, "=")
+		key = strings.ToLower(strings.Trim(key, " \t"))
+		switch key {
+		case "upload", "download", "total", "expire":
+		default:
+			continue
+		}
+		// A duplicate invalidates just this field, regardless of order.
+		_, duplicate := fields[key]
+		fields[key] = nil
+		n, err := strconv.ParseUint(strings.Trim(text, " \t"), 10, 64)
+		if duplicate || err != nil {
+			continue
+		}
+		// Unix seconds only, through 9999-12-31 UTC. Zero is not epoch expiry.
+		if key == "expire" && (n == 0 || n > 253402300799) {
+			continue
+		}
+		fields[key] = &n
+	}
+	usage := subscriptionUsage{
+		Upload: fields["upload"], Download: fields["download"],
+		Total: fields["total"], Expire: fields["expire"],
+	}
+	if usage == (subscriptionUsage{}) {
+		return nil
+	}
+	return &usage
+}
+
 func subscriptionResponse(response *http.Response) ([]byte, int) {
 	defer response.Body.Close()
 	if response.StatusCode != http.StatusOK || response.Header.Get("Content-Range") != "" {
@@ -196,7 +252,7 @@ func subscriptionResponse(response *http.Response) ([]byte, int) {
 	if bytes.HasPrefix(bytes.TrimSpace(bytes.TrimPrefix(body, []byte("\xef\xbb\xbf"))), []byte("<")) {
 		return nil, subscriptionRefused
 	}
-	return profileJSON(body)
+	return profileWithUsage(body, readUsage(response.Header))
 }
 
 // RoundTrip deliberately skips client redirect, cookie and Referer handling.
@@ -239,8 +295,8 @@ func fetchSubscription(ctx context.Context, transport http.RoundTripper, raw str
 	}
 }
 
-// Only private node records or a numeric error may leave this function.
-// Neither the original link nor transport errors are logged or retained.
+// Return private nodes with numeric metadata or a fixed error. Never return
+// raw headers, the original link, parser diagnostics or transport errors.
 //
 //export VeloraSubscription
 func VeloraSubscription(input unsafe.Pointer, length C.int, output unsafe.Pointer, capacity C.int) (result C.int) {

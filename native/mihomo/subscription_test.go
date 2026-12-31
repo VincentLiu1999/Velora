@@ -27,6 +27,9 @@ func sampleResponse(code int, body string) *http.Response {
 
 const sampleLink = "https://example.invalid/catalog?sample=discarded"
 
+// Each response fixture adds a top-level section outside the checked subset.
+const partialCatalog = `{"nodes":` + sampleNodes + `,"issues":8}`
+
 func TestSubscriptionDestinationPolicy(t *testing.T) {
 	for _, link := range []string{
 		sampleLink, "HTTPS://example.invalid:443/files%20here", "https://example.invalid:8443",
@@ -87,6 +90,7 @@ func TestSubscriptionVerifiedTLS(t *testing.T) {
 		}
 		w.Header().Set("Content-Type", "application/yaml")
 		w.Header().Set("Content-Encoding", "gzip")
+		w.Header().Set("sUbScRiPtIoN-UsErInFo", "Download=234; upload=123;total = 345; expire=1893456000; ignored=discarded")
 		_, _ = io.WriteString(w, compressed)
 	}))
 	defer server.Close()
@@ -109,8 +113,50 @@ func TestSubscriptionVerifiedTLS(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
 	data, status := fetchSubscription(ctx, tr, "https://example.com/synthetic?format=yaml")
-	if status != ok || string(data) != sampleCatalog {
+	want := strings.TrimSuffix(partialCatalog, "}") + `,"usage":{"upload":123,"download":234,"total":345,"expire":1893456000}}`
+	if status != ok || string(data) != want {
 		t.Fatalf("verified TLS fixture failed with status %d", status)
+	}
+}
+
+func TestSubscriptionUsage(t *testing.T) {
+	for i, test := range []struct {
+		lines []string
+		want  string
+	}{
+		{nil, ""},
+		{[]string{""}, ""},
+		{[]string{"unknown=discarded; expire=0"}, ""},
+		{[]string{"upload=0;download=0;total=0;expire=0"}, `{"upload":0,"download":0,"total":0}`},
+		{[]string{" \tUpLoAd\t=\t001 \t; ; invalid ;"}, `{"upload":1}`},
+		{[]string{"expire=253402300799"}, `{"expire":253402300799}`},
+		{[]string{"total=42;expire=253402300800"}, `{"total":42}`},
+		{[]string{"download=18446744073709551615; upload=18446744073709551616; expire=1893456000000"}, `{"download":18446744073709551615}`},
+		{[]string{"upload=+1;download=1.2;total=-1;expire=0x50"}, ""},
+		{[]string{"download=;upload=1=2;total=10MB;expire=1"}, `{"expire":1}`},
+		{[]string{"download=4;DOWNLOAD=8;download=5;total=9"}, `{"total":9}`},
+		{[]string{"total=invalid;total=7;upload=8;upload;expire=9;expire=9"}, ""},
+		{[]string{"upload=3", "download=4"}, ""},
+		{[]string{"upload=3, download=4;total=5"}, ""},
+		{[]string{"upload=3;" + strings.Repeat("x", 1024)}, ""},
+	} {
+		r := sampleResponse(200, sampleProfile+"usage: {total: 777}\n")
+		for _, line := range test.lines {
+			r.Header.Add("subscription-userinfo", line)
+		}
+		want := partialCatalog
+		if test.want != "" {
+			want = strings.TrimSuffix(want, "}") + `,"usage":` + test.want + "}"
+		}
+		if data, status := subscriptionResponse(r); status != ok || string(data) != want {
+			t.Fatalf("usage fixture %d returned unexpected projection or status %d", i, status)
+		}
+	}
+	r := sampleResponse(200, sampleProfile+"proxy-providers: {extra: {type: file, path: nonexistent}}\n")
+	r.Header.Set("Subscription-Userinfo", "expire=1893456000")
+	want := `{"nodes":` + sampleNodes + `,"issues":8,"usage":{"expire":1893456000}}`
+	if data, status := subscriptionResponse(r); status != ok || string(data) != want {
+		t.Fatal("compatibility warnings should coexist with usage and omit provider details")
 	}
 }
 
@@ -128,6 +174,7 @@ func TestSubscriptionRedirectsAndProjection(t *testing.T) {
 			r := sampleResponse(302, "discarded")
 			r.Header.Set("Location", []string{"first", "/second", "https://EXAMPLE.invalid:443/last"}[calls-1])
 			r.Header.Set("Set-Cookie", "sample=discarded")
+			r.Header.Set("Subscription-Userinfo", "total=123")
 			return r, nil
 		}
 		r := sampleResponse(200, gzipSample(t, sampleProfile+"extra: discarded\n"))
@@ -135,8 +182,8 @@ func TestSubscriptionRedirectsAndProjection(t *testing.T) {
 		return r, nil
 	})
 	data, status := fetchSubscription(t.Context(), transport, sampleLink)
-	if calls != 4 || status != ok || string(data) != sampleCatalog {
-		t.Fatal("only private node records should be returned after three same-origin redirects")
+	if calls != 4 || status != ok || string(data) != partialCatalog {
+		t.Fatal("redirect metadata must not appear in the final projection")
 	}
 }
 
@@ -176,6 +223,7 @@ func TestSubscriptionFailuresNeverReturnPayloads(t *testing.T) {
 		{200, "broken", "Content-Encoding", "gzip", subscriptionNetwork},
 	} {
 		r := sampleResponse(test.status, test.body)
+		r.Header.Set("Subscription-Userinfo", "total=123")
 		r.ContentLength = -1
 		if test.header != "" {
 			r.Header.Set(test.header, test.value)

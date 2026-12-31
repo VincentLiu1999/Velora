@@ -22,9 +22,10 @@ use windows_sys::Win32::{
 };
 
 const PROFILE_LIMIT: usize = 1024 * 1024;
-// Two private node sets plus their URLs, selection and history envelope.
+// One current and one rollback set per catalog, plus links and metadata.
 pub(crate) const NODE_SET_LIMIT: usize = 4 * PROFILE_LIMIT;
-const CATALOG_LIMIT: usize = 2 * NODE_SET_LIMIT + 64 * 1024;
+pub(crate) const MAX_CATALOGS: usize = 8;
+const CATALOG_LIMIT: usize = MAX_CATALOGS * (2 * NODE_SET_LIMIT + 64 * 1024);
 const PROTECTED_LIMIT: usize = CATALOG_LIMIT + 64 * 1024;
 
 #[derive(Debug, PartialEq, Eq)]
@@ -248,6 +249,22 @@ fn dpapi(bytes: &[u8], protect: bool) -> Result<Vec<u8>, ()> {
         LocalFree(output.pbData.cast());
         result
     }
+}
+
+// Keep one writer (including scheduled refreshes) per collection. The empty
+// sidecar holds no data; an OS handle, not its existence, owns the lease.
+pub(crate) fn lease(path: &Path) -> io::Result<File> {
+    let _parents = local_parents(path, true)?;
+    let file = OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .share_mode(0)
+        .custom_flags(NO_LINKS)
+        .open(path.with_extension("lock"))?;
+    check_local(&file, false)?;
+    Ok(file)
 }
 
 pub(crate) fn load(path: &Path) -> Result<Option<Vec<u8>>, ()> {

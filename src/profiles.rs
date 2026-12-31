@@ -10,7 +10,15 @@ use std::{
     path::{Path, PathBuf},
     rc::Rc,
     sync::{Arc, mpsc},
+    time::{Duration, Instant},
 };
+
+mod automatic;
+mod collection;
+mod report;
+use automatic::Scheduler;
+use collection::{Book, Change, Session};
+use report::{Report, Usage};
 
 // Keep scalar tags and text separate: e.g. a quoted numeric password is not
 // an integer. Mapping order is immaterial, sequence order is significant.
@@ -87,18 +95,18 @@ fn valid(nodes: &[Node]) -> bool {
     })
 }
 
-fn parse(bytes: &[u8]) -> Result<Vec<Node>, ProfileStatus> {
+fn parse(bytes: &[u8]) -> Result<Report, ProfileStatus> {
     if bytes.len() > 1024 * 1024 {
         return Err(ProfileStatus::Limit);
     }
     project(|output| velora::mihomo::private_catalog_json(bytes, output))
 }
 
-fn download(link: &Link) -> Result<Vec<Node>, ProfileStatus> {
+fn download(link: &Link) -> Result<Report, ProfileStatus> {
     project(|output| velora::mihomo::private_subscription_json(&link.0, output))
 }
 
-fn project(reader: impl FnOnce(&mut [u8]) -> i32) -> Result<Vec<Node>, ProfileStatus> {
+fn project(reader: impl FnOnce(&mut [u8]) -> i32) -> Result<Report, ProfileStatus> {
     let mut output = PrivateBytes(vec![0; platform::NODE_SET_LIMIT]);
     let count = reader(&mut output.0);
     match count {
@@ -110,9 +118,9 @@ fn project(reader: impl FnOnce(&mut [u8]) -> i32) -> Result<Vec<Node>, ProfileSt
         -7 => Err(ProfileStatus::Redirect),
         n if n > 0 && n as usize <= output.0.len() => {
             output.0.truncate(n as usize);
-            serde_json::from_slice::<Vec<Node>>(&output.0)
+            serde_json::from_slice::<Report>(&output.0)
                 .ok()
-                .filter(|nodes| valid(nodes) && nodes[0].params.is_some())
+                .filter(|r| valid(&r.nodes) && r.nodes[0].params.is_some() && r.issues <= 15)
                 .ok_or(ProfileStatus::Invalid)
         }
         _ => Err(ProfileStatus::Invalid),
@@ -144,31 +152,31 @@ struct Catalog {
     selected: usize,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     link: Option<Link>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    usage: Option<Usage>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    issues: Option<u8>,
 }
 
 #[derive(Default, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct History {
+    #[serde(deserialize_with = "Deserialize::deserialize")]
     current: Option<Catalog>,
+    #[serde(deserialize_with = "Deserialize::deserialize")]
     previous: Option<Catalog>,
 }
 
 impl History {
-    fn load(path: &Path) -> Result<Self, ()> {
-        let Some(data) = platform::load(path)? else {
-            return Ok(Self::default());
-        };
-        let history: Self = serde_json::from_slice(&PrivateBytes(data).0).map_err(|_| ())?;
-        if history.current.is_none() && history.previous.is_some()
-            || history.current.iter().chain(&history.previous).any(|c| {
-                !valid(&c.nodes)
-                    || c.selected >= c.nodes.len()
-                    || c.link.as_ref().is_some_and(|l| !l.plausible())
+    fn valid(&self) -> bool {
+        self.current.is_some()
+            && self.current.iter().chain(&self.previous).all(|c| {
+                valid(&c.nodes)
+                    && c.selected < c.nodes.len()
+                    && c.link.as_ref().is_none_or(Link::plausible)
+                    && (c.usage.is_none() || c.link.is_some())
+                    && c.issues.is_none_or(|bits| bits <= 15)
             })
-        {
-            return Err(());
-        }
-        Ok(history)
     }
 
     fn nodes(&self) -> &[Node] {
@@ -183,7 +191,18 @@ impl History {
         self.nodes() == candidate.nodes && self.link() == candidate.link.as_ref()
     }
 
-    fn preview(&self, nodes: Vec<Node>, link: Option<Link>) -> Catalog {
+    fn same_metadata(&self, candidate: &Catalog) -> bool {
+        self.current
+            .as_ref()
+            .is_some_and(|old| old.usage == candidate.usage && old.issues == candidate.issues)
+    }
+
+    fn preview(&self, report: Report, link: Option<Link>) -> Catalog {
+        let Report {
+            nodes,
+            usage,
+            issues,
+        } = report;
         let selected = self
             .current
             .as_ref()
@@ -197,64 +216,49 @@ impl History {
             nodes,
             selected,
             link,
+            usage,
+            issues: Some(issues),
         }
     }
-}
 
-#[derive(Default)]
-struct Session {
-    history: History,
-    pending: Option<Catalog>,
-}
-
-enum Change {
-    Apply,
-    Choose(usize),
-    Restore,
-    Forget,
+    fn replace(&mut self, candidate: Catalog) {
+        if self.matches(&candidate) {
+            // Usage and preflight results belong to the latest response. A
+            // changing counter alone must never consume the rollback point.
+            self.current = Some(candidate);
+        } else {
+            self.previous = self.current.replace(candidate);
+        }
+    }
 }
 
 impl Session {
-    fn commit(&mut self, path: &Path, change: Change) -> Result<(), ()> {
-        let mut next = self.history.clone();
-        match change {
-            Change::Apply => {
-                let candidate = self.pending.as_ref().ok_or(())?;
-                if !next.matches(candidate) {
-                    next.previous = next.current.replace(candidate.clone());
-                }
-            }
-            _ if self.pending.is_some() => return Err(()),
-            Change::Choose(index) => {
-                let catalog = next.current.as_mut().ok_or(())?;
-                if index >= catalog.nodes.len() {
-                    return Err(());
-                }
-                catalog.selected = index;
-            }
-            Change::Restore => next.current = Some(next.previous.take().ok_or(())?),
-            Change::Forget => next = History::default(),
-        }
-        // One protected write commits the selection and its rollback point together.
-        let data = PrivateBytes(serde_json::to_vec(&next).map_err(|_| ())?);
-        platform::save(path, &data.0)?;
-        self.history = next;
-        self.pending = None;
-        Ok(())
-    }
-
     fn show(&self, ui: &Profiles<'_>) {
-        let index = self.history.current.as_ref().map_or(0, |c| c.selected);
-        ui.set_selected(index as i32);
-        ui.set_nodes(rows(self.history.nodes().iter().map(|n| row(n, 0))));
-        ui.set_restorable(self.history.previous.is_some());
-        ui.set_linked(self.history.link().is_some());
-        ui.set_has_parameters(
-            self.history
-                .nodes()
-                .first()
-                .is_some_and(|n| n.params.is_some()),
+        let history = self.book.history();
+        let entry = self.book.entries.get(self.book.active);
+        ui.set_names(
+            Rc::new(VecModel::from(
+                self.book
+                    .entries
+                    .iter()
+                    .map(|e| e.name.as_str().into())
+                    .collect::<Vec<_>>(),
+            ))
+            .into(),
         );
+        ui.set_active_index(self.book.active as i32);
+        ui.set_interval(entry.map_or(0, |e| e.interval));
+        ui.set_startup(entry.is_some_and(|e| e.startup));
+        ui.set_auto_result(entry.map_or(0, |e| e.runtime.result));
+        ui.set_adding(false);
+        ui.set_editing(false);
+        report::present(ui, history.current.as_ref());
+        let index = history.current.as_ref().map_or(0, |c| c.selected);
+        ui.set_selected(index as i32);
+        ui.set_nodes(rows(history.nodes().iter().map(|n| row(n, 0))));
+        ui.set_restorable(history.previous.is_some());
+        ui.set_linked(history.link().is_some());
+        ui.set_has_parameters(history.nodes().first().is_some_and(|n| n.params.is_some()));
         ui.set_candidate_linked(false);
         ui.set_entering(false);
         ui.set_review(ModelRc::default());
@@ -262,14 +266,14 @@ impl Session {
         ui.set_status(ProfileStatus::Idle);
     }
 
-    fn stage(&mut self, ui: &Profiles<'_>, nodes: Vec<Node>, link: Option<Link>) {
-        let candidate = self.history.preview(nodes, link);
-        if candidate.link.is_some() && self.history.matches(&candidate) {
-            ui.set_status(ProfileStatus::Current);
-            return;
-        }
+    fn stage(&mut self, ui: &Profiles<'_>, report: Report, link: Option<Link>, adding: bool) {
+        let empty = History::default();
+        let history = if adding { &empty } else { self.book.history() };
+        let candidate = history.preview(report, link);
+        ui.set_adding(adding);
         ui.set_candidate_linked(candidate.link.is_some());
-        let changes = diff(self.history.nodes(), &candidate.nodes);
+        report::present(ui, Some(&candidate));
+        let changes = diff(history.nodes(), &candidate.nodes);
         ui.set_added(changes.added);
         ui.set_removed(changes.removed);
         ui.set_changed_count(changes.types);
@@ -277,6 +281,7 @@ impl Session {
         ui.set_next_name(candidate.nodes[candidate.selected].name.as_str().into());
         ui.set_review(rows(changes.rows.into_iter()));
         self.pending = Some(candidate);
+        self.adding = adding;
         ui.set_status(ProfileStatus::Idle);
     }
 }
@@ -332,7 +337,7 @@ fn diff(old: &[Node], new: &[Node]) -> Changes {
     changes
 }
 
-fn read(path: PathBuf) -> Result<Vec<Node>, ProfileStatus> {
+fn read(path: PathBuf) -> Result<Report, ProfileStatus> {
     let bytes = platform::read_local(&path).map_err(|err| match err {
         platform::ReadError::Invalid => ProfileStatus::Read,
         platform::ReadError::TooLarge => ProfileStatus::Limit,
@@ -347,15 +352,10 @@ pub fn setup(window: &AppWindow) {
         ui.set_status(ProfileStatus::Locked);
         return;
     };
-    let Ok(history) = History::load(&path) else {
-        // Don't overwrite a catalog we can't authenticate or understand.
-        ui.set_status(ProfileStatus::Locked);
-        return;
-    };
-    bind(window, path, history, download);
+    bind(window, path, download);
 }
 
-type Fetch = fn(&Link) -> Result<Vec<Node>, ProfileStatus>;
+type Fetch = fn(&Link) -> Result<Report, ProfileStatus>;
 
 enum Source {
     File(PathBuf),
@@ -363,7 +363,7 @@ enum Source {
 }
 
 impl Source {
-    fn fetch(self, download: Fetch) -> Result<(Vec<Node>, Option<Link>), ProfileStatus> {
+    fn fetch(self, download: Fetch) -> Result<(Report, Option<Link>), ProfileStatus> {
         match self {
             Self::File(file) => read(file).map(|nodes| (nodes, None)),
             Self::Remote(link) => download(&link).map(|nodes| (nodes, Some(link))),
@@ -371,22 +371,39 @@ impl Source {
     }
 }
 
-fn bind(window: &AppWindow, path: PathBuf, history: History, download: Fetch) {
+fn bind(window: &AppWindow, path: PathBuf, download: Fetch) {
     let ui = window.global::<Profiles>();
+    let Ok(lease) = platform::lease(&path) else {
+        ui.set_status(ProfileStatus::Locked);
+        return;
+    };
+    let Ok(book) = Book::load(&path) else {
+        ui.set_status(ProfileStatus::Locked);
+        return;
+    };
     let session = Rc::new(RefCell::new(Session {
-        history,
-        pending: None,
+        book,
+        ..Default::default()
     }));
+    let scheduler = Scheduler::new(window, session.clone(), download);
     session.borrow().show(&ui);
     ui.set_available(true);
 
     // Wake Slint only when a read finishes. The worker never owns any UI state.
     let (tx, rx) = mpsc::sync_channel(1);
     let weak = window.as_weak();
-    let start = Rc::new(move |source: Source| {
+    let state = session.clone();
+    let timing = scheduler.clone();
+    let start = Rc::new(move |source: Source, adding: bool| {
         let Some(window) = weak.upgrade() else { return };
         let ui = window.global::<Profiles>();
-        if ui.get_busy() || ui.get_reviewing() {
+        if ui.get_busy() || ui.get_reviewing() || ui.get_editing() {
+            return;
+        }
+        ui.set_adding(false);
+        ui.set_entering(false);
+        if adding && state.borrow().book.entries.len() >= platform::MAX_CATALOGS {
+            ui.set_status(ProfileStatus::Full);
             return;
         }
         let failure = match &source {
@@ -395,20 +412,35 @@ fn bind(window: &AppWindow, path: PathBuf, history: History, download: Fetch) {
                 ProfileStatus::Read
             }
             Source::Remote(link) => {
-                ui.set_entering(false);
                 if !link.plausible() {
                     ui.set_status(ProfileStatus::InvalidLink);
+                    return;
+                }
+                if state.borrow().book.duplicate(link, adding) {
+                    ui.set_status(ProfileStatus::DuplicateLink);
                     return;
                 }
                 ui.set_status(ProfileStatus::Fetching);
                 ProfileStatus::Network
             }
         };
+        if !adding {
+            // Manual requests supersede even an older in-flight check whose
+            // response arrives after an unchanged manual result or cancellation.
+            let mut session = state.borrow_mut();
+            let index = session.book.active;
+            if let Some(entry) = session.book.entries.get_mut(index) {
+                entry.reset(Instant::now(), false);
+                ui.set_auto_result(0);
+            }
+            drop(session);
+            timing.arm();
+        }
         let tx = tx.clone();
         let weak = weak.clone();
         if std::thread::Builder::new()
             .spawn(move || {
-                if tx.send(source.fetch(download)).is_ok() {
+                if tx.send((adding, source.fetch(download))).is_ok() {
                     let _ = weak.upgrade_in_event_loop(|w| w.global::<Profiles>().invoke_finish());
                 }
             })
@@ -417,44 +449,85 @@ fn bind(window: &AppWindow, path: PathBuf, history: History, download: Fetch) {
             ui.set_status(failure);
         }
     });
+    let weak = window.as_weak();
+    ui.on_add_link(move || {
+        let Some(window) = weak.upgrade() else { return };
+        let ui = window.global::<Profiles>();
+        if !ui.get_busy() && !ui.get_reviewing() && !ui.get_editing() {
+            ui.set_adding(true);
+            ui.set_entering(true);
+        }
+    });
     let import = start.clone();
+    let weak = window.as_weak();
     ui.on_subscribe(move |value| {
+        let Some(window) = weak.upgrade() else { return };
         let value = value.trim();
         let link = if value.len() <= 8192 {
             value.to_owned()
         } else {
             String::new()
         };
-        import(Source::Remote(Link(link)));
+        import(
+            Source::Remote(Link(link)),
+            window.global::<Profiles>().get_adding(),
+        );
     });
     let refresh = start.clone();
     let state = session.clone();
     ui.on_refresh(move || {
-        if let Some(link) = state.borrow().history.link().cloned() {
-            refresh(Source::Remote(link));
+        let link = state.borrow().book.history().link().cloned();
+        if let Some(link) = link {
+            refresh(Source::Remote(link), false);
         }
     });
     let weak = window.as_weak();
-    ui.on_pick(move || {
+    let pick = Rc::new(move |adding| {
         let Some(window) = weak.upgrade() else { return };
         let ui = window.global::<Profiles>();
         if ui.get_busy() || ui.get_reviewing() {
             return;
         }
-        match platform::pick() {
+        ui.set_editing(true);
+        let selected = platform::pick();
+        ui.set_editing(false);
+        match selected {
             Ok(None) => ui.set_status(ProfileStatus::Idle),
             Err(()) => ui.set_status(ProfileStatus::Read),
-            Ok(Some(file)) => start(Source::File(file)),
+            Ok(Some(file)) => start(Source::File(file), adding),
         }
     });
+    let replace = pick.clone();
+    ui.on_pick(move || replace(false));
+    ui.on_add_file(move || pick(true));
     let weak = window.as_weak();
     let state = session.clone();
+    let background = scheduler.clone();
+    let file = path.clone();
     ui.on_finish(move || {
         let Some(window) = weak.upgrade() else { return };
         let ui = window.global::<Profiles>();
+        background.finish(&file, &ui);
         match rx.try_recv() {
-            Ok(Ok((nodes, link))) => state.borrow_mut().stage(&ui, nodes, link),
-            Ok(Err(status)) => ui.set_status(status),
+            Ok((adding, Ok((report, link)))) => {
+                let mut session = state.borrow_mut();
+                session.stage(&ui, report, link, adding);
+                let candidate = session.pending.as_ref().unwrap();
+                if !adding && candidate.link.is_some() && session.book.history().matches(candidate)
+                {
+                    let saved = if session.book.history().same_metadata(candidate) {
+                        Ok(())
+                    } else {
+                        session.commit(&file, Change::Apply)
+                    };
+                    session.pending = None;
+                    session.show(&ui);
+                    ui.set_status(saved.err().unwrap_or(ProfileStatus::Current));
+                    drop(session);
+                    background.arm();
+                }
+            }
+            Ok((_, Err(status))) => ui.set_status(status),
             Err(_) => (),
         }
     });
@@ -465,24 +538,33 @@ fn bind(window: &AppWindow, path: PathBuf, history: History, download: Fetch) {
             let ui = window.global::<Profiles>();
             if !ui.get_busy() {
                 state.borrow_mut().pending = None;
+                state.borrow_mut().adding = false;
                 state.borrow().show(&ui);
             }
         }
     });
     let weak = window.as_weak();
     let commit = Rc::new(move |change| {
+        let _lease = &lease;
         let Some(window) = weak.upgrade() else { return };
         let ui = window.global::<Profiles>();
-        if ui.get_busy() {
+        if ui.get_busy() || ui.get_entering() {
             return;
         }
         let mut state = session.borrow_mut();
-        if state.commit(&path, change).is_ok() {
-            state.show(&ui);
-        } else {
-            ui.set_status(ProfileStatus::Storage);
+        match state.commit(&path, change) {
+            Ok(()) => state.show(&ui),
+            Err(status) => ui.set_status(status),
         }
+        drop(state);
+        scheduler.arm();
     });
+    let switch = commit.clone();
+    ui.on_switch_to(move |i| switch(Change::Switch(i as usize)));
+    let rename = commit.clone();
+    ui.on_rename(move |name| rename(Change::Rename(name.to_string())));
+    let schedule = commit.clone();
+    ui.on_schedule(move |hours, startup| schedule(Change::Schedule(hours, startup)));
     let apply = commit.clone();
     ui.on_apply(move || apply(Change::Apply));
     let choose = commit.clone();
