@@ -49,7 +49,7 @@ func testForwardProxy(t *testing.T, ctx context.Context) (*forwardListener, *net
 		t.Fatal("could not create embedded HTTP adapter")
 	}
 	t.Cleanup(func() { _ = adapter.Close() })
-	f, err := listenForward(ctx, adapter)
+	f, err := listenForward(ctx, adapter, 0)
 	if err != nil || f.port <= 0 {
 		t.Fatal("forwarding fixture did not start")
 	}
@@ -115,9 +115,39 @@ func (a *rejectForwardDials) DialContext(context.Context, *C.Metadata) (C.Conn, 
 	return nil, errors.New("unexpected dial")
 }
 
+func TestForwardExclusivePortAndRebind(t *testing.T) {
+	a := &rejectForwardDials{}
+	for _, port := range []int{-1, 1, 1023, 65536} {
+		if f, err := listenForward(t.Context(), a, port); err == nil || f != nil {
+			t.Fatal("invalid local port accepted")
+		}
+	}
+	if !validForwardPort(1024) || !validForwardPort(65535) {
+		t.Fatal("boundary port rejected")
+	}
+	first, err := listenForward(t.Context(), a, 0)
+	if err != nil {
+		t.Fatal("automatic port unavailable")
+	}
+	defer first.stop()
+	if other, err := listenForward(t.Context(), a, first.port); err == nil || other != nil {
+		t.Fatal("shared or silently replaced an occupied port")
+	}
+	first.stop()
+	fixed, err := listenForward(t.Context(), a, first.port)
+	if err != nil || fixed.port != first.port {
+		t.Fatal("failed to bind the exact released port")
+	}
+	defer fixed.stop()
+	client := testForwardClient(t, fixed, syntheticConnect)
+	if data, err := io.ReadAll(client); err != nil || !strings.HasPrefix(string(data), "HTTP/1.1 502 ") || a.count.Load() != 1 {
+		t.Fatal("fixed port did not use the selected adapter")
+	}
+}
+
 func TestForwardListenerRestrictions(t *testing.T) {
 	a := &rejectForwardDials{}
-	f, err := listenForward(t.Context(), a)
+	f, err := listenForward(t.Context(), a, 0)
 	if err != nil {
 		t.Fatal("could not bind local proxy")
 	}
@@ -126,7 +156,7 @@ func TestForwardListenerRestrictions(t *testing.T) {
 		"localhost", "host.localhost", "host.local", "host.internal", "router.home.arpa", "single", "127.0.0.1", "127.1", "0177.0.0.1", "192.168.0.1", "198.18.0.1", "169.254.169.254",
 		"[::1]", "[::ffff:127.0.0.1]", "[fe80::1%1]", "[host.invalid]", "-x.invalid", "x-.invalid", "x..invalid", "x.invalid.", "a.123", "u@x.invalid", "x.invalid/", "x%20.invalid", "x☃.invalid", strings.Repeat("a", 64) + ".invalid",
 	} {
-		if forwardTarget(host+":443") != nil {
+		if forwardDestination(host+":443", 443) != nil || forwardDestination(host+":80", 80) != nil {
 			t.Fatal("unsafe target accepted")
 		}
 	}
@@ -188,7 +218,7 @@ func TestForwardListenerDrainsOnCancellation(t *testing.T) {
 			t.Fatal("connection survived cancellation")
 		}
 	}
-	if next, err := listenForward(ctx, &rejectForwardDials{}); next != nil || !errors.Is(err, context.Canceled) {
+	if next, err := listenForward(ctx, &rejectForwardDials{}, 0); next != nil || !errors.Is(err, context.Canceled) {
 		t.Fatal("started a listener with an already canceled context")
 	}
 }

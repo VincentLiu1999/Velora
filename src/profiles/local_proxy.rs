@@ -1,7 +1,7 @@
 //! Explicit, memory-only consent for one exact saved selection. The worker
 //! reports only the loopback port or a typed status, never private fields.
 use super::*;
-use crate::{Core, CoreState, Relay, RelayState};
+use crate::{Core, CoreState, Relay, RelayState, preferences::local_port};
 use velora::mihomo::forwarding::{Event, LocalProxy};
 
 impl AsRef<[u8]> for PrivateBytes {
@@ -46,7 +46,7 @@ impl Selection {
 #[derive(Default)]
 pub(super) struct Binding {
     window: slint::Weak<AppWindow>,
-    approved: Option<Selection>,
+    approved: Option<(Selection, u16)>,
     worker: Option<LocalProxy>,
     changed: bool,
 }
@@ -64,8 +64,8 @@ fn eligible(window: &AppWindow) -> bool {
 impl Binding {
     // Manual saves and scheduled changes both publish via Session::show.
     pub(super) fn reconcile(&mut self, book: &Book) {
-        if self.approved.is_some()
-            && self.approved != Selection::current(book)
+        if let Some((selection, _)) = &self.approved
+            && Some(selection) != Selection::current(book).as_ref()
             && let Some(window) = self.window.upgrade()
         {
             self.cancel(&window.global::<Relay>(), true);
@@ -92,25 +92,32 @@ impl Binding {
         if self.worker.is_some() || !ui.get_reviewing() {
             return;
         }
-        if !eligible(window) || self.approved.is_none() || self.approved != Selection::current(book)
+        let Some((selection, port)) = self.approved.as_ref() else {
+            return;
+        };
+        let port = *port;
+        if !eligible(window)
+            || Some(selection) != Selection::current(book).as_ref()
+            || local_port(&ui.get_port_text()) != Some(port)
         {
             self.cancel(&ui, true);
             return;
         }
-        let Some(input) = self.approved.as_ref().and_then(Selection::encode) else {
+        let Some(input) = selection.encode() else {
             self.approved = None;
             ui.set_state(RelayState::Unsupported);
             return;
         };
         ui.set_state(RelayState::Starting);
         let weak = window.as_weak();
-        self.worker = LocalProxy::start(input, move |event| {
+        self.worker = LocalProxy::start(input, port, move |event| {
             let code = match event {
                 Event::Listening(port) => i32::from(port),
                 Event::Stopped => 0,
                 Event::Unsupported => -1,
                 Event::ResolutionFailed => -2,
                 Event::Failed => -3,
+                Event::PortUnavailable => -4,
             };
             let _ = weak
                 .upgrade_in_event_loop(move |window| window.global::<Relay>().invoke_event(code));
@@ -121,16 +128,26 @@ impl Binding {
         }
     }
 
+    fn listening(&self, ui: &Relay<'_>, bound: i32) {
+        if ui.get_state() == RelayState::Starting
+            && let Some((_, port)) = &self.approved
+        {
+            ui.set_port(bound);
+            ui.set_state(RelayState::Listening);
+            // Remember the requested mode, not the assigned ephemeral port.
+            if ui.get_preferred_port() != i32::from(*port) {
+                ui.invoke_remember_port((*port).into());
+            }
+        }
+    }
+
     fn event(&mut self, ui: &Relay<'_>, code: i32) {
         if self.worker.is_none() {
             return;
         }
         // A new worker cannot be reserved until the old terminal event is consumed.
         if code > 0 {
-            if ui.get_state() == RelayState::Starting && self.approved.is_some() {
-                ui.set_port(code);
-                ui.set_state(RelayState::Listening);
-            }
+            self.listening(ui, code);
             return;
         }
         self.worker = None;
@@ -142,6 +159,7 @@ impl Binding {
             0 => RelayState::Idle,
             -1 => RelayState::Unsupported,
             -2 => RelayState::Resolution,
+            -4 => RelayState::PortUnavailable,
             _ => RelayState::Failed,
         });
     }
@@ -158,11 +176,17 @@ pub(super) fn bind(window: &AppWindow, session: &Rc<RefCell<Session>>) {
         let mut binding = state.relay.borrow_mut();
         if eligible(&window)
             && binding.worker.is_none()
+            && !window.global::<Relay>().get_reviewing()
             && let Some(snapshot) = Selection::current(&state.book)
         {
-            binding.approved = Some(snapshot);
+            let ui = window.global::<Relay>();
+            let Some(port) = local_port(&ui.get_port_text()) else {
+                ui.set_state(RelayState::InvalidPort);
+                return;
+            };
+            binding.approved = Some((snapshot, port));
             binding.changed = false;
-            window.global::<Relay>().set_state(RelayState::Review);
+            ui.set_state(RelayState::Review);
         }
     });
     let state = session.clone();
@@ -214,6 +238,35 @@ mod tests {
     }
 
     #[test]
+    fn remember_only_a_confirmed_listener_and_never_its_temporary_port() {
+        slint::platform::set_platform(Box::new(Headless)).unwrap();
+        let window = AppWindow::new().unwrap();
+        let relay = window.global::<Relay>();
+        let writes = Rc::new(RefCell::new(Vec::new()));
+        let sink = writes.clone();
+        relay.on_remember_port(move |port| sink.borrow_mut().push(port));
+        let node = catalog(443).nodes.remove(0);
+        let mut binding = Binding {
+            approved: Some((Selection { entry: 1, node }, 7890)),
+            ..Default::default()
+        };
+        relay.set_state(RelayState::Stopping);
+        binding.listening(&relay, 7890);
+        assert!(writes.borrow().is_empty());
+        assert_eq!(relay.get_port(), 0);
+        relay.set_state(RelayState::Starting);
+        binding.listening(&relay, 7890);
+        assert_eq!(relay.get_port(), 7890);
+        assert_eq!(relay.get_state(), RelayState::Listening);
+        relay.set_preferred_port(7890);
+        binding.approved.as_mut().unwrap().1 = 0;
+        relay.set_state(RelayState::Starting);
+        binding.listening(&relay, 55555);
+        assert_eq!(relay.get_port(), 55555);
+        assert_eq!(*writes.borrow(), [7890, 0]);
+    }
+
+    #[test]
     fn consent_is_bound_to_one_saved_node_and_never_applies_from_a_review() {
         slint::platform::set_platform(Box::new(Headless)).unwrap();
         let window = AppWindow::new().unwrap();
@@ -262,14 +315,26 @@ mod tests {
         press(Key::Return);
         let idle = capture();
         press(Key::Tab); // Exit
-        press(Key::Tab); // Review (the fixture has no tray)
+        press(Key::Tab); // Port (the fixture has no tray)
+        for digit in ["7", "8", "9", "0"] {
+            window
+                .window()
+                .dispatch_event(WindowEvent::KeyPressed { text: digit.into() });
+            window
+                .window()
+                .dispatch_event(WindowEvent::KeyReleased { text: digit.into() });
+        }
+        assert_eq!(relay.get_port_text(), "7890");
+        press(Key::Tab); // Review
         press(Key::Return);
         assert!(relay.get_reviewing());
+        assert_eq!(relay.get_port_label(), "Local port · 7890");
         let review = capture();
         assert!(idle.as_bytes() != review.as_bytes());
         slint::select_bundled_translation("zh-CN").unwrap();
         window.set_appearance(2);
         assert!(review.as_bytes() != capture().as_bytes());
+        assert_eq!(relay.get_port_label(), "本地端口 · 7890");
         let input = Selection::current(&state.borrow().book)
             .unwrap()
             .encode()
@@ -284,7 +349,24 @@ mod tests {
         relay.invoke_cancel();
         relay.invoke_start();
         assert_eq!(relay.get_state(), RelayState::Idle);
+        assert_eq!(relay.get_preferred_port(), 0);
+        relay.set_port_text("65536".into());
         relay.invoke_review();
+        assert_eq!(relay.get_state(), RelayState::InvalidPort);
+        assert!(relay.get_port_error());
+        let invalid = capture();
+        relay.set_port_text("7890".into());
+        relay.set_state(RelayState::PortUnavailable);
+        assert!(relay.get_port_error());
+        assert!(capture().as_bytes() != invalid.as_bytes());
+        relay.invoke_review();
+        relay.set_port_text("7891".into());
+        relay.invoke_start();
+        assert_eq!(relay.get_state(), RelayState::Changed);
+        relay.set_port_text("".into());
+        relay.invoke_review();
+        assert!(relay.get_reviewing());
+        assert_eq!(relay.get_port_label(), "本地端口 · 自动分配");
         state.borrow_mut().book.entries[0].history.current = Some(catalog(444));
         state.borrow().show(&ui);
         assert_eq!(relay.get_state(), RelayState::Changed);

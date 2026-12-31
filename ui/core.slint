@@ -2,17 +2,22 @@ import { Action, Caption, Card, Colors, Divider, Heading, Label } from "controls
 
 export enum CoreState { unavailable, stopped, starting, running, stopping, failed, invalid-config, unexpected-exit, blocked }
 
-export enum RelayState { idle, review, starting, listening, stopping, unsupported, resolution, failed, changed }
+export enum RelayState { idle, review, starting, listening, stopping, unsupported, resolution, failed, changed, invalid-port, port-unavailable }
 
 export global Relay {
     in property <bool> enabled;
     in property <RelayState> state: RelayState.idle;
     in property <int> port;
+    in property <int> preferred-port;
+    in-out property <string> port-text;
+    callback remember-port(int);
     callback review();
     callback start();
     callback cancel();
     callback event(int);
     out property <bool> reviewing: state == RelayState.review;
+    out property <bool> port-error: state == RelayState.invalid-port || state == RelayState.port-unavailable;
+    out property <string> port-label: @tr("Local port") + " · " + (port-text == "" ? @tr("Automatic") : port-text);
     out property <bool> busy: state == RelayState.starting || state == RelayState.listening || state == RelayState.stopping;
     out property <string> label: state == RelayState.listening ? @tr("Local proxy") + " · 127.0.0.1:" + port :
         state == RelayState.starting ? @tr("Starting local proxy…") :

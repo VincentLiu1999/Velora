@@ -4,6 +4,14 @@ use std::{env, fs, io};
 const LANGUAGES: [&str; 3] = ["system", "en", "zh-CN"];
 const APPEARANCES: [&str; 3] = ["system", "light", "dark"];
 
+pub fn local_port(text: &str) -> Option<u16> {
+    if text.is_empty() {
+        return Some(0);
+    }
+    let port = text.parse::<u16>().ok()?;
+    (port >= 1024 && port.to_string() == text).then_some(port)
+}
+
 pub fn settings_path() -> Option<PathBuf> {
     env::var_os("LOCALAPPDATA")
         .map(PathBuf::from)
@@ -16,6 +24,7 @@ pub struct Preferences {
     pub language: i32,
     pub appearance: i32,
     pub close_to_tray: bool,
+    pub local_proxy_port: u16,
     pub auto_start_core: bool,
     pub auto_system_proxy: bool,
     pub check_on_launch: bool,
@@ -28,6 +37,7 @@ impl Default for Preferences {
             language: 0,
             appearance: 0,
             close_to_tray: false,
+            local_proxy_port: 0,
             auto_start_core: true,
             auto_system_proxy: true,
             check_on_launch: false,
@@ -61,6 +71,9 @@ impl Preferences {
                 "language" => result.language = index(&LANGUAGES),
                 "appearance" => result.appearance = index(&APPEARANCES),
                 "close_to_tray" => result.close_to_tray = value.trim() == "true",
+                "local_proxy_port" => {
+                    result.local_proxy_port = local_port(value.trim()).unwrap_or(0)
+                }
                 "auto_start_core" => result.auto_start_core = value.trim() == "true",
                 "auto_system_proxy" => result.auto_system_proxy = value.trim() == "true",
                 "check_on_launch" => result.check_on_launch = value.trim() == "true",
@@ -75,8 +88,9 @@ impl Preferences {
         let language = LANGUAGES[self.language as usize];
         let appearance = APPEARANCES[self.appearance as usize];
         format!(
-            "language={language}\nappearance={appearance}\nclose_to_tray={}\nauto_start_core={}\nauto_system_proxy={}\ncheck_on_launch={}\ninclude_previews={}\n",
+            "language={language}\nappearance={appearance}\nclose_to_tray={}\nlocal_proxy_port={}\nauto_start_core={}\nauto_system_proxy={}\ncheck_on_launch={}\ninclude_previews={}\n",
             self.close_to_tray,
+            self.local_proxy_port,
             self.auto_start_core,
             self.auto_system_proxy,
             self.check_on_launch,
@@ -179,6 +193,35 @@ mod tests {
         let prefs = Preferences::parse("close_to_tray=true\nauto_start_core=false\nlanguage=zh-CN");
         assert!(prefs.close_to_tray && !prefs.auto_start_core);
         assert_eq!(Preferences::parse(&prefs.encode()), prefs);
+    }
+
+    #[test]
+    fn local_port_is_automatic_unless_a_valid_fixed_port_was_saved() {
+        assert_eq!(local_port(""), Some(0));
+        assert_eq!(Preferences::parse("language=en").local_proxy_port, 0);
+        for bad in [
+            "0",
+            "1",
+            "1023",
+            "65536",
+            "-1",
+            "+7890",
+            "07890",
+            "7 890",
+            "１２３４",
+            "bad",
+        ] {
+            assert_eq!(local_port(bad), None);
+            assert_eq!(
+                Preferences::parse(&format!("local_proxy_port={bad}")).local_proxy_port,
+                0
+            );
+        }
+        for port in [1024, 7890, 65535] {
+            let prefs = Preferences::parse(&format!("local_proxy_port={port}\nlanguage=en"));
+            assert_eq!(prefs.local_proxy_port, port);
+            assert_eq!(Preferences::parse(&prefs.encode()), prefs);
+        }
     }
 
     #[test]

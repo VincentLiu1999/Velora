@@ -64,11 +64,23 @@ msgstr "核对代理设置"
 msgid "Preference saved only. The local proxy never changes Windows settings."
 msgstr "仅保存偏好。本地代理不会更改 Windows 设置。"
 
-msgid "Open a temporary port for any app on this PC? Other local users can use your node. Windows proxy settings will not change."
-msgstr "要为本机应用开放临时端口吗？本机其他用户也能使用你的节点。不会更改 Windows 代理设置。"
+msgid "Local port"
+msgstr "本地端口"
 
-msgid "HTTP CONNECT to port 443 only. Listening does not verify the node. Changing the selected node stops this proxy."
-msgstr "仅支持 HTTP CONNECT 至 443 端口。监听成功不代表节点可用，更换选中节点会停止代理。"
+msgid "Automatic"
+msgstr "自动分配"
+
+msgid "Any local user can use this node. Plain HTTP is not encrypted beyond the node. Windows proxy settings will not change."
+msgstr "本机其他用户也能使用此节点。普通 HTTP 从节点到网站之间不加密。不会更改 Windows 代理设置。"
+
+msgid "CONNECT :443 and HTTP GET/HEAD :80. Listening does not verify the node. Clear app proxy settings before stopping."
+msgstr "支持 CONNECT 至 443 端口和 HTTP GET/HEAD 至 80 端口。监听成功不代表节点可用。停止前请清除应用代理设置。"
+
+msgid "Enter a port from 1024 to 65535 without leading zeros, or leave it blank for automatic selection."
+msgstr "请输入 1024 至 65535 的端口号，不要以 0 开头。留空则自动分配。"
+
+msgid "Port in use or unavailable. Choose another or clear the field for automatic selection."
+msgstr "端口已被占用或不可用。请更换端口，或留空让系统自动分配。"
 
 msgid "Start the Mihomo core in General first."
 msgstr "请先在“常规”中启动 Mihomo 内核。"
@@ -85,11 +97,11 @@ msgstr "无法将节点解析为公网地址。"
 msgid "Local proxy unavailable. Check the core and try again."
 msgstr "本地代理不可用，请检查内核后重试。"
 
-msgid "The selected node changed. Review it before starting again."
-msgstr "选中节点已变更，请重新核对后再启动。"
+msgid "The node or port changed. Review your settings again."
+msgstr "节点或端口已变更，请重新核对后再启动。"
 
-msgid "For manual use with basic Hysteria2 or HTTP over TLS. Windows proxy settings stay unchanged."
-msgstr "支持手动使用基础 Hysteria2 或启用 TLS 的 HTTP 节点，不会更改 Windows 代理设置。"
+msgid "Use basic Hysteria2 or HTTP over TLS. Leave the port blank for automatic selection. A successful start saves your choice."
+msgstr "支持基础 Hysteria2 或启用 TLS 的 HTTP 节点。端口留空则自动分配，启动成功后记住本次选择。"
 
 msgid "System tray"
 msgstr "系统托盘"

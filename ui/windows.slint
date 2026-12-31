@@ -27,22 +27,44 @@ component LocalProxyPanel inherits Card {
         padding-top: 16px;
         padding-bottom: 16px;
         spacing: 7px;
-        Heading { text: Relay.label; color: Relay.state == RelayState.listening ? Colors.aqua : Colors.ink; }
+        Heading { text: Relay.reviewing ? Relay.port-label : Relay.label; color: Relay.state == RelayState.listening ? Colors.aqua : Colors.ink; }
         if Profiles.active: Label { text: Profiles.nodes[Profiles.selected].kind + "  ·  " + Profiles.current-name; }
         Label {
             wrap: word-wrap;
-            text: Relay.reviewing ? @tr("Open a temporary port for any app on this PC? Other local users can use your node. Windows proxy settings will not change.") :
-                Relay.busy ? @tr("HTTP CONNECT to port 443 only. Listening does not verify the node. Changing the selected node stops this proxy.") :
+            color: Relay.port-error ? Colors.amber : Colors.ink;
+            text: Relay.reviewing ? @tr("Any local user can use this node. Plain HTTP is not encrypted beyond the node. Windows proxy settings will not change.") :
+                Relay.busy ? @tr("CONNECT :443 and HTTP GET/HEAD :80. Listening does not verify the node. Clear app proxy settings before stopping.") :
                 Core.state != CoreState.running ? @tr("Start the Mihomo core in General first.") :
                 !root.ready ? @tr("Select a saved node with parameters and finish any pending import.") :
+                Relay.state == RelayState.invalid-port ? @tr("Enter a port from 1024 to 65535 without leading zeros, or leave it blank for automatic selection.") :
+                Relay.state == RelayState.port-unavailable ? @tr("Port in use or unavailable. Choose another or clear the field for automatic selection.") :
                 Relay.state == RelayState.unsupported ? @tr("Unsupported node or options. Use basic Hysteria2 or HTTP with TLS and certificate verification.") :
                 Relay.state == RelayState.resolution ? @tr("Could not resolve the node to a public address.") :
                 Relay.state == RelayState.failed ? @tr("Local proxy unavailable. Check the core and try again.") :
-                Relay.state == RelayState.changed ? @tr("The selected node changed. Review it before starting again.") :
-                @tr("For manual use with basic Hysteria2 or HTTP over TLS. Windows proxy settings stay unchanged.");
+                Relay.state == RelayState.changed ? @tr("The node or port changed. Review your settings again.") :
+                @tr("Use basic Hysteria2 or HTTP over TLS. Leave the port blank for automatic selection. A successful start saves your choice.");
         }
         HorizontalLayout {
-            alignment: end; spacing: 10px; height: 39px;
+            spacing: 10px; height: 39px;
+            if !Relay.busy && !Relay.reviewing: Label { text: @tr("Local port"); width: 86px; }
+            if !Relay.busy && !Relay.reviewing: Rectangle {
+                width: 132px; border-radius: 9px; clip: true;
+                background: Colors.base;
+                border-width: field.has-focus ? 2px : 1px;
+                border-color: Relay.port-error ? Colors.amber : field.has-focus ? Colors.accent : Colors.edge;
+                if field.text == "": Caption { x: 12px; text: @tr("Automatic"); }
+                field := TextInput {
+                    x: 12px; width: parent.width - 24px;
+                    color: Colors.ink; font-size: 15px;
+                    vertical-alignment: center;
+                    single-line: true;
+                    text <=> Relay.port-text;
+                    accessible-label: @tr("Local port");
+                    edited => { if Relay.port-error { Relay.cancel(); } }
+                    accepted => { if root.ready { Relay.review(); } }
+                }
+            }
+            Rectangle { horizontal-stretch: 1; }
             if !Relay.busy && !Relay.reviewing && root.ready: CatalogButton {
                 primary: true;
                 label: @tr("Review proxy");

@@ -46,12 +46,12 @@ Closing the window exits by default. Enable **Settings → Windows → Hide to t
 
 ### Manual local proxy (separate development build only)
 
-The published preview and normal build stay offline. Build the separate development target with `cargo build --locked --release --features local-proxy`. It uses the same local catalogs and preferences; close other copies first. The window title identifies this build. **Do not use it on a shared computer:** any local process or user can use the temporary port without authentication.
+The published preview and normal build stay offline. Build the separate development target with `cargo build --locked --release --features local-proxy`. It uses the same local catalogs and preferences; close other copies first. The window title identifies this build. **Do not use it on a shared computer:** any local process or user can use the listening port without authentication.
 
 1. Save and select a trusted basic Hysteria2 or TLS-enabled HTTP node. Certificate verification is mandatory. Start Mihomo in **Settings → General** if stopped. This alone never opens a proxy.
-2. Choose **Settings → Windows → Review proxy**, verify the selected node, then **Start proxy** or **Cancel**. Starting resolves the node, not the target website, and opens a temporary IPv4 loopback port. Listening does not prove node connectivity.
-3. Set just your test application's HTTP proxy to the displayed `127.0.0.1` and port. Only HTTP CONNECT tunnels to port 443 are accepted. No ordinary HTTP, SOCKS, UDP, system proxy, TUN or direct fallback. The node provider can see destination names. Traffic charts and logs remain samples.
-4. Clear the test application's proxy before stopping. Use **Stop proxy** in Settings or the tray. A different catalog, node or selected node parameters, stopping the core or exiting ends the session. Hiding the window does not. Forwarding never starts automatically. See [supported parameters and limits](docs/core-integration.md#manual-forwarding-development-target).
+2. In **Settings → Windows**, leave **Local port** blank for automatic selection or enter a fixed port (1024–65535). Choose **Review proxy**, check the node and port, then **Start proxy** or **Cancel**. Starting resolves the node, not the target website. A successful bind remembers your choice, not the temporary port number. If the port is unavailable, choose another or clear the field and review again. Velora never silently switches ports. Listening does not prove node connectivity.
+3. Set just your test application's HTTP proxy to the displayed `127.0.0.1` and port. Use CONNECT to port 443 or a bodyless HTTP/1.1 GET or HEAD to port 80. Ordinary HTTP is **not encrypted between the node and website**. Use only public, non-sensitive URLs. Cookies and authentication headers are not forwarded for ordinary HTTP. The provider can see destination names. No SOCKS, UDP, system proxy, TUN or direct fallback. Charts and logs remain samples.
+4. Clear the test application's proxy before stopping: another program could later use that address. Use **Stop proxy** in Settings or the tray. A different catalog, node or selected node parameters, stopping the core or exiting ends the session. Hiding the window does not. Forwarding never starts automatically. See [supported parameters and limits](docs/core-integration.md#manual-forwarding-development-target).
 
 ### Updates
 
@@ -161,12 +161,12 @@ Velora 是一款使用 Rust 和 Slint 构建的 Windows x64 原生桌面客户�
 
 ### 手动本地代理（仅限独立开发构建）
 
-已发布的预览版和常规构建仍保持离线。使用 `cargo build --locked --release --features local-proxy` 单独构建代理开发版。它沿用同一份本地目录和偏好，请先退出其他实例。窗口标题会标明开发版。**请勿在多人共用的电脑上使用**：本机其他进程和用户都可以免认证使用临时端口。
+已发布的预览版和常规构建仍保持离线。使用 `cargo build --locked --release --features local-proxy` 单独构建代理开发版。它沿用同一份本地目录和偏好，请先退出其他实例。窗口标题会标明开发版。**请勿在多人共用的电脑上使用**：本机其他进程和用户都可以免认证使用监听端口。
 
 1. 保存并选择可信的基础 Hysteria2 或已开启 TLS 的 HTTP 节点。必须验证证书。若内核未运行，在「设置 → 常规」启动 Mihomo。单独启动内核不会开放代理端口。
-2. 进入「设置 → Windows → 核对代理设置」，核对节点后选择「启动代理」或「取消」。启动时会解析节点地址，不在本机解析目标网站域名，并开放临时 IPv4 回环端口。监听成功不代表节点可用。
-3. 仅在测试应用中将 HTTP 代理设为页面显示的 `127.0.0.1` 和端口。仅接受发往 443 端口的 HTTP CONNECT 隧道，不支持普通 HTTP、SOCKS、UDP、系统代理或 TUN，失败时不回退直连。节点服务商可以看到目标域名。流量图表和日志仍为示例。
-4. 停止前先清除测试应用中的代理设置。通过设置页或托盘选择「停止代理」。切换目录或节点、选中节点参数改变、停止内核或退出程序都会结束会话，隐藏窗口则不会。转发不会自动启动。详见[支持的参数和限制](docs/core-integration.md#manual-forwarding-development-target)。
+2. 进入「设置 → Windows」，将「本地端口」留空以自动分配，或填写固定端口（1024–65535）。点击「核对代理设置」，确认节点和端口后选择「启动代理」或「取消」。启动时会解析节点地址，不在本机解析目标网站域名。监听成功后记住选择，不会将临时端口号保存为固定值。若端口不可用，请更换或清空后重新核对，程序不会自行换端口。监听成功不代表节点可用。
+3. 仅在测试应用中将 HTTP 代理设为页面显示的 `127.0.0.1` 和端口。支持发往 443 端口的 CONNECT 隧道，或发往 80 端口、不带请求体的 HTTP/1.1 GET 和 HEAD。普通 HTTP **从节点到网站之间不加密**，请仅使用不含敏感信息的公开网址；普通 HTTP 不转发 Cookie 和认证头。节点服务商可以看到目标域名。不支持 SOCKS、UDP、系统代理或 TUN，失败时不回退直连。图表和日志仍为示例。
+4. 停止前先清除测试应用中的代理设置，避免之后其他程序占用相同地址。通过设置页或托盘选择「停止代理」。切换目录或节点、选中节点参数改变、停止内核或退出程序都会结束会话，隐藏窗口则不会。转发不会自动启动。详见[支持的参数和限制](docs/core-integration.md#manual-forwarding-development-target)。
 
 ### 版本更新
 

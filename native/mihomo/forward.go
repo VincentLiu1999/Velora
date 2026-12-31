@@ -75,7 +75,7 @@ func reservation(id C.int) *forwarding {
 }
 
 //export VeloraForwardOpen
-func VeloraForwardOpen(id C.int, ptr unsafe.Pointer, size C.int) (result C.int) {
+func VeloraForwardOpen(id C.int, ptr unsafe.Pointer, size C.int, port C.int) (result C.int) {
 	defer func() {
 		if recover() != nil {
 			result = -3
@@ -90,6 +90,9 @@ func VeloraForwardOpen(id C.int, ptr unsafe.Pointer, size C.int) (result C.int) 
 	if f.ctx.Err() != nil || f.adapter != nil {
 		return -3
 	}
+	if !validForwardPort(int(port)) {
+		return -4
+	}
 	ctx, cancel := context.WithTimeout(f.ctx, 8*time.Second)
 	defer cancel()
 	data := C.GoBytes(ptr, size)
@@ -102,8 +105,11 @@ func VeloraForwardOpen(id C.int, ptr unsafe.Pointer, size C.int) (result C.int) 
 	if ctx.Err() != nil {
 		return -3
 	}
-	listener, err := listenForward(f.ctx, adapter)
+	listener, err := listenForward(f.ctx, adapter, int(port))
 	if err != nil {
+		if port != 0 && f.ctx.Err() == nil {
+			return -4
+		}
 		return -3
 	}
 	f.listener = listener

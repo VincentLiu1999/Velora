@@ -60,23 +60,26 @@ fn linked_core_restarts_after_stop_cancellation_and_controller_drop() {
 #[cfg(feature = "local-proxy")]
 fn check_rejected_selections() {
     use velora::mihomo::forwarding::{Event, LocalProxy};
-    // No external names, no listener, no real catalog. Exercise both failure codes
+    // No external names, no listener, no real catalog. Exercise startup errors
     // across the actual C archive and verify that the next worker can reserve it.
-    for (input, blocked) in [
-        (r#"{"kind":"direct","params":{}}"#, false),
+    for (input, port, expected) in [
+        (r#"{"kind":"direct","params":{}}"#, 0, Event::Unsupported),
+        (
+            r#"{"kind":"direct","params":{}}"#,
+            80,
+            Event::PortUnavailable,
+        ),
         (
             r#"{"kind":"http","params":{"port":{"scalar":["!!int","443"]},"server":{"scalar":["!!str","127.0.0.1"]},"tls":{"scalar":["!!bool","true"]}}}"#,
-            true,
+            65535,
+            Event::ResolutionFailed,
         ),
     ] {
         let (tx, rx) = mpsc::channel();
-        let task =
-            LocalProxy::start(input.as_bytes(), move |event| tx.send(event).unwrap()).unwrap();
+        let task = LocalProxy::start(input.as_bytes(), port, move |event| tx.send(event).unwrap())
+            .unwrap();
         let event = rx.recv_timeout(Duration::from_secs(5)).unwrap();
-        assert!(matches!(
-            (blocked, event),
-            (false, Event::Unsupported) | (true, Event::ResolutionFailed)
-        ));
+        assert_eq!(event, expected);
         drop(task);
     }
 }

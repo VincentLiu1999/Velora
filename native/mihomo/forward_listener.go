@@ -9,9 +9,12 @@ import (
 	"errors"
 	"io"
 	"net"
+	"net/http"
 	"net/netip"
+	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	N "github.com/metacubex/mihomo/common/net"
@@ -30,15 +33,34 @@ type forwardListener struct {
 	cancel context.CancelFunc
 }
 
-func listenForward(parent context.Context, adapter C.ProxyAdapter) (*forwardListener, error) {
+func validForwardPort(port int) bool {
+	return port == 0 || port >= 1024 && port <= 65535
+}
+
+// On Windows, prevent a second application from sharing our active endpoint
+// with SO_REUSEADDR. Winsock defines SO_EXCLUSIVEADDRUSE as ~SO_REUSEADDR.
+func exclusiveForwardSocket(_, _ string, raw syscall.RawConn) error {
+	var optionErr error
+	if err := raw.Control(func(fd uintptr) {
+		optionErr = syscall.SetsockoptInt(syscall.Handle(fd), syscall.SOL_SOCKET, ^syscall.SO_REUSEADDR, 1)
+	}); err != nil {
+		return err
+	}
+	return optionErr
+}
+
+func listenForward(parent context.Context, adapter C.ProxyAdapter, port int) (*forwardListener, error) {
 	if err := parent.Err(); err != nil {
 		return nil, err
 	}
 	if adapter == nil {
 		return nil, errors.New("missing outbound adapter")
 	}
-	var config net.ListenConfig
-	ln, err := config.Listen(parent, "tcp4", "127.0.0.1:0")
+	if !validForwardPort(port) {
+		return nil, errors.New("invalid local port")
+	}
+	config := net.ListenConfig{Control: exclusiveForwardSocket}
+	ln, err := config.Listen(parent, "tcp4", "127.0.0.1:"+strconv.Itoa(port))
 	if err != nil {
 		return nil, err
 	}
@@ -90,7 +112,7 @@ func (f *forwardListener) serve(ctx context.Context, ln net.Listener, adapter C.
 		case slots <- struct{}{}:
 			workers.Go(func() {
 				defer func() { <-slots }()
-				forwardConnect(ctx, client, adapter)
+				forwardClient(ctx, client, adapter)
 			})
 		default:
 			_ = client.Close()
@@ -98,14 +120,24 @@ func (f *forwardListener) serve(ctx context.Context, ln net.Listener, adapter C.
 	}
 }
 
-func forwardConnect(ctx context.Context, client net.Conn, adapter C.ProxyAdapter) {
+func forwardClient(ctx context.Context, client net.Conn, adapter C.ProxyAdapter) {
 	defer closeOnForwardCancel(ctx, client)()
 	deadline := time.Now().Add(forwardHandshake)
 	if client.SetDeadline(deadline) != nil {
 		return
 	}
 	r := bufio.NewReaderSize(client, forwardHeaderLimit)
-	metadata := readForwardConnect(r)
+	first, err := r.Peek(1)
+	if err != nil {
+		return
+	}
+	var request *http.Request
+	var metadata *C.Metadata
+	if first[0] == 'C' {
+		metadata = readForwardConnect(r)
+	} else {
+		request, metadata = readForwardHTTP(r)
+	}
 	if metadata == nil {
 		_, _ = io.WriteString(client, "HTTP/1.1 400 Bad Request\r\nConnection: close\r\nContent-Length: 0\r\n\r\n")
 		return
@@ -114,11 +146,15 @@ func forwardConnect(ctx context.Context, client net.Conn, adapter C.ProxyAdapter
 	upstream, err := adapter.DialContext(dial, metadata)
 	cancel()
 	if err != nil || upstream == nil {
-		_, _ = io.WriteString(client, "HTTP/1.1 502 Bad Gateway\r\nConnection: close\r\nContent-Length: 0\r\n\r\n")
+		forwardBadGateway(client)
 		return
 	}
 	defer closeOnForwardCancel(ctx, upstream)()
 	if ctx.Err() != nil {
+		return
+	}
+	if request != nil {
+		forwardHTTP(client, upstream, request, deadline)
 		return
 	}
 	if _, err := io.WriteString(client, "HTTP/1.1 200 Connection Established\r\n\r\n"); err != nil || client.SetDeadline(time.Time{}) != nil {
@@ -129,36 +165,41 @@ func forwardConnect(ctx context.Context, client net.Conn, adapter C.ProxyAdapter
 	N.Relay(N.WarpConnWithBioReader(client, r), upstream)
 }
 
+func forwardBadGateway(client net.Conn) {
+	_, _ = io.WriteString(client, "HTTP/1.1 502 Bad Gateway\r\nConnection: close\r\nContent-Length: 0\r\n\r\n")
+}
+
+func forwardLine(r *bufio.Reader, remaining *int) (string, bool) {
+	raw, err := r.ReadSlice('\n')
+	*remaining -= len(raw)
+	if err != nil || *remaining < 0 || !bytes.HasSuffix(raw, []byte("\r\n")) {
+		return "", false
+	}
+	for _, b := range raw[:len(raw)-2] {
+		if b < ' ' && b != '\t' || b > '~' {
+			return "", false
+		}
+	}
+	return string(raw[:len(raw)-2]), true
+}
+
 // Parse a deliberately narrow, bodyless CONNECT request. Nothing from the
 // incoming header block is reused by the outbound adapter.
 func readForwardConnect(r *bufio.Reader) *C.Metadata {
 	remaining := forwardHeaderLimit
-	line := func() (string, bool) {
-		raw, err := r.ReadSlice('\n')
-		remaining -= len(raw)
-		if err != nil || remaining < 0 || !bytes.HasSuffix(raw, []byte("\r\n")) {
-			return "", false
-		}
-		for _, b := range raw[:len(raw)-2] {
-			if b < ' ' && b != '\t' || b > '~' {
-				return "", false
-			}
-		}
-		return string(raw[:len(raw)-2]), true
-	}
-	request, ok := line()
+	request, ok := forwardLine(r, &remaining)
 	method, rest, _ := strings.Cut(request, " ")
 	authority, version, _ := strings.Cut(rest, " ")
 	if !ok || method != "CONNECT" || (version != "HTTP/1.1" && version != "HTTP/1.0") {
 		return nil
 	}
-	meta := forwardTarget(authority)
+	meta := forwardDestination(authority, 443)
 	if meta == nil {
 		return nil
 	}
 	host := false
 	for {
-		header, ok := line()
+		header, ok := forwardLine(r, &remaining)
 		if !ok {
 			return nil
 		}
@@ -169,7 +210,7 @@ func readForwardConnect(r *bufio.Reader) *C.Metadata {
 			return meta
 		}
 		name, value, found := strings.Cut(header, ":")
-		if !found || name == "" || strings.ContainsAny(name, "()<>@,;\\\"/[]?={} \t") {
+		if !found || !forwardFieldName(name) {
 			return nil
 		}
 		switch strings.ToLower(name) {
@@ -184,12 +225,17 @@ func readForwardConnect(r *bufio.Reader) *C.Metadata {
 	}
 }
 
-func forwardTarget(authority string) *C.Metadata {
+func forwardDestination(authority string, expected uint16) *C.Metadata {
 	host, port, err := net.SplitHostPort(authority)
-	if err != nil || port != "443" || len(host) > 253 {
+	if err != nil || port != strconv.Itoa(int(expected)) || len(host) > 253 {
 		return nil
 	}
-	m := &C.Metadata{NetWork: C.TCP, Type: C.HTTPS, DstPort: 443}
+	m := &C.Metadata{NetWork: C.TCP, Type: C.HTTPS, DstPort: expected}
+	if expected == 80 {
+		m.Type = C.HTTP
+	} else if expected != 443 {
+		return nil
+	}
 	if ip, err := netip.ParseAddr(host); err == nil {
 		if ip.Zone() != "" || !publicIP(ip) || ip.Is6() != strings.HasPrefix(authority, "[") {
 			return nil

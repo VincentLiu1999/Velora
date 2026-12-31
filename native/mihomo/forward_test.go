@@ -25,7 +25,7 @@ func TestForwardReservationAndCoreStop(t *testing.T) {
 		t.Fatal("expected exclusive slot")
 	}
 	bad := []byte(`{"kind":"direct"}`)
-	if VeloraForwardOpen(old, unsafe.Pointer(&bad[0]), 17) != -1 {
+	if VeloraForwardOpen(old, unsafe.Pointer(&bad[0]), 17, 0) != -1 {
 		t.Fatal("invalid selection accepted")
 	}
 	VeloraForwardCancel(old)
@@ -44,7 +44,7 @@ func TestForwardReservationAndCoreStop(t *testing.T) {
 	case <-time.After(3 * time.Second):
 		t.Fatal("stop did not signal pending startup")
 	}
-	if VeloraForwardReserve() != 0 || VeloraForwardOpen(id, unsafe.Pointer(&bad[0]), 17) != -3 {
+	if VeloraForwardReserve() != 0 || VeloraForwardOpen(id, unsafe.Pointer(&bad[0]), 17, 0) != -3 {
 		t.Fatal("pending work allowed after stop")
 	}
 	VeloraForwardRelease(id)
@@ -103,7 +103,7 @@ func TestForwardVerifiedTLSAndCoreShutdown(t *testing.T) {
 		t.Fatal("could not construct TLS fixture")
 	}
 	f.adapter = adapter
-	f.listener, err = listenForward(f.ctx, adapter)
+	f.listener, err = listenForward(f.ctx, adapter, 0)
 	if err != nil {
 		t.Fatal("could not bind fixture")
 	}

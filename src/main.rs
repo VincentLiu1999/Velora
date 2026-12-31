@@ -86,6 +86,9 @@ fn apply(window: &AppWindow, preferences: Preferences) {
     window.set_language(preferences.language);
     window.set_appearance(preferences.appearance);
     window
+        .global::<Relay>()
+        .set_preferred_port(preferences.local_proxy_port.into());
+    window
         .global::<Desktop>()
         .set_close_to_tray(preferences.close_to_tray);
     let core = window.global::<Core>();
@@ -102,6 +105,7 @@ fn update(window: &AppWindow, change: impl FnOnce(&mut Preferences)) {
         language: window.get_language(),
         appearance: window.get_appearance(),
         close_to_tray: window.global::<Desktop>().get_close_to_tray(),
+        local_proxy_port: window.global::<Relay>().get_preferred_port() as u16,
         auto_start_core: core.get_auto_start_core(),
         auto_system_proxy: core.get_auto_system_proxy(),
         check_on_launch: window.global::<Updater>().get_check_on_launch(),
@@ -122,9 +126,20 @@ fn main() -> Result<(), slint::PlatformError> {
         .map(|text| Preferences::parse(&text))
         .unwrap_or_default();
     apply(&window, preferences);
-    window
-        .global::<Relay>()
-        .set_enabled(cfg!(feature = "local-proxy"));
+    let relay = window.global::<Relay>();
+    relay.set_enabled(cfg!(feature = "local-proxy"));
+    #[cfg(feature = "local-proxy")]
+    {
+        if preferences.local_proxy_port != 0 {
+            relay.set_port_text(preferences.local_proxy_port.to_string().into());
+        }
+        let weak = window.as_weak();
+        relay.on_remember_port(move |port| {
+            if let Some(window) = weak.upgrade() {
+                update(&window, |prefs| prefs.local_proxy_port = port as u16);
+            }
+        });
+    }
     #[cfg(feature = "mihomo")]
     profiles::setup(&window);
     setup_core(&window);

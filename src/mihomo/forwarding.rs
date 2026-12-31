@@ -3,17 +3,19 @@ use std::thread::{self, JoinHandle};
 
 unsafe extern "C" {
     fn VeloraForwardReserve() -> i32;
-    fn VeloraForwardOpen(id: i32, input: *const u8, size: i32) -> i32;
+    fn VeloraForwardOpen(id: i32, input: *const u8, size: i32, port: i32) -> i32;
     fn VeloraForwardWait(id: i32) -> i32;
     fn VeloraForwardCancel(id: i32);
     fn VeloraForwardRelease(id: i32);
 }
 
+#[derive(Debug, PartialEq, Eq)]
 pub enum Event {
     Listening(u16),
     Stopped,
     Unsupported,
     ResolutionFailed,
+    PortUnavailable,
     Failed,
 }
 
@@ -32,10 +34,12 @@ pub struct LocalProxy {
 }
 
 impl LocalProxy {
+    /// An empty port preference is represented by zero, never a fallback on bind failure.
     /// `input` contains only the node kind and its tagged parameters. `notify`
     /// must only enqueue events and never block on the UI or core worker.
     pub fn start(
         input: impl AsRef<[u8]> + Send + 'static,
+        port: u16,
         notify: impl Fn(Event) + Send + 'static,
     ) -> Option<Self> {
         super::initialize_runtime();
@@ -51,13 +55,15 @@ impl LocalProxy {
                 let bytes = input.as_ref();
                 let code = if (1..=65536).contains(&bytes.len()) {
                     // SAFETY: Go copies this bounded slice before the synchronous call returns.
-                    unsafe { VeloraForwardOpen(id, bytes.as_ptr(), bytes.len() as i32) }
+                    unsafe {
+                        VeloraForwardOpen(id, bytes.as_ptr(), bytes.len() as i32, port.into())
+                    }
                 } else {
                     -1
                 };
                 drop(input);
                 let terminal = match code {
-                    1..=65535 => {
+                    1..=65535 if port == 0 || code == i32::from(port) => {
                         notify(Event::Listening(code as u16));
                         // SAFETY: this worker retains the lease until the listener drains.
                         if unsafe { VeloraForwardWait(id) } == 0 {
@@ -68,6 +74,7 @@ impl LocalProxy {
                     }
                     -1 => Event::Unsupported,
                     -2 => Event::ResolutionFailed,
+                    -4 => Event::PortUnavailable,
                     _ => Event::Failed,
                 };
                 drop(lease);

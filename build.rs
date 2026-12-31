@@ -61,6 +61,8 @@ fn link_mihomo() {
             "main_test.go",
             "forward.go",
             "forward_test.go",
+            "forward_http.go",
+            "forward_http_test.go",
             "forward_listener.go",
             "forward_listener_test.go",
             "forward_node.go",
