@@ -32,14 +32,10 @@ $text = $bytes = $null
 $signature = Get-AuthenticodeSignature -LiteralPath $exe
 if ($signature.Status -ne 'NotSigned') { throw 'Unexpected signing status; review the release notes' }
 $module = go version -m $exe
-if (!($module -match 'dep\s+github.com/metacubex/mihomo\s+v[0-9]+\.[0-9]+\.[0-9]+\s')) { throw 'Missing embedded core' }
+Assert-CoreModules $module "$root/compliance/go"
 if ($module -match 'dep\s+github.com/(rasky/go-lzo|easytier/easytier/easytier-go|metacubex/(naiveproxy-go|zerotier-go))\s') {
     throw 'Excluded Go component linked into release binary'
 }
-$review = (Get-Content -Raw -LiteralPath 'compliance/go/modules.json' | ConvertFrom-Json).modules
-$linked = @($module | ForEach-Object { if ($_ -match '^\s*dep\s+(\S+)\s+(\S+)') { "$($Matches[1])@$($Matches[2])" } })
-$expected = @($review | Where-Object scope -eq 'windows' | ForEach-Object { "$($_.name)@$($_.version)" })
-if (Compare-Object $expected $linked) { throw 'Recheck linked Windows Go dependency versions' }
 if ((git rev-parse HEAD) -cne $commit -or (git status --porcelain)) { throw 'Build modified the checkout' }
 & "$PSScriptRoot/package-source.ps1" -Version $Version -OutputDirectory $destination
 if ($LASTEXITCODE) { throw 'Source packaging failed' }

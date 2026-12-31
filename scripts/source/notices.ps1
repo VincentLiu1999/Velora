@@ -26,7 +26,7 @@ function Copy-Notices([string] $Root, [string] $Destination, [string] $Prefix) {
     $files = [Collections.Generic.List[string]]::new()
     foreach ($path in [IO.Directory]::EnumerateFiles($Root, '*', [IO.SearchOption]::AllDirectories)) {
         $relative = $path.Substring($Root.Length + 1).Replace('\', '/')
-        if ($relative -notmatch '(^|/)(licen[cs]es?|copying|copyright|notice[s]?|authors|attrib|patents|unlicense|third[-_]party|ofl|legal|exceptions?)([-_./ ]|$)' -or
+        if ($relative -notmatch '(^|/)(licen[cs]es?|copying|copyright|notice[s]?|authors|attrib(utions?)?|patents|unlicense|third[-_]party|ofl|legal|exceptions?)([-_./ ]|$)' -or
             $relative -match '\.(rs|go|c|h|cpp|m)$') {
             continue
         }
@@ -51,7 +51,7 @@ function Write-Inventory([string] $Source, [string] $Destination, $Metadata, [ar
         }
         foreach ($item in (Get-Content -Raw -LiteralPath "$review/rust/notices.json" | ConvertFrom-Json)) {
             $id = "$($item.name)-$($item.version)"
-            if (!$graph.ContainsKey($id) -or $graph[$id].checksum -cne $item.checksum -or
+            if (!$graph.ContainsKey($id) -or $graph[$id].checksum -cne $item.checksum -or $graph[$id].selected -cne $item.license -or
                 !$item.files.Count -or $item.source -cnotmatch '^https://github\.com/[^/]+/[^/]+/tree/[a-f0-9]{40}(/|$)') {
                 throw "Review the Rust supplement for $id"
             }
@@ -124,6 +124,11 @@ function Write-Inventory([string] $Source, [string] $Destination, $Metadata, [ar
             }
         }
         $module.notices = @(Copy-Notices $root $Destination "go/$($module.name)")
+        if ($Release) {
+            foreach ($notice in $item.notices) {
+                if ($notice -cnotin $module.notices) { throw "Missing reviewed Go notice: $notice" }
+            }
+        }
     }
     $missing = @($rust + $Modules | Where-Object { $_.scope -notin 'metadata','excluded' -and !$_.notices.Count } | ForEach-Object { $_.source })
     if ($Release -and ($missing.Count -or $graph.Count -ne $rust.Count)) { throw "Incomplete release notices: $missing" }

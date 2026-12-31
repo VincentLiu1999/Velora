@@ -19,7 +19,11 @@ $description = if ($Version -ceq '0.3.0') {
 
 Mihomo runs inside Velora for offline validation. It starts with the app by default; use Settings → General to stop it or opt out. The charts and nodes remain examples. **No traffic is forwarded, no subscriptions are fetched and no Windows proxy settings are changed.** App update checks are optional. Windows 10 compatibility has not been verified for this preview.
 
+Includes Juju ratelimit (Copyright 2014 Canonical Ltd.), licensed under LGPLv3 with a static-linking exception. See `compliance/go/NOTICES.md` and `LICENSE` in the licenses ZIP. This software is based in part on the work of the Independent JPEG Group.
+
 Mihomo 在 Velora 进程内运行，仅用于离线验证。默认随应用启动，可在「设置 → 常规」中停止或关闭自动启动。图表与节点仍为示例。**不转发流量、不拉取订阅、不更改 Windows 代理设置。** 应用更新检查为可选功能。本预览版尚未在 Windows 10 上验证。
+
+本版包含 Juju ratelimit（Copyright 2014 Canonical Ltd.），采用附静态链接例外的 LGPLv3 许可。详见许可压缩包内的 `compliance/go/NOTICES.md` 和 `LICENSE`。本软件部分基于 Independent JPEG Group 的工作。
 '@
 }
 $notes = @"
@@ -39,8 +43,7 @@ Windows x64 预览版 · **未签名** · GNU GPL 仅第 3 版
 "@
 # Never publish, edit or overwrite an existing release. A failed upload stays a draft.
 gh release create $tag @assets --repo $repo --draft --prerelease --target $sha --title "Velora $tag" --notes $notes
-$id = gh release view $tag --repo $repo --json databaseId --jq '.databaseId'
-if ($id -notmatch '^[0-9]+$') { throw 'Draft not found' }
+$id = Get-DraftId $repo $tag
 # Read the REST asset digests rather than relying on CLI-specific JSON formatting.
 $draft = gh api "repos/$repo/releases/$id" | ConvertFrom-Json
 if (!$draft.draft -or !$draft.prerelease -or $draft.tag_name -cne $tag -or $draft.target_commitish -cne $sha -or $draft.assets.Count -ne 4) { throw 'Draft identity mismatch' }

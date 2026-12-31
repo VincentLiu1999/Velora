@@ -35,7 +35,7 @@ jobs:
           $sha = git rev-parse HEAD
           $tag = 'v0.3.0'
           $repo = 'VincentLiu1999/Velora'
-          $approval = git for-each-ref '--format=%(contents:subject)' refs/tags/v0.3.0
+          $approval = (git for-each-ref '--format=%(contents)' refs/tags/v0.3.0 | Out-String).TrimEnd()
           if ($approval -cnotmatch '^Approve Velora v0\.3\.0 preview from run ([0-9]+)$') { throw 'Missing explicit draft approval' }
           $runId = $Matches[1]
           $base = "repos/$repo"
@@ -49,8 +49,7 @@ jobs:
           $dir = [IO.Directory]::CreateTempSubdirectory('velora-draft-').FullName
           gh run download $runId --repo $repo --name "release-$sha" --dir $dir
           Assert-ReleaseAssets $dir '0.3.0' $sha
-          $id = gh release view $tag --repo $repo --json databaseId --jq '.databaseId'
-          if ($id -notmatch '^[0-9]+$') { throw 'Draft not found' }
+          $id = Get-DraftId $repo $tag
           $draft = gh api "$base/releases/$id" | ConvertFrom-Json
           if (!$draft.draft -or !$draft.prerelease -or $draft.tag_name -cne $tag -or $draft.target_commitish -cne $sha -or
               $draft.author.login -ne 'github-actions[bot]' -or $draft.assets.Count -ne 4 -or

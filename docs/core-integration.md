@@ -1,6 +1,6 @@
 # In-process core decision
 
-Status: embedded development build. This is not a v0.3.0 release approval.
+Scope: v0.3.0 offline validation preview. This design record is not release approval.
 
 ## Process and data boundary
 
@@ -38,13 +38,13 @@ Startup is synchronous on the worker. Cancellation is checked around the native 
 | [sys-locale](https://crates.io/crates/sys-locale/0.3.2) | 0.3.2 | Select MIT from MIT OR Apache-2.0. Retain the copyright and permission notice. |
 | Velora | Current source tree | [GPL-3.0-only](../LICENSE), including the Rust client and Go adapter. This decision does not relicense dependencies. |
 
-The [third-party notices](../THIRD_PARTY_NOTICES.md) cover direct dependencies and the Go runtime, not a complete release inventory. Before packaging, compare the actual linked graph against the pinned sources and toolchains. Review artwork, generated code and runtime licenses; retain copyright, license, modification and warranty notices. Include the GPL text. Block publication if any terms remain unresolved.
+The [third-party notices](../THIRD_PARTY_NOTICES.md) link to the Windows graph, upstream supplements and Go review. The source export includes the prepared Go vendor tree and retains only resolution metadata, notices and empty discovery markers for inactive Cargo packages. Compare the actual linked graph against the pinned sources and toolchains. Review artwork, generated code and runtime licenses; retain copyright, license, modification and warranty notices. Include the GPL text. Block publication if any terms remain unresolved.
 
 For downloads under GPL section 6(d), provide equivalent access at no extra charge to the complete Corresponding Source of the exact executable. Include the client, adapter, modifications, build and installation scripts and required dependency sources. Publish clear source access instructions next to the binary, test them without maintainer credentials and keep the source available as required. Supply installation information if applicable. Neither an upstream tag nor a repository archive missing required sources is sufficient.
 
 ## Evidence required before release
 
-`cargo test --locked --release --test core` exercises the Rust contract with offline fixtures. `--test mihomo` exercises the linked library through the controller. `go -C native/mihomo test -mod=readonly ./...` checks parser rejection, exclusive ownership, installed state, unexpected suspension and cleanup directly. The preview tests check status text across locale changes. These checks are necessary but not sufficient.
+Run `./scripts/ci.ps1` in PowerShell 7.4 or later. `cargo test --locked --release --test core` exercises the Rust contract with offline fixtures. `--test mihomo` exercises the linked library through the controller. Go tests use the same isolation, vendor preparation and build tags as Cargo to check parser rejection, exclusive ownership, installed state, unexpected suspension and cleanup directly. The preview tests check status text across locale changes. These checks are necessary but not sufficient.
 
 On an approved Windows x64 system, record the tested revision and library identity. Compare Windows user proxy, PAC and WinHTTP settings before and after without retaining private values. Confirm no core process, service, network listener or download at startup or during validation. Check cancellation, repeated start/stop, invalid configuration, recoverable failure, exit during startup and exit while running. Verify readiness independently, responsiveness, resource cleanup and the absence of automatic retries. Record a fatal host failure separately from a recoverable session exit.
 

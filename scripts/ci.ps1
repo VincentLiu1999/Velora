@@ -1,4 +1,4 @@
-#requires -Version 7.3
+#requires -Version 7.4
 # Run the same checks on a checkout, a dependency update or a release candidate.
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true

@@ -4,7 +4,7 @@ Check `SHA256SUMS.txt` for both the source and licenses attachments before extra
 
 Before disconnecting, install the matching Rust MSVC toolchain, Visual Studio C++ Build Tools and Windows SDK, Go and LLVM-MinGW UCRT x64 as described in the project README and Windows setup action. Use the matching Go and LLVM-MinGW `bin` directories on `PATH`. The archives supply the dependency sources, not preinstalled compilers, Windows SDKs or signing credentials.
 
-Run in PowerShell from the extracted source root:
+Run in PowerShell 7.4 or later from the extracted source root:
 
 ```powershell
 $env:GOTOOLCHAIN = 'local'
@@ -15,6 +15,7 @@ $env:CC = 'x86_64-w64-mingw32-clang'
 $env:VELORA_GO_VENDOR = '1'
 $tags = (Get-Content compliance/go/tags.txt -Raw).Trim()
 go -C native/mihomo test -mod=vendor "-tags=$tags" ./...
+cargo --config .cargo/offline.toml test --frozen --release --no-default-features
 cargo --config .cargo/offline.toml test --frozen --release
 cargo --config .cargo/offline.toml build --frozen --release
 ```

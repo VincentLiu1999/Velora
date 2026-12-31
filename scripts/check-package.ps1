@@ -37,6 +37,7 @@ try {
     [IO.Compression.ZipFile]::ExtractToDirectory((Join-Path $Directory $files[1]), $source)
     $env:CARGO_HOME = Join-Path $scratch 'cargo-home'
     $env:GOMODCACHE = Join-Path $scratch 'go-modules'
+    $env:GOCACHE = Join-Path $scratch 'go-build'
     $env:CARGO_TARGET_DIR = Join-Path $scratch 'build'
     $env:VELORA_GO_VENDOR = '1'
     $env:GOPROXY = 'off'
@@ -49,10 +50,11 @@ try {
     try {
         $tags = [IO.File]::ReadAllText("$source/compliance/go/tags.txt").Trim()
         go -C native/mihomo test -mod=vendor "-tags=$tags" -count=1 ./...
+        cargo --config .cargo/offline.toml test --frozen --release --no-default-features --quiet
         cargo --config .cargo/offline.toml test --frozen --release --quiet
         cargo --config .cargo/offline.toml build --frozen --release --quiet
         $module = go version -m "$env:CARGO_TARGET_DIR/release/velora.exe"
-        if (!($module -match 'dep\s+github.com/metacubex/mihomo\s+v[0-9]+\.[0-9]+\.[0-9]+\s')) { throw 'Offline rebuild is missing Mihomo' }
+        Assert-CoreModules $module "$source/compliance/go"
         Write-Host "Verified offline rebuild of $Version from $commit."
     } finally { Pop-Location }
 } finally {

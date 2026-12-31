@@ -26,17 +26,21 @@ For automatic PRs, check **Settings → Actions → General → Workflow permiss
 
 1. On `main`, bump the package version in `Cargo.toml` to a fresh numeric `X.Y.Z`, update `Cargo.lock` and the bilingual changelog, and commit them together. An unchanged version does not trigger packaging. To rehearse manually, run **Build release draft** on `main`, leaving **Create an unpublished preview draft** unchecked. A manual draft requires an unused version and tag. Do not push a release tag first.
 2. The read-only builder remaps local source paths, runs CI again, checks the executable for local paths and the embedded module, and records the unsigned status. It exports the exact Git revision with Cargo and Go sources, runtime source references, license inventory and offline instructions. Checksums cover all three attachments. The Actions artifact is retained for three days and is **not private** in a public repository. Review all inputs for public distribution before initiating a build. A rehearsal produces an artifact, not a GitHub Release.
-3. A separate write job checks the expected filenames, hashes, archive paths and revision identities before creating a **draft pre-release**. It verifies the draft and uploaded digests via GitHub. No job publishes a draft, changes an existing release or moves a tag. If an upload fails, inspect the partial draft in Releases. Never publish an incomplete draft. A maintainer must resolve it before retrying.
+3. The hosted Windows runner starts and closes the packaged executable, rebuilds from the source ZIP with empty dependency caches and checks the Go module identities, replacements and tags again. Only then does the artifact upload run. A separate write job checks filenames, hashes, archive paths and revision identities before creating a **draft pre-release**. It verifies the draft and uploaded digests via GitHub. A version bump alone never publishes. If an upload fails, inspect the partial draft in Releases. Never publish an incomplete draft. A maintainer must resolve it before retrying.
 4. Inspect `RELEASE.json` in both ZIPs, all notices and `DEPENDENCIES.json`, including `missingNoticeFiles`. File discovery is not a legal determination. Resolve every outstanding obligation, including those for runtime libraries and artwork. Confirm the required sources are present, rebuild with `BUILD-OFFLINE.md`, test the exact executable on supported Windows versions, and complete the [release gates](core-integration.md). Check SHA-256, signing status, version, target commit and bilingual notes. Do not publish if any check fails.
 5. In **Releases**, edit the verified draft, retain the preview flag for development versions and click **Publish release** only after human approval. GitHub creates the tag at the draft target. **Verify published release** downloads all four public assets without credentials and compares the archives with the tag checkout. Investigate any failure immediately; the verification job cannot retract a release.
+
+For **v0.3.0 only**, the repository owner can instead explicitly approve a verified draft by pushing a new annotated `v0.3.0` tag at the tested `main` commit. The entire message must be `Approve Velora v0.3.0 preview from run <id>` with the numeric **Build release draft** run ID. The [confirmation job](../.github/workflows/confirm-030.yml) requires the original owner push, successful Windows CI and draft run, the retained artifact, matching draft identity and all four digests. It publishes only that draft as a non-latest pre-release and explicitly calls public verification. If confirmation fails, inspect the draft and tag manually; never move the tag or retry by deleting it.
 
 For local rehearsal use a clean checkout, `rustup component add rust-src` and a fresh, absolute output path outside the source tree:
 
 ```powershell
-./scripts/package-release.ps1 -Version 0.2.0 -OutputDirectory (Join-Path $env:TEMP 'Velora-rehearsal')
+$out = Join-Path $env:TEMP 'Velora-rehearsal'
+pwsh -NoProfile -File ./scripts/package-release.ps1 -Version 0.3.0 -OutputDirectory $out
+pwsh -NoProfile -File ./scripts/check-package.ps1 -Version 0.3.0 -Directory $out
 ```
 
-Replace the example version with the current package version. This command never creates a release. Use a new PowerShell process to isolate build environment variables. Go module and Cargo cache downloads require network access on a cold build.
+Replace the example version with the current package version. Neither command creates a release. The first needs network access for cold Cargo and Go caches and the pinned public suffix sources. To use an offline source cache, set `VELORA_PSL_CACHE` to a directory with the exact `public_suffix_list.dat`, `LICENSE` and `gen.go` checked by [include-source.ps1](../compliance/go/include-source.ps1). The second rebuilds without downloading dependencies. Its `-SmokeTest` option is restricted to hosted Windows runners.
 
 ## Client trust and recovery
 

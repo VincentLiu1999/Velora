@@ -1,12 +1,22 @@
 # Third-party notices
 
-Velora is licensed under [GNU GPL version 3 only](LICENSE). The following notices identify the direct dependencies of the current source tree and the embedded Go runtime. Their original copyrights and licenses remain in force. This is not a complete notice bundle for binary redistribution; see the [release requirements](docs/core-integration.md#licensing-and-distribution-review).
+Velora is licensed under [GNU GPL version 3 only](LICENSE). Third-party copyrights and licenses remain in force. Keep the version-matched source and licenses ZIPs with the binary; this overview is not a substitute for either attachment. See the [release requirements](docs/core-integration.md#licensing-and-distribution-review).
+
+In the licenses ZIP, `DEPENDENCIES.json` maps reviewed versions and scopes to the packaged notices. `RELEASE.json` identifies the same build in both ZIPs. Preserve file headers, modification notices and these additional records:
+
+- [Go modules and embedded data](compliance/go/REVIEW.md), [additional notices](compliance/go/NOTICES.md) and the [module inventory](compliance/go/modules.json). The public suffix list and generator sources are in `runtime-sources/publicsuffix/` in the source ZIP.
+- [Windows build, runtime and artwork](compliance/windows/REVIEW.md), [Cargo license selections](compliance/windows/graph.json) and [supplemental Rust attribution](compliance/rust/README.md). Metadata-only pins do not represent linked libraries.
+- `COPYRIGHT-library.html`, `rust-toolchain/`, `go/` and `go-runtime/` in the licenses ZIP cover standard-library notices. The source ZIP includes reference sources under `runtime-sources/` and build instructions in `BUILD-OFFLINE.md`.
 
 ## Mihomo (default build)
 
 [MetaCubeX/mihomo v1.19.36](https://github.com/MetaCubeX/mihomo/tree/d3dadabf36a8bc9b957f3b023e2b41d47cc17cd0) is distributed under the [GNU General Public License v3](https://github.com/MetaCubeX/mihomo/blob/d3dadabf36a8bc9b957f3b023e2b41d47cc17cd0/LICENSE). The [GPL text](LICENSE) is included in this repository. Retain the notices of the upstream authors and contributors, including notices in individual files.
 
-Velora links the upstream Go module through its own [adapter](native/mihomo/main.go), not the upstream CLI. The [module manifest](native/mihomo/go.mod) mirrors upstream's protobuf replacement. The build sets the embedded version string at link time. Builds without default features omit Mihomo and the Go runtime.
+Velora links a modified Go module through its own [adapter](native/mihomo/main.go), not the upstream CLI. The [module manifest](native/mihomo/go.mod) mirrors upstream's protobuf replacement. The [preparation script](compliance/go/prepare.ps1) excludes optional backends and substitutes explicit errors for unavailable OpenVPN, Wintun and Hysteria2 realm functionality. The embedded version identifies the upstream base. Builds without default features omit Mihomo and the Go runtime.
+
+**Juju ratelimit** (Copyright 2014 Canonical Ltd.) is included under LGPLv3 with a static-linking exception. See the [Go notices](compliance/go/NOTICES.md) and [GNU GPL v3](LICENSE).
+
+This software is based in part on the work of the Independent JPEG Group. See the [IJG terms](compliance/windows/IJG-9a-README.txt).
 
 ## Slint
 

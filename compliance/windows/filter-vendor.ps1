@@ -61,11 +61,12 @@ try {
             [IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($root)) -cne $vendor) { throw 'Invalid vendor folder.' }
         $manifest = Get-Content -LiteralPath $checksum -Raw | ConvertFrom-Json -AsHashtable
         if ($manifest.package -cne $item.checksum) { throw "Unreviewed Cargo archive for $id." }
-        if ($item.scope -ne 'metadata' -and $item.name -ne 'i-slint-common') { continue }
-
         # Cargo resolves inactive targets even offline. Preserve normalized manifests
         # and notices, but do not redistribute unrelated SDK bindings or test DLLs.
-        # The Slint font is gated to WebAssembly and QNX, not Windows.
+        # For active crates omit only audited non-Windows/test payloads. In
+        # particular, rustls-pki-types/src/data/*.der are compiled identifiers.
+        $omit = '^(icon_CLion\.svg|sharedfontique/Inter-VariableFont\.ttf|src/unversioned/transport/testdata/(cert|key)\.pem|(tests|examples)/.*\.(pem|der|ttf|bin|gz|png))$'
+        if ($item.scope -ne 'metadata' -and !($manifest.files.Keys -match $omit)) { continue }
         $files = [IO.Directory]::EnumerateFiles($root, '*', [IO.SearchOption]::AllDirectories)
         foreach ($path in @($files)) {
             $relative = [IO.Path]::GetRelativePath($root, $path).Replace('\','/')
@@ -73,7 +74,7 @@ try {
                 if ($relative -in 'Cargo.toml', '.cargo-checksum.json' -or
                     $relative -match '(^|/)(licen[cs]es?|copying|copyright|notices?|authors|patents|unlicense|ofl|legal)([-_./ ]|$)' -and
                     $relative -notmatch '\.(rs|h|c|m|cpp)$') { continue }
-            } elseif ($relative -cne 'sharedfontique/Inter-VariableFont.ttf') { continue }
+            } elseif ($relative -notmatch $omit) { continue }
             if (!$path.StartsWith("$root\", [StringComparison]::Ordinal) -or !$manifest.files.Contains($relative)) {
                 throw "Unexpected vendored file for $id."
             }

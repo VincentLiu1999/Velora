@@ -33,7 +33,7 @@ Choose **Download update**, then **Install and restart** to replace the portable
 
 ### Build on Windows
 
-Install Rustup with the x64 MSVC host, Visual Studio 2022 Build Tools with the MSVC v143 x64/x86 tools, and a Windows SDK. Rustup selects the pinned toolchain. Run these commands from the repository root in PowerShell:
+Install PowerShell 7.4 or newer (`pwsh`), Rustup with the x64 MSVC host, Visual Studio 2022 Build Tools with the MSVC v143 x64/x86 tools, and a Windows SDK. Rustup selects the pinned toolchain. After setting up Go and LLVM-MinGW as described below, run these commands from the repository root:
 
 ```powershell
 cargo build --locked --release
@@ -45,12 +45,10 @@ For the default build, add [Go 1.26.12](https://go.dev/dl/) and the `bin` direct
 ### Verify a change
 
 ```powershell
-cargo fmt --all --check
-cargo clippy --locked --release --all-targets -- -D warnings
-cargo test --locked --release
-cargo test --locked --release --no-default-features
-go -C native/mihomo test -mod=readonly ./...
+./scripts/ci.ps1
 ```
+
+This runs formatting checks, Go vet and tests, strict Clippy and tests in both Rust configurations, a locked release build and automation fixtures. Go checks and Cargo use an isolated, [filtered source tree](compliance/go/REVIEW.md), not the unmodified upstream module graph. For a release attachment, follow `BUILD-OFFLINE.md` inside the source ZIP instead.
 
 English messages live in the Slint components under `ui/`. Update `translations/zh-CN/LC_MESSAGES/velora.po` alongside any copy change. The catalog test checks single-line messages across all components. Verify both languages and themes, then reopen the app to check persistence.
 
@@ -123,7 +121,7 @@ Velora 是一款使用 Rust 和 Slint 构建的 Windows x64 原生桌面客户�
 
 ### 在 Windows 上构建
 
-安装默认使用 x64 MSVC 的 Rustup、包含 MSVC v143 x64/x86 工具的 Visual Studio 2022 Build Tools 和 Windows SDK。Rustup 会自动选择项目固定的工具链。在仓库根目录的 PowerShell 中执行：
+安装 PowerShell 7.4 或更高版本（`pwsh`）、默认使用 x64 MSVC 的 Rustup、包含 MSVC v143 x64/x86 工具的 Visual Studio 2022 Build Tools 和 Windows SDK。Rustup 会自动选择项目固定的工具链。按下文配置 Go 和 LLVM-MinGW 后，在仓库根目录执行：
 
 ```powershell
 cargo build --locked --release
@@ -135,12 +133,10 @@ cargo build --locked --release
 ### 验证变更
 
 ```powershell
-cargo fmt --all --check
-cargo clippy --locked --release --all-targets -- -D warnings
-cargo test --locked --release
-cargo test --locked --release --no-default-features
-go -C native/mihomo test -mod=readonly ./...
+./scripts/ci.ps1
 ```
+
+此命令执行格式检查、Go 静态检查和测试、两种 Rust 配置下的严格 Clippy 检查和测试、锁定依赖的发布构建以及自动化脚本测试。Go 检查与 Cargo 构建都使用隔离的[筛选后源码](compliance/go/REVIEW.md)，而非未经修改的上游模块。使用发布附件重建时，请改按源码压缩包内的 `BUILD-OFFLINE.md` 操作。
 
 英文源文案位于 `ui/` 下的 Slint 组件中。修改时同步更新 `translations/zh-CN/LC_MESSAGES/velora.po`。翻译测试会检查所有组件中的单行文案。请验证两种语言和主题，然后重新打开应用，确认偏好已保存。
 

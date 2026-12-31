@@ -27,6 +27,9 @@ try {
     Set-Content -LiteralPath "$source/native/mihomo/vendor/example.org/old/NOTICE.txt" -Value 'Go notice'
     Set-Content -LiteralPath "$crate/terms.txt" -Value 'Non-standard license name'
     Set-Content -LiteralPath "$crate/LICENSE-MIT" -Value 'MIT notice'
+    [void][IO.Directory]::CreateDirectory("$crate/docs")
+    Set-Content -LiteralPath "$crate/docs/ATTRIBUTION.md" -Value 'Artwork credits'
+    Set-Content -LiteralPath "$crate/copying.rs" -Value '// Not a license'
     $metadata = @{
         resolve = @{ root = 'app' }
         packages = @(
@@ -39,7 +42,8 @@ try {
     $result = $json | ConvertFrom-Json
     if (!$result.reviewRequired -or $result.missingNoticeFiles.Count -ne 1 -or
         $result.missingNoticeFiles[0] -ne 'example.org/unresolved@v0.2.0' -or
-        $result.rust[0].notices.Count -ne 2 -or $result.go[0].notices.Count -ne 1 -or
+        $result.rust[0].notices.Count -ne 3 -or $result.go[0].notices.Count -ne 1 -or
+        $result.rust[0].notices -cnotcontains 'rust/sample-1.0.0/docs/ATTRIBUTION.md' -or
         $json.Contains([IO.Path]::GetFileName($temp))) { throw 'Incorrect inventory or leaked local path.' }
     foreach ($file in $result.rust[0].notices + $result.go[0].notices) {
         if (!(Test-Path -LiteralPath (Join-Path $licenses $file) -PathType Leaf)) { throw 'Missing notice.' }
