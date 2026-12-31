@@ -1,6 +1,6 @@
-# Go distribution review — Velora v0.3.0, Windows x64
+# Go distribution review — Velora v0.4.0, Windows x64
 
-Reviewed 2026-12-31 for the **offline** profile only. This is an engineering inventory of the code and notices to distribute, not a grant of rights over upstream components. Keep [NOTICES.md](NOTICES.md), the source, the license attachment and the release's source-access instructions together.
+Reviewed 2026-12-31 for the **offline** core session and independent catalog readers. The adapter now directly uses the existing `go.yaml.in/yaml/v3` v3.0.5 pin (MIT and Apache-2.0; retain LICENSE and NOTICE), existing Mihomo option types and the Go standard HTTPS transport. No module version, replacement, exclusion or build tag changed. This is an engineering inventory of the code and notices to distribute, not a grant of rights over upstream components. Keep [NOTICES.md](NOTICES.md), the source, the license attachment and the release's source-access instructions together.
 
 ## Scope and evidence
 

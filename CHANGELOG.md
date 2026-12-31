@@ -1,10 +1,11 @@
 # Changelog / 更新日志
 
-## Unreleased / 尚未发布
+## 0.4.0 — Subscription and node catalog preview / 订阅与节点目录预览版
 
 ### English
 
-- Manage up to eight encrypted subscriptions or local catalogs, each with its own selection, name, refresh schedule and rollback point. Read existing single catalogs without fetching them.
+- Ship an unsigned Windows x64 preview with corresponding source, licenses and checksums. The embedded core stays offline; no traffic is forwarded or Windows proxy settings changed. Windows 10 is unverified.
+- Manage up to eight encrypted subscriptions or local catalogs, each with its own selection, name and rollback point. Read existing single catalogs without fetching them. Older development builds cannot open the new collection format.
 - Show provider-reported usage and UTC expiry. Support opt-in startup and interval updates, leaving removals, legacy upgrades and warnings for manual review.
 - Check selected Mihomo options, references and rule fields offline during preview. Do not activate configurations or test connections.
 - Encrypt inline node settings, including credentials, after confirmation. Detect parameter-only changes, upgrade older catalogs on request and restore the previous settings with the selection.
@@ -13,7 +14,8 @@
 
 ### 简体中文
 
-- 最多管理 8 份加密订阅或本地目录，分别保存选择、名称、更新计划和回退记录。读取已有单目录无需下载。
+- 发布未签名的 Windows x64 预览版，并提供对应源码、许可证和校验清单。内嵌内核仍离线运行，不转发流量或修改 Windows 代理设置。尚未验证 Windows 10。
+- 最多管理 8 份加密订阅或本地目录，分别保存选择、名称和回退记录。读取已有单目录无需下载。旧开发版无法打开新版集合格式。
 - 显示服务商提供的流量用量和 UTC 到期时间。可单独开启启动更新及定时更新，节点移除、旧版补全和兼容性警告留待手动核对。
 - 预览时离线检查部分 Mihomo 选项、引用和规则字段，不启用配置或测试连接。
 - 确认后加密保存内联节点参数（含凭据），识别仅参数发生变化的节点。旧目录可手动补全参数，回退时一并恢复参数与节点选择。

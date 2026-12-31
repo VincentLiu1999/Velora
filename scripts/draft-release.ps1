@@ -13,7 +13,27 @@ $existing = @(gh api --paginate "repos/$repo/releases?per_page=100" --jq '.[].ta
 if ($existing -contains $tag -or (git tag --list $tag)) { throw 'Tag or draft already exists; inspect it manually' }
 $names = @(Get-ReleaseNames $Version) + 'SHA256SUMS.txt'
 $assets = @($names | ForEach-Object { Join-Path $Directory $_ })
-$description = if ($Version -ceq '0.3.0') {
+$description = if ($Version -ceq '0.4.0') {
+    @'
+### Subscriptions and node catalogs / 订阅与节点目录
+
+Open **Subscriptions → Import link** or **Import YAML**. Preview changes, save up to eight catalogs, switch nodes and restore the previous version of each catalog. Provider usage and UTC expiry appear when supplied. Use trusted HTTPS links or UTF-8 YAML with inline `proxies` (up to 1 MiB and 512 nodes). Base64 lists and provider-only documents are not supported.
+
+Velora contacts providers directly on request. **Auto-update is off by default** and can be enabled per link at startup or every 1, 6, 12 or 24 hours while open. Removals, missing old parameters and check warnings require manual review. Windows account encryption protects saved links and node settings, including credentials. Keep links private. Earlier development builds cannot read the new collection after saving.
+
+Mihomo v1.19.36 checks selected fields and references offline. **No configuration is activated, no traffic is routed and no Windows proxy settings are changed.** A check is not a connection test. Activity charts remain samples. Windows 10 has not been verified.
+
+进入「订阅 → 导入链接」或「导入 YAML」，预览变更后保存。最多管理 8 份目录，支持切换节点和独立恢复上一版。服务商提供用量和到期时间时会自动显示，时间为 UTC。请使用可信 HTTPS 链接或含内联 `proxies` 的 UTF-8 YAML（最多 1 MiB、512 个节点）。不支持 Base64 分享列表或仅含远程提供者的配置。
+
+Velora 按请求直连服务商。**自动更新默认关闭**，可按链接选择启动时更新，或运行期间每隔 1、6、12、24 小时更新。节点移除、旧参数缺失和检查警告需要手动核对。链接与节点参数（含凭据）使用当前 Windows 账户加密保存。请勿分享订阅链接。保存新格式后，旧开发版无法读取。
+
+内嵌 Mihomo v1.19.36 离线检查部分字段与引用。**不启用导入的配置、不代理流量、不修改 Windows 代理设置。** 离线检查不等于连通性测试，活动图表仍为示例。尚未验证 Windows 10。
+
+Includes Juju ratelimit (Copyright 2014 Canonical Ltd.) under LGPLv3 with a static-linking exception; see `compliance/go/NOTICES.md` and `LICENSE` in the licenses ZIP. This software is based in part on the work of the Independent JPEG Group.
+
+本版包含 Juju ratelimit（Copyright 2014 Canonical Ltd.），采用附静态链接例外的 LGPLv3 许可。详见许可压缩包内的 `compliance/go/NOTICES.md` 和 `LICENSE`。本软件部分基于 Independent JPEG Group 的工作。
+'@
+} elseif ($Version -ceq '0.3.0') {
     @'
 ### Embedded Mihomo preview / 内嵌内核预览版
 

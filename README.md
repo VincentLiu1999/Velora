@@ -9,9 +9,9 @@
 
 ## English
 
-Velora is a native Windows x64 desktop client built with Rust and Slint. **0.3.0 is an unsigned embedded-core preview.** It runs Mihomo with an offline configuration. It does not route traffic, download subscriptions or change Windows proxy settings. Windows 10 has not been verified for this preview.
+Velora is a native Windows x64 desktop client built with Rust and Slint. **[0.4.0](https://github.com/VincentLiu1999/Velora/releases/tag/v0.4.0) is an unsigned subscription and node catalog preview.** The embedded Mihomo session stays offline. Velora does not route traffic or change Windows proxy settings. Windows 10 has not been verified for this preview.
 
-**In development, not in the 0.3.0 download:** In the default build, open **Subscriptions → Import link**. Paste a trusted Clash/Mihomo HTTPS subscription and choose **Fetch preview**. Review the nodes and choose **Save catalog** or **Cancel**. Use **Update now** to check the saved link manually. **Change link** previews a replacement; **Import YAML** reads a local file instead. Both inputs require UTF-8 YAML with an inline `proxies` list (up to 1 MiB, 512 nodes). Base64 share lists and provider-only profiles are not supported.
+In the default build, open **Subscriptions → Import link**. Paste a trusted Clash/Mihomo HTTPS subscription and choose **Fetch preview**. Review the nodes and choose **Save catalog** or **Cancel**. Use **Update now** to check the saved link manually. **Change link** previews a replacement; **Import YAML** reads a local file instead. Both inputs require UTF-8 YAML with an inline `proxies` list (up to 1 MiB, 512 nodes). Base64 share lists and provider-only profiles are not supported.
 
 Velora contacts providers directly on request or on a schedule you enable. Use a public HTTPS URL without user info or fragments. Cross-origin redirects are blocked. Treat the URL like a password: never include it in screenshots or issues. Confirming saves the link, selection and all inline node fields **including credentials** with Windows account encryption under `%LOCALAPPDATA%\Velora\catalog-v1.dat`. Names are visible on screen. The raw response and other top-level sections are not saved. Velora does not apply the configuration or test nodes.
 
@@ -22,9 +22,9 @@ Use **Add link** or **Add YAML** to keep up to eight catalogs. **Change link** a
 - **Usage and expiry** come from the provider's `Subscription-Userinfo` header, not local measurements. Usage is upload plus download, in decimal units. Expiry is in UTC. Missing information appears as unknown. A change to these figures alone does not consume the rollback point.
 - **Auto-update** is off by default for each link. Enable a check at startup, every 1, 6, 12 or 24 hours while open, or both. Even inactive subscriptions with permission can update. Eligible changes are saved automatically. Removals, missing old parameters and compatibility warnings require **Update now** for manual review. Errors or cancellation keep the saved catalog.
 - **Mihomo offline check** uses the embedded version's option types to check inline nodes, static references and selected configuration fields. A partial check means some sections or options were not examined. This is not full validation or a connectivity test.
-- **Nodes** and **Overview** share the selection. Updates keep the selected name if possible, otherwise select the first node. **Restore previous** recovers the last source, settings and selection. Restoring or replacing the source disables its schedule. See [limits and recovery](docs/core-integration.md#local-catalog-development-builds).
+- **Nodes** and **Overview** share the selection. Updates keep the selected name if possible, otherwise select the first node. **Restore previous** recovers the last source, settings and selection. Restoring or replacing the source disables its schedule. See [limits and recovery](docs/core-integration.md#local-catalog).
 
-### Try the preview
+### Try the sample pages before importing a catalog
 
 1. Start on **Overview**. Switch the traffic chart between one and five minutes, or open a summary card. All numbers and events are examples, not measurements.
 2. In **Subscriptions**, choose Aurora or Horizon. Open **Nodes**, pick a city, then return to **Overview**. Changing the subscription selects the first node in its list.
@@ -75,7 +75,7 @@ Copyright © 2026 Velora contributors. You may redistribute and modify Velora un
 
 ### Roadmap
 
-**Preview:** v0.3.0 adds offline validation of embedded Mihomo to the six sample pages from [v0.2.0](https://github.com/VincentLiu1999/Velora/releases/tag/v0.2.0). See the [changelog](CHANGELOG.md) for details. The milestones below are plans, not release dates.
+**Preview:** v0.4.0 adds encrypted catalogs, subscription updates, persistent node selection and rollback to the offline core in [v0.3.0](https://github.com/VincentLiu1999/Velora/releases/tag/v0.3.0). See the [changelog](CHANGELOG.md) for details. Future milestones are plans, not release dates.
 
 #### v0.3.0 — Core integration review and validation
 
@@ -88,11 +88,10 @@ The Windows x64 preview links Mihomo into Velora. See the [dependency, correspon
 
 **Acceptance:** Licensing and architecture decisions are documented. Tests demonstrate accurate status, responsive controls, resource cleanup and unchanged Windows proxy settings. UI simulations alone do not qualify for release.
 
-#### Planned milestones after v0.3.0
+#### Planned milestones after v0.4.0
 
 | Version | Steps in order | Acceptance check |
 | --- | --- | --- |
-| v0.4.0 · Profiles and nodes | Validate a local profile, preview subscription changes, then support node selection and rollback. | A failed import preserves the last valid profile. A successful selection agrees across pages after restart. |
 | v0.5.0 · Windows and tray | Add tray controls, explain the proposed proxy change, then offer explicit enable, disable and restore actions. | Cancel leaves Windows unchanged. Restore preserves unrelated changes made by other apps. |
 | v0.6.0 · Live activity | Distinguish live and sample views, display rates and totals, then add bounded connection and log histories. | Compare against known byte counts. Check disconnects, filter results, history limits and redaction of private data. |
 | v0.7.0 · Rules and configuration | Add validation, preview changes, then allow users to apply or revert them. | Invalid edits identify the problem without replacing working settings. Revert restores the previous configuration. |
@@ -110,9 +109,9 @@ The Windows x64 preview links Mihomo into Velora. See the [dependency, correspon
 
 ## 简体中文
 
-Velora 是一款使用 Rust 和 Slint 构建的 Windows x64 原生桌面客户端。**0.3.0 是未签名的内嵌内核预览版**，使用离线配置运行 Mihomo，不代理流量、不下载订阅，也不更改 Windows 系统代理。本预览版尚未在 Windows 10 上验证。
+Velora 是一款使用 Rust 和 Slint 构建的 Windows x64 原生桌面客户端。**[0.4.0](https://github.com/VincentLiu1999/Velora/releases/tag/v0.4.0) 是未签名的订阅与节点目录预览版**。内嵌 Mihomo 会话仍离线运行，不代理流量，也不更改 Windows 系统代理。本预览版尚未在 Windows 10 上验证。
 
-**开发中，0.3.0 下载版不包含此功能：** 使用默认构建进入「订阅 → 导入链接」，粘贴可信的 Clash/Mihomo HTTPS 订阅，点击「获取预览」，核对节点后选择「保存目录」或「取消」。通过「立即更新」手动检查已保存的订阅。「更换链接」可预览新订阅，也可用「导入 YAML」读取本地文件。两种方式均要求含内联 `proxies` 列表的 UTF-8 YAML（不超过 1 MiB、512 个节点）。不支持 Base64 分享列表或仅含远程提供者的配置。
+使用默认构建进入「订阅 → 导入链接」，粘贴可信的 Clash/Mihomo HTTPS 订阅，点击「获取预览」，核对节点后选择「保存目录」或「取消」。通过「立即更新」手动检查已保存的订阅。「更换链接」可预览新订阅，也可用「导入 YAML」读取本地文件。两种方式均要求含内联 `proxies` 列表的 UTF-8 YAML（不超过 1 MiB、512 个节点）。不支持 Base64 分享列表或仅含远程提供者的配置。
 
 仅在你主动请求或按你启用的计划直连服务商。请使用不含用户信息或片段的公网 HTTPS 链接，不支持跨源跳转。订阅链接相当于密码，不要在截图或问题报告中包含它。确认后，链接、节点选择和所有内联节点字段（**含凭据**）将用当前 Windows 账户加密，保存在 `%LOCALAPPDATA%\Velora\catalog-v1.dat`。名称会显示在屏幕上，不保存响应原文或其他顶层配置。不会启用配置，也不测试节点。
 
@@ -123,9 +122,9 @@ Velora 是一款使用 Rust 和 Slint 构建的 Windows x64 原生桌面客户�
 - **用量和到期时间**来自服务商的 `Subscription-Userinfo` 响应头，不是本地统计。用量为上传与下载之和，采用十进制单位。到期时间以 UTC 显示，信息缺失时显示未知。仅更新这些数字不会占用回退记录。
 - **自动更新**按链接单独设置，默认关闭。可选择在启动时、运行期间每隔 1、6、12 或 24 小时更新，也可以同时开启。已获授权的非当前订阅也能更新。符合条件的变更会自动保存；遇到节点移除、缺少旧参数或兼容性警告时需点「立即更新」手动核对。失败或取消会保留原目录。
 - **Mihomo 离线检查**使用内嵌版本的选项类型，检查内联节点、静态引用及部分配置字段。「部分检查」表示有未检查的配置段或选项。它不等同于完整验证或连通性测试。
-- 「节点」与「概览」共享选择。更新时优先保留同名节点，否则选择首项。「恢复上一版」可恢复上一次的来源、参数和节点选择。恢复或更换来源后，该目录的自动更新会关闭。详见[限制与恢复说明](docs/core-integration.md#local-catalog-development-builds)。
+- 「节点」与「概览」共享选择。更新时优先保留同名节点，否则选择首项。「恢复上一版」可恢复上一次的来源、参数和节点选择。恢复或更换来源后，该目录的自动更新会关闭。详见[限制与恢复说明](docs/core-integration.md#local-catalog)。
 
-### 体验预览版
+### 导入目录前体验示例页面
 
 1. 在「概览」中切换 1 分钟和 5 分钟流量图，或点击摘要卡片。所有数值和事件均为示例，并非实测结果。
 2. 在「订阅」中选择 Aurora 或 Horizon，进入「节点」选择城市，返回「概览」查看结果。切换订阅时会选中新列表的第一个节点。
@@ -176,7 +175,7 @@ cargo build --locked --release
 
 ### 开发路线
 
-**预览版：** v0.3.0 在 [v0.2.0](https://github.com/VincentLiu1999/Velora/releases/tag/v0.2.0) 六个交互示例页面的基础上增加内嵌 Mihomo 离线验证。详见[更新日志](CHANGELOG.md)。以下版本均为计划，不承诺发布日期。
+**预览版：** v0.4.0 在 [v0.3.0](https://github.com/VincentLiu1999/Velora/releases/tag/v0.3.0) 的离线内核基础上增加加密目录、订阅更新、节点选择持久化和回退。详见[更新日志](CHANGELOG.md)。后续版本均为计划，不承诺发布日期。
 
 #### v0.3.0 — 内核集成评估与验证
 
@@ -189,11 +188,10 @@ Windows x64 预览版已将 Mihomo 直接链接到 Velora 进程中。详见[依
 
 **验收标准：** 许可和架构决策有记录，实测状态准确、控件响应正常、退出后资源已释放，且 Windows 系统代理设置保持不变。仅通过模拟界面测试不能发布本阶段版本。
 
-#### v0.3.0 之后的计划
+#### v0.4.0 之后的计划
 
 | 版本 | 开发步骤（按顺序） | 验收标准 |
 | --- | --- | --- |
-| v0.4.0 · 配置与节点 | 校验本地配置，预览订阅变更，再支持节点选择和回滚。 | 导入失败时保留上次有效配置；选择成功后重启，各页显示一致。 |
 | v0.5.0 · Windows 与托盘 | 添加托盘控件，说明拟修改的代理设置，再提供明确的启用、停用和恢复操作。 | 取消操作不改变系统设置；恢复时保留其他应用所做的无关更改。 |
 | v0.6.0 · 实时活动 | 区分实时和示例视图，展示速率与累计流量，再为连接和日志历史设置容量上限。 | 用已知字节数核对结果，验证断连、筛选、历史容量上限和隐私数据脱敏。 |
 | v0.7.0 · 规则与配置 | 增加校验和变更预览，再支持应用或撤销更改。 | 无效编辑会明确指出问题，不覆盖可用设置；撤销可恢复上一份配置。 |

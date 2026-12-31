@@ -18,7 +18,7 @@ Velora links a modified Go module through its own [adapter](native/mihomo/main.g
 
 This software is based in part on the work of the Independent JPEG Group. See the [IJG terms](compliance/windows/IJG-9a-README.txt).
 
-## Local catalog (default development build)
+## Local catalog (default build)
 
 The catalog directly uses two existing Windows runtime dependencies. Preserve the MIT and Apache-2.0 texts and attribution in `go/go.yaml.in/yaml/v3/LICENSE` and `NOTICE` for [go-yaml v3.0.5](https://pkg.go.dev/go.yaml.in/yaml/v3@v3.0.5). For [windows-sys 0.61.2](https://crates.io/crates/windows-sys/0.61.2), retain the MIT license selected from `MIT OR Apache-2.0`. The Windows common dialog and Data Protection API are supplied by the OS.
 

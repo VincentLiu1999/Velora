@@ -1,6 +1,6 @@
 # In-process core decision
 
-Scope: v0.3.0 offline validation preview. This design record is not release approval.
+Scope: v0.4.0 subscription catalog preview and offline core session. This design record is not release approval.
 
 ## Process and data boundary
 
@@ -8,7 +8,7 @@ Velora must own one in-process library session. Do not ship, extract or launch a
 
 The library shares Velora's permissions, memory and failure domain. The interface is not a sandbox. A fatal native fault can terminate the whole application; only a recoverable return can be reported to a still-running UI. A Rust panic boundary does not contain a foreign exception, process abort or hung library. Before enabling a backend, require bounded initialization and cancellation, safe repeated initialization, a documented shutdown guarantee and a review of process-global runtime state.
 
-For v0.3.0, allow only a fixed validation configuration. Do not accept user profiles, environment overrides, shell hooks, credentials, subscription URLs, node selections or network logs. Do not enable traffic listeners, controller endpoints, downloads, DNS interception, TUN, Windows proxy changes or Windows sign-in startup. Preferences remain separate. Any required scratch space must be user-local, documented and reclaimed. No component may communicate completion by fabricating measurements.
+The core session accepts only a fixed validation configuration. Never pass user profiles, environment overrides, shell hooks, credentials, subscription URLs, node selections or network logs to the executor. Do not enable traffic listeners, controller endpoints, core downloads, DNS interception, TUN, Windows proxy changes or Windows sign-in startup. The catalog reader and app updater are separate from the core. Any required scratch space must be user-local, documented and reclaimed. No component may communicate completion by fabricating measurements.
 
 ## Lifecycle contract
 
@@ -28,7 +28,7 @@ The two session calls accept no configuration, addresses, paths or callbacks. Bo
 
 Startup is synchronous on the worker. Cancellation is checked around the native call; it cannot preempt Go initialization or a stuck foreign function. A stop received during initialization suppresses late readiness. There is no independent server loop to monitor: the worker sleeps on the stop channel, and checks for unexpected suspension at teardown. Shutdown suspends the tunnel, calls the executor's cleanup and detaches the in-memory tunnel, rules, proxies and sniffer. A successful stop means session teardown, **not** unloading the library. Go runtime threads and process-global package state (including Mihomo's statistics ticker) persist until process exit. Upstream package initialization can inspect host defaults such as the home directory; they are not sources for the validation profile.
 
-## Local catalog (development builds)
+## Local catalog
 
 The default build includes two readers separate from the session calls. `VeloraProfile` consumes a bounded local buffer. `VeloraSubscription` fetches one authorized URL and passes the body to the same structural reader in memory. The result is private JSON (`nodes`, `issues`, optional `usage`, at most 4 MiB, potentially containing credentials) or a numeric failure. The UI receives display names, types, selection, counts, change indicators, formatted usage and summary flags, not node settings. Neither reader feeds the document to the executor, registers a provider, evaluates rules or changes the lifecycle of a session. The UI-only build does not load or modify the saved collection.
 

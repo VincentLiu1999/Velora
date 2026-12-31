@@ -29,7 +29,7 @@ try {
     if (!(Test-Path $env:GITHUB_OUTPUT)) { throw 'Manual package not scheduled' }
     Remove-Item -LiteralPath $env:GITHUB_OUTPUT
     foreach ($bad in 'v1.0.0','0.2.0-beta','1.02.3','../0.1.2',"1.2.3`n") { Assert-Rejected { Get-ReleaseNames $bad } }
-    $version = '98765.2.3'
+    $version = '0.4.0'
     $files = @(Get-ReleaseNames $version)
     [IO.File]::WriteAllText((Join-Path $dir $files[0]), 'test exe')
     foreach ($i in 1,2) {
@@ -53,8 +53,15 @@ try {
     # Exercise publishing logic with a local CLI double only. No repository token is used.
     $env:GITHUB_REPOSITORY = 'VincentLiu1999/Velora'
     $env:GITHUB_REF = 'refs/heads/main'
+    $env:GITHUB_RUN_ID = '123456789'
     $env:GITHUB_STEP_SUMMARY = Join-Path $dir 'summary'
     $fixture = @{ created = 0; existing = $false }
+    # Keep the draft fixture independent of the real tag after publication.
+    function git {
+        if (($args -join ' ') -ceq 'tag --list v0.4.0') { return }
+        if (($args -join ' ') -ceq 'rev-parse HEAD') { return $env:GITHUB_SHA }
+        throw 'Unexpected Git command in draft fixture'
+    }
     function gh {
         switch ("$($args[0]) $($args[1])") {
             'api --paginate' {
@@ -66,6 +73,9 @@ try {
             }
             'release create' {
                 if ($args -cnotcontains '--draft' -or $args -cnotcontains '--prerelease' -or $args -cnotcontains $env:GITHUB_SHA) { throw 'Draft safety flags missing' }
+                foreach ($phrase in 'actions/runs/123456789)', 'Unsigned', '未签名', 'Auto-update is off by default', '自动更新默认关闭', 'Juju ratelimit', 'Independent JPEG Group', $files[1], $files[2]) {
+                    if (!$args[-1].Contains($phrase)) { throw 'Missing preview notes or attribution' }
+                }
                 $fixture.created++
                 return
             }

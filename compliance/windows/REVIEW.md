@@ -1,11 +1,15 @@
 # Windows x64 dependency and artwork review
 
-Scope: Velora 0.3.0, `x86_64-pc-windows-msvc`, Rust 1.101.0, 2026-12-31.
+Scope: Velora 0.4.0, `x86_64-pc-windows-msvc`, Rust 1.101.0, 2026-12-31.
 This is a release engineering record, not a legal opinion. It covers the Rust
 dependency graph, artwork and Windows build support. Go module review is separate.
 Distribute the license and source attachments alongside the executable.
 
 ## Rust dependency decisions
+
+The catalog now directly uses the existing `windows-sys` 0.61.2 runtime pin
+under MIT for the system file picker, local file checks and user DPAPI.
+Windows supplies these APIs. No new crate pins or artwork were added.
 
 [graph.json](graph.json) records all 556 locked crates.io package identities,
 their original archive SHA-256, declared expression, chosen terms and scope.
