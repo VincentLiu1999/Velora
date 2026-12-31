@@ -8,7 +8,7 @@ publish = false
 
 [features]
 default = ["mihomo"]
-mihomo = []
+mihomo = ["dep:windows-sys"]
 
 [dependencies]
 semver = "1.0.28"
@@ -20,6 +20,10 @@ slint = { version = "=1.19.1", default-features = false, features = [
 ] }
 sys-locale = "0.3.2"
 ureq = { version = "3.6.1", default-features = false, features = ["native-tls-no-default", "win-system-proxy"] }
+windows-sys = { version = "0.61.2", optional = true, features = [
+    "Win32_Foundation", "Win32_Security_Cryptography", "Win32_Storage_FileSystem",
+    "Win32_UI_Controls_Dialogs", "Win32_UI_Input_KeyboardAndMouse", "Win32_System_WindowsProgramming",
+] }
 
 [build-dependencies]
 slint-build = "=1.19.1"

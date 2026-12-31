@@ -4,6 +4,10 @@ mod install;
 mod preferences;
 #[cfg(test)]
 mod preview_tests;
+#[cfg(feature = "mihomo")]
+mod profile_windows;
+#[cfg(feature = "mihomo")]
+mod profiles;
 mod units;
 mod update_ui;
 mod updates;
@@ -110,6 +114,8 @@ fn main() -> Result<(), slint::PlatformError> {
         .map(|text| Preferences::parse(&text))
         .unwrap_or_default();
     apply(&window, preferences);
+    #[cfg(feature = "mihomo")]
+    profiles::setup(&window);
     setup_core(&window);
     update_ui::setup(&window);
     let weak = window.as_weak();

@@ -1,5 +1,6 @@
 import { Action, Caption, Colors, Heading, Label, Meter } from "controls.slint";
 import { Preview } from "preview.slint";
+import { Feedback, ImportButton, Profiles } from "profiles.slint";
 
 component Choice inherits Action {
     in property <bool> selected;
@@ -64,9 +65,14 @@ export component Nodes inherits VerticalLayout {
 export component Subscriptions inherits VerticalLayout {
     alignment: start;
     spacing: 16px;
-    Caption { text: @tr("Choose a sample subscription to change the available nodes."); }
+    HorizontalLayout {
+        height: 39px; spacing: 8px;
+        if Profiles.message == "": Caption { text: @tr("Choose a sample subscription to change the available nodes."); horizontal-stretch: 1; }
+        if Profiles.message != "": Feedback { horizontal-stretch: 1; }
+        if Profiles.available && !Profiles.busy: ImportButton {}
+    }
     for plan[i] in Preview.plans: Choice {
-        height: min(165px, root.height * 0.35);
+        height: min(165px, root.height * 0.32);
         label: plan.name;
         selected: i == Preview.plan-index;
         activated => { Preview.select-plan(i); }

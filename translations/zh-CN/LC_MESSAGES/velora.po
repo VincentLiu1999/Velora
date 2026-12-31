@@ -306,3 +306,84 @@ msgstr "包含预发布版本"
 
 msgid "Checks send the app version to GitHub. Downloads and installation require your approval."
 msgstr "检查时会向 GitHub 发送应用版本号。下载和安装均需你确认。"
+
+msgid "Offline · No traffic routed"
+msgstr "离线目录 · 不代理流量"
+
+msgid "Sample activity · No traffic routed"
+msgstr "活动数据为示例 · 不代理流量"
+
+msgid "Local catalog"
+msgstr "本地节点目录"
+
+msgid "Reading local YAML…"
+msgstr "正在读取本地 YAML…"
+
+msgid "Choose a readable YAML file on a local drive."
+msgstr "请选择本地磁盘上可读取的 YAML 文件。"
+
+msgid "Use a simpler file, up to 1 MiB and 512 nodes."
+msgstr "请简化配置，文件不超过 1 MiB，节点不超过 512 个。"
+
+msgid "Use an inline proxies list with supported node types."
+msgstr "请使用内含 proxies 列表且节点类型受支持的配置。"
+
+msgid "Invalid YAML or node fields. Check names, types, servers and ports."
+msgstr "YAML 或节点字段无效，请检查名称、类型、服务器和端口。"
+
+msgid "Could not save. Your catalog is unchanged."
+msgstr "保存失败，原目录未更改。"
+
+msgid "Cannot open the saved catalog. Import is disabled to protect it."
+msgstr "无法打开原目录。为避免覆盖，已停用导入。"
+
+msgid "Import YAML"
+msgstr "导入 YAML"
+
+msgid "Previous"
+msgstr "上一页"
+
+msgid "Next"
+msgstr "下一页"
+
+msgid "Finish the import in Subscriptions before choosing a node."
+msgstr "请先在「订阅」中确认或取消导入，再选择节点。"
+
+msgid "Review catalog"
+msgstr "预览目录变更"
+
+msgid "Added"
+msgstr "新增"
+
+msgid "Removed"
+msgstr "移除"
+
+msgid "Type changed"
+msgstr "类型变化"
+
+msgid "Unchanged"
+msgstr "未变更"
+
+msgid "Only node names and types are compared and saved. No connection test."
+msgstr "仅比较和保存节点名称与类型，不测试连接。"
+
+msgid "After import:"
+msgstr "导入后选中："
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Save catalog"
+msgstr "保存目录"
+
+msgid "Encrypted for this Windows account. The original YAML is not saved."
+msgstr "使用当前 Windows 账户加密保存，不保留原始 YAML。"
+
+msgid "Restore previous"
+msgstr "恢复上一版"
+
+msgid "Clear catalog"
+msgstr "清除目录"
+
+msgid "Clear the saved catalog and its backup, and return to samples?"
+msgstr "清除已保存的目录和备份，并返回示例数据？"

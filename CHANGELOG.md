@@ -1,5 +1,15 @@
 # Changelog / 更新日志
 
+## Unreleased / 尚未发布
+
+### English
+
+- Preview local YAML node names and types, confirm changes, select a node across pages and restore the previous catalog. Protect both snapshots with Windows user encryption. The offline core does not use imported data.
+
+### 简体中文
+
+- 预览本地 YAML 节点名称和类型，确认变更，跨页面选择节点并可恢复上一版目录。两版目录均使用 Windows 用户账户加密。离线内核不使用导入的数据。
+
 ## 0.3.0 — Embedded core preview / 内嵌内核预览版
 
 ### English

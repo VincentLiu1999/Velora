@@ -11,6 +11,10 @@
 
 Velora is a native Windows x64 desktop client built with Rust and Slint. **0.3.0 is an unsigned embedded-core preview.** It runs Mihomo with an offline configuration. It does not route traffic, download subscriptions or change Windows proxy settings. Windows 10 has not been verified for this preview.
 
+**In development, not in the 0.3.0 download:** In a default build from this branch, choose **Subscriptions → Import YAML**. Select a local UTF-8 YAML file with an inline `proxies` list (up to 1 MiB, 512 nodes). Review names and types, then save or cancel. **Nodes** and **Overview** share your selection across restarts. A replacement keeps the selected name when possible, otherwise selects the first entry. **Restore previous** rolls back one replacement, including its selection. **Clear catalog** removes both snapshots after confirmation.
+
+This is an offline catalog, not a working connection profile. Only names, types and selection are saved under `%LOCALAPPDATA%\Velora\catalog-v1.dat` using Windows account encryption. Node names are visible on screen; avoid private labels. No provider fetch, credential validation, latency test or configuration activation occurs. See [limits and recovery](docs/core-integration.md#local-catalog-development-builds).
+
 ### Try the preview
 
 1. Start on **Overview**. Switch the traffic chart between one and five minutes, or open a summary card. All numbers and events are examples, not measurements.
@@ -98,6 +102,10 @@ The Windows x64 preview links Mihomo into Velora. See the [dependency, correspon
 ## 简体中文
 
 Velora 是一款使用 Rust 和 Slint 构建的 Windows x64 原生桌面客户端。**0.3.0 是未签名的内嵌内核预览版**，使用离线配置运行 Mihomo，不代理流量、不下载订阅，也不更改 Windows 系统代理。本预览版尚未在 Windows 10 上验证。
+
+**开发中，0.3.0 下载版不包含此功能：** 从本分支按默认配置构建后，进入「订阅 → 导入 YAML」，选择内含 `proxies` 列表的本地 UTF-8 YAML 文件（不超过 1 MiB、512 个节点）。预览名称和类型后可保存或取消。「节点」与「概览」共享选择，重启后保留。替换目录时优先保留同名节点，否则选择首项。「恢复上一版」可回退一次替换及当时的选择；「清除目录」经确认后清除两版记录。
+
+这是离线目录，不是可连接的代理配置。仅将名称、类型和选择用当前 Windows 账户加密，保存在 `%LOCALAPPDATA%\Velora\catalog-v1.dat`。节点名称会显示在屏幕上，请勿在名称中包含隐私信息。不拉取远程节点、不验证凭据、不测速，也不启用导入的配置。详见[限制与恢复说明](docs/core-integration.md#local-catalog-development-builds)。
 
 ### 体验预览版
 

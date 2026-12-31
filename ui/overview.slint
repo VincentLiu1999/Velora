@@ -1,5 +1,6 @@
 import { Action, Caption, Card, Colors, Divider, Heading, Label, Meter, Segments } from "controls.slint";
 import { Preview, Speed } from "preview.slint";
+import { Profiles } from "profiles.slint";
 
 component Hero inherits Rectangle {
     border-radius: 18px;
@@ -9,13 +10,13 @@ component Hero inherits Rectangle {
         padding-left: 28px;
         spacing: 9px;
         alignment: center;
-        Label { text: @tr("Selected node") + "   /   " + Preview.plan.name; color: #d4d9ff; font-weight: 500; }
+        Label { text: @tr("Selected node") + "   /   " + (Profiles.active ? Profiles.title : Preview.plan.name); color: #d4d9ff; font-weight: 500; }
         HorizontalLayout {
             height: 42px;
             alignment: start;
             spacing: 15px;
-            Label { text: Preview.node.name; font-size: 32px; font-weight: 700; color: white; }
-            Label { text: Preview.node.latency + " ms"; color: #b4f6ee; font-weight: 600; font-size: 16px; }
+            Label { text: Profiles.active ? Profiles.current-name : Preview.node.name; max-width: root.width - 56px; font-size: 32px; font-weight: 700; color: white; }
+            if !Profiles.active: Label { text: Preview.node.latency + " ms"; color: #b4f6ee; font-weight: 600; font-size: 16px; }
         }
         Rectangle { height: 2px; }
         Action {
@@ -134,9 +135,9 @@ export component Overview inherits VerticalLayout {
             Shortcut {
                 page: 2;
                 vertical-stretch: 1;
-                Label { text: Preview.plan.name; font-size: 22px; font-weight: 650; vertical-stretch: 1; }
-                Meter { fraction: Preview.plan.used / Preview.plan.limit; }
-                Caption { text: Preview.format-quota(Preview.plan.used, Preview.plan.limit); height: 19px; }
+                Label { text: Profiles.active ? Profiles.title : Preview.plan.name; font-size: 22px; font-weight: 650; vertical-stretch: 1; }
+                if !Profiles.active: Meter { fraction: Preview.plan.used / Preview.plan.limit; }
+                Caption { text: Profiles.active ? @tr("Nodes") + ": " + Profiles.nodes.length : Preview.format-quota(Preview.plan.used, Preview.plan.limit); height: 19px; }
             }
         }
     }

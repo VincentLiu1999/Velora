@@ -51,7 +51,14 @@ fn link_mihomo() {
         // Never modify the source checkout or the shared module cache.
         let module = out.join("core");
         fs::create_dir_all(&module).expect("Could not create the isolated module");
-        for file in ["go.mod", "go.sum", "main.go", "main_test.go"] {
+        for file in [
+            "go.mod",
+            "go.sum",
+            "main.go",
+            "main_test.go",
+            "profile.go",
+            "profile_test.go",
+        ] {
             fs::copy(PathBuf::from("native/mihomo").join(file), module.join(file))
                 .expect("Could not stage the Go adapter");
         }

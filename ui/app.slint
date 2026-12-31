@@ -1,6 +1,7 @@
 import { Palette } from "std-widgets.slint";
 import { Action, Caption, Colors, Divider, Label, Segments } from "controls.slint";
 import { Preview, Speed } from "preview.slint";
+import { Profiles, ProfileStatus, CatalogRow, LocalPlan, LocalNodes, ReviewPanel } from "profiles.slint";
 import { Overview } from "overview.slint";
 import { Nodes, Subscriptions } from "catalog.slint";
 import { Connections, Logs } from "activity.slint";
@@ -8,7 +9,7 @@ import { Settings } from "settings.slint";
 import { Core, CoreState } from "core.slint";
 import { Updater, UpdatePanel, UpdateState } from "updates.slint";
 
-export { Preview, Speed, Core, CoreState, Updater, UpdateState }
+export { Preview, Speed, Core, CoreState, Updater, UpdateState, Profiles, ProfileStatus, CatalogRow }
 
 component NavItem inherits Action {
     in property <int> index;
@@ -108,15 +109,23 @@ export component AppWindow inherits Window {
                     border-radius: 15px;
                     background: Colors.tint;
                     Rectangle { x: 13px; width: 7px; height: 7px; border-radius: 4px; background: Colors.accent; }
-                    notice := Label { x: 28px; text: @tr("Sample data · No traffic routed"); font-size: 13px; color: Colors.accent; font-weight: 500; }
+                    notice := Label {
+                        x: 28px;
+                        text: (Preview.page == 2 && Profiles.reviewing) || (Profiles.active && (Preview.page == 1 || Preview.page == 2)) ? @tr("Offline · No traffic routed") :
+                            Profiles.active && Preview.page == 0 ? @tr("Sample activity · No traffic routed") : @tr("Sample data · No traffic routed");
+                        font-size: 13px; color: Colors.accent; font-weight: 500;
+                    }
                 }
             }
         }
         Rectangle {
             vertical-stretch: 1;
             if Preview.page == 0: Overview {}
-            if Preview.page == 1: Nodes {}
-            if Preview.page == 2: Subscriptions {}
+            if Preview.page == 1 && !Profiles.active: Nodes {}
+            if Preview.page == 1 && Profiles.active: LocalNodes {}
+            if Preview.page == 2 && !Profiles.reviewing && !Profiles.active: Subscriptions {}
+            if Preview.page == 2 && !Profiles.reviewing && Profiles.active: LocalPlan {}
+            if Preview.page == 2 && Profiles.reviewing: ReviewPanel {}
             if Preview.page == 3: Connections {}
             if Preview.page == 4: Logs {}
             if Preview.page == 5 && root.settings-tab == 1: UpdatePanel {

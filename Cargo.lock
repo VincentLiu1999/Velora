@@ -4762,6 +4762,7 @@ dependencies = [
  "slint-build",
  "sys-locale",
  "ureq",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

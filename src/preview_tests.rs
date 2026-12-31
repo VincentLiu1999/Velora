@@ -75,6 +75,24 @@ fn preview_selection_follows_the_subscription_and_survives_translation() {
     assert!(fresh.global::<Core>().get_auto_start_core());
     assert!(fresh.global::<Core>().get_auto_system_proxy());
     assert_eq!(fresh.global::<Preview>().get_node().code, "TYO");
+    let catalog = fresh.global::<super::Profiles>();
+    assert!(!catalog.get_active() && !catalog.get_available());
+    for status in [
+        super::ProfileStatus::Reading,
+        super::ProfileStatus::Read,
+        super::ProfileStatus::Limit,
+        super::ProfileStatus::Invalid,
+        super::ProfileStatus::Unsupported,
+        super::ProfileStatus::Storage,
+        super::ProfileStatus::Locked,
+    ] {
+        catalog.set_status(status);
+        slint::select_bundled_translation("en").unwrap();
+        let message = catalog.get_message();
+        assert!(!message.is_empty());
+        slint::select_bundled_translation("zh-CN").unwrap();
+        assert_ne!(catalog.get_message(), message);
+    }
 }
 
 fn check_update_labels(ui: &Updater<'_>) {

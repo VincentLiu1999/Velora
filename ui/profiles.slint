@@ -1,0 +1,194 @@
+import { Action, Caption, Card, Colors, Heading, Label } from "controls.slint";
+import { Preview } from "preview.slint";
+
+export enum ProfileStatus { idle, reading, read, limit, unsupported, invalid, storage, locked }
+export struct CatalogRow { name: string, kind: string, change: int }
+
+export global Profiles {
+    in property <bool> available;
+    in property <ProfileStatus> status;
+    in property <[CatalogRow]> nodes;
+    in property <int> selected;
+    in property <bool> restorable;
+    in property <[CatalogRow]> review;
+    in property <int> added;
+    in property <int> removed;
+    in property <int> changed-count;
+    in property <string> next-name;
+    out property <bool> busy: status == ProfileStatus.reading;
+    out property <bool> active: nodes.length > 0;
+    out property <bool> reviewing: review.length > 0;
+    out property <string> current-name: active ? nodes[selected].name : "";
+    out property <string> title: @tr("Local catalog");
+    out property <string> message: status == ProfileStatus.reading ? @tr("Reading local YAML…") :
+        status == ProfileStatus.read ? @tr("Choose a readable YAML file on a local drive.") :
+        status == ProfileStatus.limit ? @tr("Use a simpler file, up to 1 MiB and 512 nodes.") :
+        status == ProfileStatus.unsupported ? @tr("Use an inline proxies list with supported node types.") :
+        status == ProfileStatus.invalid ? @tr("Invalid YAML or node fields. Check names, types, servers and ports.") :
+        status == ProfileStatus.storage ? @tr("Could not save. Your catalog is unchanged.") :
+        status == ProfileStatus.locked ? @tr("Cannot open the saved catalog. Import is disabled to protect it.") : "";
+    callback pick();
+    callback finish();
+    callback cancel();
+    callback apply();
+    callback choose(int);
+    callback restore();
+    callback forget();
+}
+
+export component CatalogButton inherits Action {
+    in property <bool> primary;
+    height: 39px;
+    width: 146px;
+    background: primary ? Colors.accent : self.hovered ? Colors.edge : Colors.tint;
+    border-color: primary ? Colors.ink : Colors.accent;
+    Label {
+        text: parent.label;
+        color: root.primary ? Colors.surface : Colors.accent;
+        horizontal-alignment: center;
+        font-weight: 600;
+    }
+}
+
+export component Feedback inherits Caption {
+    text: Profiles.message;
+    color: Profiles.busy ? Colors.muted : Colors.amber;
+    height: 24px;
+}
+
+export component ImportButton inherits CatalogButton {
+    label: @tr("Import YAML");
+    primary: true;
+    activated => { Profiles.pick(); }
+}
+
+component Pager inherits HorizontalLayout {
+    in property <int> count;
+    in-out property <int> page;
+    spacing: 10px;
+    alignment: center;
+    if page > 0: CatalogButton {
+        width: 106px;
+        label: @tr("Previous");
+        activated => { root.page -= 1; }
+    }
+    Caption { text: (root.page + 1) + "  /  " + root.count; horizontal-alignment: center; width: 78px; }
+    if page + 1 < count: CatalogButton {
+        width: 106px;
+        label: @tr("Next");
+        activated => { root.page += 1; }
+    }
+}
+
+export component LocalNodes inherits VerticalLayout {
+    private property <int> page: Math.floor(Profiles.selected / 5);
+    spacing: 10px;
+    HorizontalLayout {
+        height: 39px;
+        Heading { text: Profiles.title + "   /   " + Profiles.nodes.length; horizontal-stretch: 1; }
+        CatalogButton { label: @tr("Subscriptions"); activated => { Preview.page = 2; } }
+    }
+    if Profiles.message != "": Feedback {}
+    if Profiles.reviewing: Caption { text: @tr("Finish the import in Subscriptions before choosing a node."); }
+    for i in min(5, Profiles.nodes.length - page * 5): item := Action {
+        private property <int> index: root.page * 5 + i;
+        private property <CatalogRow> entry: Profiles.nodes[index];
+        private property <bool> chosen: index == Profiles.selected;
+        accessible-role: radio-button;
+        accessible-checked: chosen;
+        label: entry.name + ", " + entry.kind;
+        height: min(78px, root.height * 0.12);
+        border-width: self.focused ? 2px : 1px;
+        border-color: self.focused || chosen || self.hovered ? Colors.accent : Colors.edge;
+        background: chosen || self.hovered ? Colors.tint : Colors.surface;
+        activated => { if !Profiles.busy && !Profiles.reviewing && !chosen { Profiles.choose(index); } }
+        HorizontalLayout {
+            padding-left: 18px;
+            padding-right: 18px;
+            spacing: 14px;
+            Heading { text: item.entry.name; horizontal-stretch: 1; }
+            Caption { text: item.entry.kind; color: Colors.accent; }
+            Rectangle {
+                width: 18px;
+                Rectangle {
+                    height: 18px; border-radius: 9px;
+                    border-width: item.chosen ? 5px : 2px;
+                    border-color: item.chosen ? Colors.accent : Colors.muted;
+                    background: Colors.surface;
+                }
+            }
+        }
+    }
+    Rectangle { vertical-stretch: 1; }
+    if Profiles.nodes.length > 5: Pager { page <=> root.page; count: Math.ceil(Profiles.nodes.length / 5); }
+}
+
+export component ReviewPanel inherits VerticalLayout {
+    private property <int> page: 0;
+    spacing: 10px;
+    HorizontalLayout {
+        height: 33px;
+        Heading { text: @tr("Review catalog"); horizontal-stretch: 1; }
+        Label { text: @tr("Added") + " " + Profiles.added + "    " + @tr("Removed") + " " + Profiles.removed + "    " + @tr("Type changed") + " " + Profiles.changed-count; }
+    }
+    Caption { text: @tr("Only node names and types are compared and saved. No connection test."); }
+    Card {
+        vertical-stretch: 1;
+        VerticalLayout {
+            padding: 14px; spacing: 5px;
+            for i in min(5, Profiles.review.length - root.page * 5): line := HorizontalLayout {
+                private property <CatalogRow> entry: Profiles.review[root.page * 5 + i];
+                spacing: 18px;
+                Label { text: line.entry.name; horizontal-stretch: 1; font-weight: 600; }
+                Caption { text: line.entry.kind; }
+                Label {
+                    width: 116px;
+                    horizontal-alignment: right;
+                    text: line.entry.change == 1 ? @tr("Added") : line.entry.change == -1 ? @tr("Removed") : line.entry.change == 2 ? @tr("Type changed") : @tr("Unchanged");
+                    color: line.entry.change == 1 ? Colors.aqua : line.entry.change == 0 ? Colors.muted : Colors.amber;
+                }
+            }
+        }
+    }
+    if Profiles.review.length > 5: Pager { page <=> root.page; count: Math.ceil(Profiles.review.length / 5); }
+    if Profiles.message != "": Feedback {}
+    HorizontalLayout {
+        height: 39px; spacing: 10px;
+        Caption { text: @tr("After import:") + " " + Profiles.next-name; horizontal-stretch: 1; }
+        CatalogButton { width: 100px; label: @tr("Cancel"); activated => { Profiles.cancel(); } }
+        CatalogButton { label: @tr("Save catalog"); primary: true; activated => { Profiles.apply(); } }
+    }
+}
+
+export component LocalPlan inherits VerticalLayout {
+    private property <bool> confirming;
+    alignment: start;
+    spacing: 15px;
+    if Profiles.message != "": Feedback {}
+    Card {
+        height: 185px;
+        VerticalLayout {
+            padding: 22px; spacing: 10px;
+            HorizontalLayout {
+                Heading { text: Profiles.title; horizontal-stretch: 1; }
+                Caption { text: @tr("Nodes") + ": " + Profiles.nodes.length; }
+            }
+            Caption { text: @tr("Selected node"); }
+            Heading { text: Profiles.current-name; color: Colors.accent; font-size: 21px; }
+            Caption { text: @tr("Encrypted for this Windows account. The original YAML is not saved."); }
+        }
+    }
+    if !confirming && !Profiles.busy: HorizontalLayout {
+        spacing: 10px; alignment: start;
+        CatalogButton { label: @tr("View nodes"); activated => { Preview.page = 1; } }
+        ImportButton {}
+        if Profiles.restorable: CatalogButton { label: @tr("Restore previous"); activated => { Profiles.restore(); } }
+    }
+    if !confirming && !Profiles.busy: CatalogButton { label: @tr("Clear catalog"); activated => { root.confirming = true; } }
+    if confirming: Caption { text: @tr("Clear the saved catalog and its backup, and return to samples?"); }
+    if confirming: HorizontalLayout {
+        spacing: 10px; alignment: start;
+        CatalogButton { label: @tr("Cancel"); activated => { root.confirming = false; } }
+        CatalogButton { label: @tr("Clear catalog"); activated => { root.confirming = false; Profiles.forget(); } }
+    }
+}

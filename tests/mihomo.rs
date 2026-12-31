@@ -16,6 +16,16 @@ fn linked_core_restarts_after_stop_cancellation_and_controller_drop() {
     let next = || rx.recv_timeout(Duration::from_secs(10)).unwrap();
     let mut core = controller();
     assert_eq!(core.status(), Status::Stopped);
+    let check_reader = || {
+        let (sent, received) = mpsc::channel();
+        std::thread::spawn(move || {
+            let result = velora::mihomo::catalog_json(b"proxies: []", &mut [0; 128]);
+            sent.send(result).unwrap();
+        });
+        assert_eq!(received.recv_timeout(Duration::from_secs(10)).unwrap(), -3);
+    };
+    check_reader();
+    assert_eq!(core.status(), Status::Stopped);
     core.start();
     drop(core);
     assert_eq!(next(), Status::Starting);
@@ -38,6 +48,8 @@ fn linked_core_restarts_after_stop_cancellation_and_controller_drop() {
     core.start();
     assert_eq!(next(), Status::Starting);
     assert_eq!(next(), Status::Running);
+    check_reader();
+    assert_eq!(core.status(), Status::Running);
     drop(core);
     assert_eq!(next(), Status::Stopping);
     assert_eq!(next(), Status::Stopped);

@@ -1,4 +1,4 @@
-//! The C ABI is deliberately limited to one offline session. No pointers cross it.
+//! Static Go runtime for the fixed offline session and independent catalog reader.
 
 use crate::core::{EmbeddedCore, Failure};
 use std::sync::{Once, mpsc};
@@ -7,6 +7,26 @@ unsafe extern "C" {
     fn _rt0_amd64_windows_lib();
     fn VeloraMihomoStart() -> i32;
     fn VeloraMihomoStop() -> i32;
+    fn VeloraProfile(data: *const u8, len: i32, output: *mut u8, capacity: i32) -> i32;
+}
+
+fn initialize_runtime() {
+    // MSVC does not execute MinGW's .ctors. Either worker may enter Go first.
+    static RUNTIME: Once = Once::new();
+    // SAFETY: the pinned Windows x64 archive supplies this single constructor.
+    RUNTIME.call_once(|| unsafe { _rt0_amd64_windows_lib() });
+}
+
+/// Read display metadata without starting a core session. Positive results are
+/// JSON byte counts; negative values are the reader's fixed status codes.
+pub fn catalog_json(bytes: &[u8], output: &mut [u8]) -> i32 {
+    let (Ok(len), Ok(capacity)) = (bytes.len().try_into(), output.len().try_into()) else {
+        return -2;
+    };
+    initialize_runtime();
+    // SAFETY: both buffers are live and disjoint for this synchronous call.
+    // The adapter bounds the copy and retains no pointers.
+    unsafe { VeloraProfile(bytes.as_ptr(), len, output.as_mut_ptr(), capacity) }
 }
 
 pub struct Mihomo;
@@ -34,11 +54,7 @@ impl EmbeddedCore for Mihomo {
         if !matches!(stop.try_recv(), Err(mpsc::TryRecvError::Empty)) {
             return Ok(());
         }
-        // MSVC does not execute MinGW's .ctors. Initialize the static Go runtime
-        // once on the first start request, whether automatic or manual.
-        static RUNTIME: Once = Once::new();
-        // SAFETY: the pinned Windows x64 archive supplies this single constructor.
-        RUNTIME.call_once(|| unsafe { _rt0_amd64_windows_lib() });
+        initialize_runtime();
         // SAFETY: the adapter serializes its process-global state and takes no arguments.
         result(unsafe { VeloraMihomoStart() })?;
         let session = Session;

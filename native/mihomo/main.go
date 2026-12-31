@@ -1,4 +1,4 @@
-// Package main exposes only a fixed, offline Mihomo session to Velora.
+// Package main exposes a fixed offline session and a separate catalog reader.
 package main
 
 import "C"
