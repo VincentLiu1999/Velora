@@ -12,24 +12,54 @@ const sampleProfile = `proxies:
   - {name: Alpha, type: http, server: example.invalid, port: 443}
 `
 
+const sampleCatalog = `[{"name":"Alpha","kind":"http","params":{"port":{"scalar":["!!int","443"]},"server":{"scalar":["!!str","example.invalid"]}}}]`
+
 func TestProfileProjection(t *testing.T) {
 	assertStopped(t)
 	input := "\ufeff" + sampleProfile + `  - name: "  \u2603  "
     type: hysteria2
     server: "2001:db8::1"
     port: "65535"
-    password: discarded
-    extra: {field: [a, b]}
+    password: "00042" # ignored
+    extra: &unused {field: [true, null, {}, []], name: nested, type: "<a&b>"}
 proxy-providers:
   ignored: {type: file, path: nonexistent}
 mixed-port: 1
 `
-	want := `[{"name":"Alpha","kind":"http"},{"name":"☃","kind":"hysteria2"}]`
+	want := strings.TrimSuffix(sampleCatalog, "]") + `,{"name":"☃","kind":"hysteria2","params":{` +
+		`"extra":{"map":{"field":{"list":[{"scalar":["!!bool","true"]},{"scalar":["!!null","null"]},{"map":{}},{"list":[]}]},` +
+		`"name":{"scalar":["!!str","nested"]},"type":{"scalar":["!!str","<a&b>"]}}},` +
+		`"password":{"scalar":["!!str","00042"]},"port":{"scalar":["!!str","65535"]},"server":{"scalar":["!!str","2001:db8::1"]}}}]`
 	data, status := profileJSON([]byte(input))
 	if status != ok || string(data) != want {
-		t.Fatal("expected only ordered names and types")
+		t.Fatal("expected only ordered node records with typed parameters")
 	}
 	assertStopped(t)
+}
+
+func TestParameterIdentity(t *testing.T) {
+	read := func(fields string) []byte {
+		t.Helper()
+		input := strings.Replace(sampleProfile, "443}", "443, "+fields+"}", 1)
+		data, status := profileJSON([]byte(input))
+		if status != ok {
+			t.Fatalf("parameter fixture failed with status %d", status)
+		}
+		return data
+	}
+	base := read(`extra: {a: 0123, b: [one, two]}, option: true`)
+	if !bytes.Equal(base, read(`option: true, extra: {b: ["one", two], a: 0123}`)) {
+		t.Fatal("mapping order and string style must not affect identity")
+	}
+	for _, fields := range []string{
+		`extra: {a: "0123", b: [one, two]}, option: true`,
+		`extra: {a: 83, b: [one, two]}, option: true`,
+		`extra: {a: 0123, b: [two, one]}, option: true`,
+	} {
+		if bytes.Equal(base, read(fields)) {
+			t.Fatal("scalar tag, scalar text and list order must affect identity")
+		}
+	}
 }
 
 func TestProfileRejectsAmbiguityAndInvalidFields(t *testing.T) {
@@ -72,12 +102,17 @@ func TestProfileLimits(t *testing.T) {
 	}
 	exact := sampleProfile + "#" + strings.Repeat("a", maxProfileBytes-len(sampleProfile)-1)
 	for _, input := range []string{list.String(), exact} {
-		if data, status := profileJSON([]byte(input)); status != ok || len(data) == 0 || len(data) > 512<<10 {
+		if data, status := profileJSON([]byte(input)); status != ok || len(data) == 0 || len(data) > maxCatalogBytes {
 			t.Fatal("boundary fixture did not fit the output budget")
 		}
 	}
+	// Stay below the syntax and input caps while expanding beyond the JSON cap.
+	expanded := strings.Replace(sampleProfile, "443}", `443, values: [`+strings.Repeat("a,", 65000)+`"`+strings.Repeat(`\e`, 457000)+`"]}`, 1)
+	if len(expanded) > maxProfileBytes {
+		t.Fatal("expanded fixture exceeded input budget")
+	}
 	for _, input := range []string{
-		exact + "a", list.String() + "- {}",
+		exact + "a", list.String() + "- {}", expanded,
 		sampleProfile + "extra: " + strings.Repeat("[", 33) + strings.Repeat("]", 33),
 		sampleProfile + "extra: [" + strings.Repeat("a,", 65536) + "]",
 	} {
@@ -89,18 +124,18 @@ func TestProfileLimits(t *testing.T) {
 
 func TestProfileABI(t *testing.T) {
 	input := []byte(sampleProfile)
-	out := bytes.Repeat([]byte{'!'}, 64)
+	const size = len(sampleCatalog)
+	out := bytes.Repeat([]byte{'!'}, size+1)
 	src, dst := unsafe.Pointer(&input[0]), unsafe.Pointer(&out[0])
 	if VeloraProfile(nil, 0, dst, 64) != profileInvalid || VeloraProfile(src, -1, dst, 64) != profileInvalid ||
 		profileBuffer(src, len(sampleProfile), nil, 0) != profileInvalid ||
 		VeloraProfile(src, maxProfileBytes+1, dst, 64) != profileLimit ||
-		profileBuffer(src, len(sampleProfile), dst, 1) != profileLimit ||
-		!bytes.Equal(out, bytes.Repeat([]byte{'!'}, 64)) {
+		profileBuffer(src, len(sampleProfile), dst, size-1) != profileLimit ||
+		!bytes.Equal(out, bytes.Repeat([]byte{'!'}, size+1)) {
 		t.Fatal("bad buffers must not receive partial results")
 	}
-	const want = `[{"name":"Alpha","kind":"http"}]`
-	if size := profileBuffer(src, len(sampleProfile), dst, len(want)); size != len(want) ||
-		string(out[:size]) != want || out[size] != '!' {
+	if profileBuffer(src, len(sampleProfile), dst, size) != size ||
+		string(out[:size]) != sampleCatalog || out[size] != '!' {
 		t.Fatal("expected exact byte count with no terminator")
 	}
 }

@@ -1,4 +1,4 @@
-//! Catalog metadata only. Never pass user input to the Mihomo executor.
+//! Private inline nodes. Only display rows reach Slint; nothing goes to the executor.
 use crate::{
     AppWindow, CatalogRow, ProfileStatus, Profiles, preferences, profile_windows as platform,
 };
@@ -6,23 +6,79 @@ use serde::{Deserialize, Serialize};
 use slint::{ComponentHandle, ModelRc, VecModel};
 use std::{
     cell::RefCell,
-    collections::{HashMap, HashSet},
+    collections::{BTreeMap, HashMap, HashSet},
     path::{Path, PathBuf},
     rc::Rc,
-    sync::mpsc,
+    sync::{Arc, mpsc},
 };
+
+// Keep scalar tags and text separate: e.g. a quoted numeric password is not
+// an integer. Mapping order is immaterial, sequence order is significant.
+// No Debug or Display for these types or their owners.
+type Fields = BTreeMap<String, Parameter>;
+
+#[derive(PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum Parameter {
+    Scalar(String, String),
+    List(Vec<Parameter>),
+    Map(Fields),
+}
+
+// Share immutable fields across proposed history changes instead of copying
+// all credentials (and nested lists) on every selection.
+#[derive(Clone, PartialEq, Eq)]
+struct Parameters(Arc<Fields>);
+
+impl Serialize for Parameters {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        self.0.serialize(serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for Parameters {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let fields = Fields::deserialize(deserializer)?;
+        let server = matches!(fields.get("server"), Some(Parameter::Scalar(tag, text))
+            if tag == "!!str" && !text.is_empty() && text.len() <= 254);
+        let port = matches!(fields.get("port"), Some(Parameter::Scalar(tag, text))
+            if matches!(tag.as_str(), "!!int" | "!!str") && text.bytes().all(|c| c.is_ascii_digit())
+                && text.parse::<u16>().is_ok_and(|value| value != 0));
+        if !server || !port || fields.contains_key("name") || fields.contains_key("type") {
+            return Err(serde::de::Error::custom("invalid node parameters"));
+        }
+        Ok(Self(Arc::new(fields)))
+    }
+}
+
+// Best effort for temporary plaintext buffers, not a guarantee about copies
+// inside parsers, allocators, the OS or the Go runtime.
+struct PrivateBytes(Vec<u8>);
+
+impl Drop for PrivateBytes {
+    fn drop(&mut self) {
+        for byte in &mut self.0 {
+            // SAFETY: the vector is exclusively borrowed until the write completes.
+            unsafe { std::ptr::write_volatile(byte, 0) };
+        }
+    }
+}
 
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Node {
     name: String,
     kind: String,
+    // Older snapshots have no parameters. Never infer them at startup.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    params: Option<Parameters>,
 }
 
 fn valid(nodes: &[Node]) -> bool {
     let mut names = HashSet::new();
     (1..=512).contains(&nodes.len()) && nodes.iter().all(|node| {
-        node.name.trim() == node.name && (1..=128).contains(&node.name.chars().count())
+        node.params.is_some() == nodes[0].params.is_some()
+            && node.name.trim() == node.name && (1..=128).contains(&node.name.chars().count())
             && !node.name.chars().any(|c| c.is_control() || matches!(c,
                 '\u{061c}' | '\u{200e}' | '\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{2066}'..='\u{2069}'))
             && names.insert(&node.name)
@@ -35,16 +91,16 @@ fn parse(bytes: &[u8]) -> Result<Vec<Node>, ProfileStatus> {
     if bytes.len() > 1024 * 1024 {
         return Err(ProfileStatus::Limit);
     }
-    project(|output| velora::mihomo::catalog_json(bytes, output))
+    project(|output| velora::mihomo::private_catalog_json(bytes, output))
 }
 
 fn download(link: &Link) -> Result<Vec<Node>, ProfileStatus> {
-    project(|output| velora::mihomo::subscription_json(&link.0, output))
+    project(|output| velora::mihomo::private_subscription_json(&link.0, output))
 }
 
 fn project(reader: impl FnOnce(&mut [u8]) -> i32) -> Result<Vec<Node>, ProfileStatus> {
-    let mut output = vec![0; 512 * 1024];
-    let count = reader(&mut output);
+    let mut output = PrivateBytes(vec![0; platform::NODE_SET_LIMIT]);
+    let count = reader(&mut output.0);
     match count {
         -2 => Err(ProfileStatus::Limit),
         -3 => Err(ProfileStatus::Unsupported),
@@ -52,10 +108,11 @@ fn project(reader: impl FnOnce(&mut [u8]) -> i32) -> Result<Vec<Node>, ProfileSt
         -5 => Err(ProfileStatus::Network),
         -6 => Err(ProfileStatus::Refused),
         -7 => Err(ProfileStatus::Redirect),
-        n if n > 0 && n as usize <= output.len() => {
-            serde_json::from_slice::<Vec<Node>>(&output[..n as usize])
+        n if n > 0 && n as usize <= output.0.len() => {
+            output.0.truncate(n as usize);
+            serde_json::from_slice::<Vec<Node>>(&output.0)
                 .ok()
-                .filter(|nodes| valid(nodes))
+                .filter(|nodes| valid(nodes) && nodes[0].params.is_some())
                 .ok_or(ProfileStatus::Invalid)
         }
         _ => Err(ProfileStatus::Invalid),
@@ -101,7 +158,7 @@ impl History {
         let Some(data) = platform::load(path)? else {
             return Ok(Self::default());
         };
-        let history: Self = serde_json::from_slice(&data).map_err(|_| ())?;
+        let history: Self = serde_json::from_slice(&PrivateBytes(data).0).map_err(|_| ())?;
         if history.current.is_none() && history.previous.is_some()
             || history.current.iter().chain(&history.previous).any(|c| {
                 !valid(&c.nodes)
@@ -179,7 +236,8 @@ impl Session {
             Change::Forget => next = History::default(),
         }
         // One protected write commits the selection and its rollback point together.
-        platform::save(path, &serde_json::to_vec(&next).map_err(|_| ())?)?;
+        let data = PrivateBytes(serde_json::to_vec(&next).map_err(|_| ())?);
+        platform::save(path, &data.0)?;
         self.history = next;
         self.pending = None;
         Ok(())
@@ -191,6 +249,12 @@ impl Session {
         ui.set_nodes(rows(self.history.nodes().iter().map(|n| row(n, 0))));
         ui.set_restorable(self.history.previous.is_some());
         ui.set_linked(self.history.link().is_some());
+        ui.set_has_parameters(
+            self.history
+                .nodes()
+                .first()
+                .is_some_and(|n| n.params.is_some()),
+        );
         ui.set_candidate_linked(false);
         ui.set_entering(false);
         ui.set_review(ModelRc::default());
@@ -205,12 +269,13 @@ impl Session {
             return;
         }
         ui.set_candidate_linked(candidate.link.is_some());
-        let (changes, added, removed, changed) = diff(self.history.nodes(), &candidate.nodes);
-        ui.set_added(added);
-        ui.set_removed(removed);
-        ui.set_changed_count(changed);
+        let changes = diff(self.history.nodes(), &candidate.nodes);
+        ui.set_added(changes.added);
+        ui.set_removed(changes.removed);
+        ui.set_changed_count(changes.types);
+        ui.set_parameter_count(changes.parameters);
         ui.set_next_name(candidate.nodes[candidate.selected].name.as_str().into());
-        ui.set_review(rows(changes.into_iter()));
+        ui.set_review(rows(changes.rows.into_iter()));
         self.pending = Some(candidate);
         ui.set_status(ProfileStatus::Idle);
     }
@@ -228,29 +293,43 @@ fn rows(items: impl Iterator<Item = CatalogRow>) -> ModelRc<CatalogRow> {
     Rc::new(VecModel::from(items.collect::<Vec<_>>())).into()
 }
 
-fn diff(old: &[Node], new: &[Node]) -> (Vec<CatalogRow>, i32, i32, i32) {
-    let mut before: HashMap<_, _> = old.iter().map(|n| (&n.name, &n.kind)).collect();
-    let (mut added, mut changed) = (0, 0);
-    let mut changes: Vec<_> = new
-        .iter()
-        .map(|n| match before.remove(&n.name) {
+#[derive(Default)]
+struct Changes {
+    rows: Vec<CatalogRow>,
+    added: i32,
+    removed: i32,
+    types: i32,
+    parameters: i32,
+}
+
+fn diff(old: &[Node], new: &[Node]) -> Changes {
+    let mut before: HashMap<_, _> = old.iter().map(|n| (&n.name, n)).collect();
+    let mut changes = Changes::default();
+    for n in new {
+        let change = match before.remove(&n.name) {
             None => {
-                added += 1;
-                row(n, 1)
+                changes.added += 1;
+                1
             }
-            Some(kind) if kind != &n.kind => {
-                changed += 1;
-                row(n, 2)
+            Some(previous) if previous.kind != n.kind => {
+                changes.types += 1;
+                2
             }
-            _ => row(n, 0),
-        })
-        .collect();
-    changes.extend(
+            Some(previous) if previous.params != n.params => {
+                changes.parameters += 1;
+                if previous.params.is_none() { 4 } else { 3 }
+            }
+            _ => 0,
+        };
+        changes.rows.push(row(n, change));
+    }
+    changes.removed = before.len() as i32;
+    changes.rows.extend(
         old.iter()
             .filter(|n| before.contains_key(&n.name))
             .map(|n| row(n, -1)),
     );
-    (changes, added, before.len() as i32, changed)
+    changes
 }
 
 fn read(path: PathBuf) -> Result<Vec<Node>, ProfileStatus> {
@@ -258,7 +337,7 @@ fn read(path: PathBuf) -> Result<Vec<Node>, ProfileStatus> {
         platform::ReadError::Invalid => ProfileStatus::Read,
         platform::ReadError::TooLarge => ProfileStatus::Limit,
     })?;
-    parse(&bytes)
+    parse(&PrivateBytes(bytes).0)
 }
 
 pub fn setup(window: &AppWindow) {

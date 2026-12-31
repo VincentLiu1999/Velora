@@ -173,6 +173,7 @@ func subscriptionResponse(response *http.Response) ([]byte, int) {
 	if status != ok {
 		return nil, status
 	}
+	defer clear(body)
 	if response.ContentLength >= 0 && int64(len(body)) != response.ContentLength {
 		return nil, subscriptionNetwork
 	}
@@ -188,6 +189,7 @@ func subscriptionResponse(response *http.Response) ([]byte, int) {
 		if status != ok {
 			return nil, status
 		}
+		defer clear(body)
 	default:
 		return nil, subscriptionRefused
 	}
@@ -237,7 +239,7 @@ func fetchSubscription(ctx context.Context, transport http.RoundTripper, raw str
 	}
 }
 
-// Only the projected catalog or a numeric error may leave this function.
+// Only private node records or a numeric error may leave this function.
 // Neither the original link nor transport errors are logged or retained.
 //
 //export VeloraSubscription
@@ -257,6 +259,7 @@ func VeloraSubscription(input unsafe.Pointer, length C.int, output unsafe.Pointe
 	if status != ok {
 		return C.int(status)
 	}
+	defer clear(data)
 	if len(data) > int(capacity) {
 		return profileLimit
 	}

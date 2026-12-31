@@ -19,7 +19,7 @@ fn linked_core_restarts_after_stop_cancellation_and_controller_drop() {
     let check_reader = || {
         let (sent, received) = mpsc::channel();
         std::thread::spawn(move || {
-            let result = velora::mihomo::catalog_json(b"proxies: []", &mut [0; 128]);
+            let result = velora::mihomo::private_catalog_json(b"proxies: []", &mut [0; 128]);
             sent.send(result).unwrap();
         });
         assert_eq!(received.recv_timeout(Duration::from_secs(10)).unwrap(), -3);

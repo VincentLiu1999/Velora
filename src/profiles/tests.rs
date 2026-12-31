@@ -3,7 +3,8 @@ use std::fs;
 
 const INPUT: &[u8] = b"proxies:
   - {name: North, type: http, server: example.invalid, port: 80}
-  - {name: South, type: socks5, server: example.invalid, port: 42, password: discarded}
+  - {name: South, type: socks5, server: example.invalid, port: 42, password: synthetic-marker}
+rules: [ignored-section]
 ";
 
 fn fixture() -> Vec<Node> {
@@ -42,19 +43,28 @@ fn validate_links_before_fetch_and_keep_errors_generic() {
 
 // Run on the existing headless Slint test thread. Fixture requests never use DNS.
 pub(crate) fn check_subscription_flow() {
+    use slint::Model;
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::time::{Duration, Instant};
+    check_private_preview();
     const FIRST: &str = "https://example.invalid/feed?sample=first";
     const SECOND: &str = "https://example.invalid/feed?sample=second";
     static CALLS: AtomicUsize = AtomicUsize::new(0);
     fn fake(link: &Link) -> Result<Vec<Node>, ProfileStatus> {
         let call = CALLS.fetch_add(1, Ordering::SeqCst);
-        let mut items = fixture();
+        let mut items = if call == 7 {
+            let edited = String::from_utf8(INPUT.to_vec())
+                .unwrap()
+                .replace("synthetic-marker", "replacement-marker");
+            parse(edited.as_bytes())?
+        } else {
+            fixture()
+        };
         if call >= 4 {
             items.reverse();
         }
         match (call, link.0.as_str()) {
-            (0 | 1 | 3 | 4 | 5, FIRST) | (6, SECOND) => Ok(items),
+            (0 | 1 | 3 | 4 | 5 | 7, FIRST) | (6, SECOND) => Ok(items),
             (2, FIRST) => Err(ProfileStatus::Network),
             _ => Err(ProfileStatus::InvalidLink),
         }
@@ -95,9 +105,12 @@ pub(crate) fn check_subscription_flow() {
         finish(&ui);
         ui.invoke_apply();
         ui.invoke_choose(1);
-        assert!(ui.get_linked());
+        assert!(ui.get_linked() && ui.get_has_parameters());
         assert_eq!(ui.get_current_name(), "South");
         let protected = fs::read(&path).unwrap();
+        for text in ["example.invalid", "synthetic-marker", "South"] {
+            assert!(!protected.windows(text.len()).any(|w| w == text.as_bytes()));
+        }
         assert!(
             !protected
                 .windows(FIRST.len())
@@ -146,18 +159,143 @@ pub(crate) fn check_subscription_flow() {
     assert!(saved_link() == SECOND);
     ui.invoke_restore();
     assert!(saved_link() == FIRST);
+    let prior = fs::read(&path).unwrap();
+    ui.invoke_refresh();
+    finish(&ui);
+    assert!(ui.get_reviewing());
+    assert_eq!(ui.get_parameter_count(), 1);
+    assert_eq!(ui.get_changed_count(), 0);
+    let entry = ui.get_review().row_data(0).unwrap();
+    assert_eq!(
+        (entry.name.as_str(), entry.kind.as_str(), entry.change),
+        ("South", "socks5", 3)
+    );
+    assert_eq!(fs::read(&path).unwrap(), prior);
+    ui.invoke_apply();
+    let changed = History::load(&path).unwrap();
+    assert!(changed.nodes()[0] != fixture()[1]);
+    assert!(changed.previous.unwrap().nodes[0] == fixture()[1]);
+    ui.invoke_restore();
+    assert!(History::load(&path).unwrap().nodes()[0] == fixture()[1]);
     ui.invoke_forget();
     let empty = History::load(&path).unwrap();
     assert!(empty.current.is_none() && empty.previous.is_none());
+    drop(window);
+
+    // A metadata-only installation never silently imports credentials.
+    let legacy = br#"{"current":{"nodes":[{"name":"North","kind":"http"},{"name":"South","kind":"socks5"}],"selected":1,"link":"https://example.invalid/feed?sample=first"},"previous":null}"#;
+    platform::save(&path, legacy).unwrap();
+    let saved = fs::read(&path).unwrap();
+    let window = AppWindow::new().unwrap();
+    bind(&window, path.clone(), History::load(&path).unwrap(), |_| {
+        Ok(fixture())
+    });
+    let ui = window.global::<Profiles>();
+    assert!(ui.get_linked() && !ui.get_has_parameters());
+    assert_eq!(ui.get_selected(), 1);
+    ui.invoke_refresh();
+    finish(&ui);
+    assert_eq!(ui.get_parameter_count(), 2);
+    assert!(ui.get_review().iter().all(|r| r.change == 4));
+    ui.invoke_cancel();
+    assert_eq!(fs::read(&path).unwrap(), saved);
+    ui.invoke_refresh();
+    finish(&ui);
+    ui.invoke_apply();
+    assert!(ui.get_has_parameters() && ui.get_restorable());
+    assert!(History::load(&path).unwrap().nodes() == fixture());
+    ui.invoke_refresh();
+    finish(&ui);
+    assert_eq!(ui.get_status(), ProfileStatus::Current);
+    assert!(ui.get_restorable());
+    ui.invoke_restore();
+    assert!(!ui.get_has_parameters() && ui.get_linked());
+    assert_eq!(ui.get_selected(), 1);
+    assert_eq!(platform::load(&path).unwrap().unwrap(), legacy);
     fs::remove_file(&path).unwrap();
     fs::remove_dir(dir).unwrap();
 }
 
+fn check_private_preview() {
+    let window = AppWindow::new().unwrap();
+    window.global::<crate::Preview>().set_page(2);
+    window.window().set_size(slint::PhysicalSize::new(852, 560));
+    window.show().unwrap();
+    let ui = window.global::<Profiles>();
+    let mut state = Session::default();
+    let link = Some(Link("https://example.invalid/synthetic".into()));
+    let mut nodes = fixture();
+    nodes[0].name = "Long example ".repeat(9).trim().into();
+    let mut current = nodes.clone();
+    for n in &mut current {
+        n.params = None;
+    }
+    state.history.current = Some(state.history.preview(current, link.clone()));
+    state.show(&ui);
+    let capture = || {
+        slint::platform::update_timers_and_animations();
+        window.window().take_snapshot().unwrap()
+    };
+    for (locale, appearance) in [("en", 1), ("zh-CN", 2)] {
+        slint::select_bundled_translation(locale).unwrap();
+        window.set_appearance(appearance);
+        state.show(&ui);
+        let legacy = capture();
+        state.stage(&ui, nodes.clone(), link.clone());
+        assert!(legacy.as_bytes() != capture().as_bytes());
+    }
+    state.history.current = state.pending.take();
+    state.show(&ui);
+    let saved = capture();
+    let render = |state: &mut Session, value: &str| {
+        let yaml = std::str::from_utf8(INPUT)
+            .unwrap()
+            .replace("synthetic-marker", value);
+        let mut candidate = parse(yaml.as_bytes()).unwrap();
+        candidate[0].name = nodes[0].name.clone();
+        state.stage(&ui, candidate, link.clone());
+        assert_eq!(ui.get_parameter_count(), 1);
+        capture()
+    };
+    let a = render(&mut state, "short");
+    let b = render(&mut state, "longer-synthetic-credential");
+    assert!(a.as_bytes() != saved.as_bytes());
+    assert!(a.as_bytes() == b.as_bytes());
+
+    // Tab through navigation and the two review actions in the isolated window.
+    use slint::platform::{Key, WindowEvent};
+    let applied = Rc::new(std::cell::Cell::new(false));
+    let flag = applied.clone();
+    ui.on_apply(move || flag.set(true));
+    let press = |key: Key| {
+        window
+            .window()
+            .dispatch_event(WindowEvent::KeyPressed { text: key.into() });
+        window
+            .window()
+            .dispatch_event(WindowEvent::KeyReleased { text: key.into() });
+    };
+    for _ in 0..8 {
+        press(Key::Tab);
+    }
+    press(Key::Return);
+    assert!(applied.get());
+    window.hide().unwrap();
+}
+
 #[test]
-fn only_display_fields_cross_the_abi() {
-    assert_eq!(
-        serde_json::to_string(&fixture()).unwrap(),
-        r#"[{"name":"North","kind":"http"},{"name":"South","kind":"socks5"}]"#
+fn private_node_fields_cross_the_abi_but_not_other_sections() {
+    let nodes = fixture();
+    let data = serde_json::to_string(&nodes).unwrap();
+    assert!(data.contains("synthetic-marker") && data.contains("example.invalid"));
+    assert!(!data.contains("ignored-section"));
+    let legacy = br#"[{"name":"North","kind":"http"}]"#;
+    assert!(
+        project(|out| {
+            out[..legacy.len()].copy_from_slice(legacy);
+            legacy.len() as i32
+        })
+        .is_err()
     );
     for (input, expected) in [
         (&b"proxies: ["[..], ProfileStatus::Invalid),
@@ -166,6 +304,62 @@ fn only_display_fields_cross_the_abi() {
     ] {
         assert!(matches!(parse(input), Err(actual) if actual == expected));
     }
+}
+
+#[test]
+fn compare_typed_nested_settings_without_exposing_values() {
+    let yaml = "proxies: [{name: North, type: http, server: a.invalid, port: 80, password: '0012', opts: {headers: [a, b], tls: true}}]";
+    let original = parse(yaml.as_bytes()).unwrap();
+    let same = yaml.replace("headers: [a, b], tls: true", "tls: true, headers: [a, b]") + " # note";
+    assert!(original == parse(same.as_bytes()).unwrap());
+    for (from, to) in [
+        ("a.invalid", "b.invalid"),
+        ("80", "81"),
+        ("'0012'", "0012"),
+        ("[a, b]", "[b, a]"),
+        ("true", "false"),
+    ] {
+        let updated = parse(yaml.replace(from, to).as_bytes()).unwrap();
+        let changes = diff(&original, &updated);
+        assert_eq!(
+            (
+                changes.added,
+                changes.removed,
+                changes.types,
+                changes.parameters
+            ),
+            (0, 0, 0, 1)
+        );
+        let entry = &changes.rows[0];
+        assert_eq!(
+            (entry.name.as_str(), entry.kind.as_str(), entry.change),
+            ("North", "http", 3)
+        );
+    }
+    let mut mixed = fixture();
+    mixed[0].params = None;
+    assert!(!valid(&mixed));
+}
+
+#[test]
+fn two_large_parameter_sets_survive_encrypted_restart() {
+    let dir = std::env::temp_dir().join(format!("velora-capacity-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let path = dir.join("catalog");
+    let mut state = Session::default();
+    for port in [80, 81] {
+        let yaml = format!(
+            "proxies: [{{name: North, type: http, server: a.invalid, port: {port}, opts: [{}]}}]",
+            "abcdefghij,".repeat(60_000)
+        );
+        state.pending = Some(state.history.preview(parse(yaml.as_bytes()).unwrap(), None));
+        state.commit(&path, Change::Apply).unwrap();
+    }
+    let restored = History::load(&path).unwrap();
+    assert!(restored.nodes() == state.history.nodes());
+    assert!(restored.previous.unwrap().nodes == state.history.previous.unwrap().nodes);
+    fs::remove_file(path).unwrap();
+    fs::remove_dir(dir).unwrap();
 }
 
 #[test]
@@ -185,8 +379,17 @@ fn compares_by_name_and_keeps_selection_across_reordering() {
     incoming[1].name = "East".into();
     let next = history.preview(incoming, None);
     assert_eq!(next.selected, 0);
-    let (rows, added, removed, changed) = diff(history.nodes(), &next.nodes);
-    assert_eq!((added, removed, changed), (1, 1, 1));
+    let changes = diff(history.nodes(), &next.nodes);
+    assert_eq!(
+        (
+            changes.added,
+            changes.removed,
+            changes.types,
+            changes.parameters
+        ),
+        (1, 1, 1, 0)
+    );
+    let rows = changes.rows;
     assert_eq!(
         rows.iter().map(|r| r.change).collect::<Vec<_>>(),
         [2, 1, -1]
@@ -230,6 +433,7 @@ fn restart_failure_and_rollback_keep_the_matching_selection() {
     for data in [
         &br#"{"current":{"nodes":[],"selected":0},"previous":null}"#[..],
         br#"{"current":{"nodes":[{"name":"X","kind":"ss"}],"selected":1},"previous":null}"#,
+        br#"{"current":{"nodes":[{"name":"X","kind":"ss","params":{}}],"selected":0},"previous":null}"#,
         br#"{"current":null,"previous":null,"extra":1}"#,
     ] {
         platform::save(&path, data).unwrap();

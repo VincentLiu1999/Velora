@@ -4,11 +4,13 @@
 
 ### English
 
+- Encrypt inline node settings, including credentials, after confirmation. Detect parameter-only changes, upgrade older catalogs on request and restore the previous settings with the selection.
 - Import a Clash/Mihomo YAML subscription over HTTPS and update it manually. Preview changes before saving the encrypted link; cancel or restore the previous source and selection without activating the configuration.
 - Preview local YAML node names and types, confirm changes, select a node across pages and restore the previous catalog. Protect both snapshots with Windows user encryption. The offline core does not use imported data.
 
 ### 简体中文
 
+- 确认后加密保存内联节点参数（含凭据），识别仅参数发生变化的节点。旧目录可手动补全参数，回退时一并恢复参数与节点选择。
 - 支持通过 HTTPS 导入 Clash/Mihomo YAML 订阅并手动更新。保存加密链接前可预览变更，支持取消或恢复上一版来源及选择，不启用订阅配置。
 - 预览本地 YAML 节点名称和类型，确认变更，跨页面选择节点并可恢复上一版目录。两版目录均使用 Windows 用户账户加密。离线内核不使用导入的数据。
 

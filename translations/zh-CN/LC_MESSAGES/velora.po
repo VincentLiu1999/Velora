@@ -364,8 +364,14 @@ msgstr "类型变化"
 msgid "Unchanged"
 msgstr "未变更"
 
-msgid "Only node names and types are compared and saved. No connection test."
-msgstr "仅比较和保存节点名称与类型，不测试连接。"
+msgid "Parameters changed"
+msgstr "参数变化"
+
+msgid "Add parameters"
+msgstr "补全参数"
+
+msgid "Saving encrypts all node settings, including credentials. No connection test."
+msgstr "确认后加密保存所有节点参数（含凭据），不测试节点连接。"
 
 msgid "After import:"
 msgstr "导入后选中："
@@ -376,8 +382,14 @@ msgstr "取消"
 msgid "Save catalog"
 msgstr "保存目录"
 
-msgid "Encrypted for this Windows account. The original YAML is not saved."
-msgstr "使用当前 Windows 账户加密保存，不保留原始 YAML。"
+msgid "Node settings encrypted for this Windows account. Original YAML not saved."
+msgstr "已使用当前 Windows 账户加密保存节点参数，不保留原始 YAML。"
+
+msgid "Names and types only. Choose Update now to preview missing parameters."
+msgstr "仅保存了节点名称和类型。点击「立即更新」可预览并补全参数。"
+
+msgid "Names and types only. Import YAML again to add parameters."
+msgstr "仅保存了节点名称和类型。重新导入 YAML 可补全参数。"
 
 msgid "Restore previous"
 msgstr "恢复上一版"
@@ -385,8 +397,8 @@ msgstr "恢复上一版"
 msgid "Clear catalog"
 msgstr "清除目录"
 
-msgid "Clear both catalogs and all saved links, and return to samples?"
-msgstr "清除当前目录、上一版目录和所有已保存的订阅链接，并返回示例数据？"
+msgid "Clear both catalogs, including saved credentials and links, and return to samples?"
+msgstr "清除当前和上一版目录（含节点凭据和订阅链接），并返回示例数据？"
 
 msgid "Subscription"
 msgstr "在线订阅"
@@ -406,8 +418,8 @@ msgstr "服务器未返回订阅，请检查链接及订阅状态。"
 msgid "Redirect blocked. Use the final HTTPS link from your provider."
 msgstr "已阻止跳转，请使用服务商提供的最终 HTTPS 链接。"
 
-msgid "Up to date. Node names, types and order have not changed."
-msgstr "已是最新，节点名称、类型和顺序均未变化。"
+msgid "Up to date. Nodes, parameters and order have not changed."
+msgstr "已是最新，节点、参数和顺序均未变化。"
 
 msgid "Change link"
 msgstr "更换链接"
@@ -427,20 +439,20 @@ msgstr "在这里粘贴订阅链接"
 msgid "Preview contacts the provider directly. Nothing is applied to the core."
 msgstr "获取预览时会直接访问订阅服务商，不会将配置应用到内核。"
 
-msgid "Saving encrypts the link for manual updates under this Windows account."
-msgstr "确认保存后，链接将使用当前 Windows 账户加密，供手动更新使用。"
+msgid "Saving encrypts the link and node credentials for this Windows account."
+msgstr "确认后将使用当前 Windows 账户加密保存订阅链接和节点凭据。"
 
 msgid "Fetch preview"
 msgstr "获取预览"
 
-msgid "Save the encrypted link and catalog for manual updates. No connection test."
-msgstr "确认后加密保存链接与节点目录，供手动更新使用。不测试节点连接。"
+msgid "Saving encrypts the link and all node settings, including credentials."
+msgstr "确认后加密保存订阅链接和所有节点参数（含凭据）。"
 
-msgid "Saving this local file replaces the subscription. Restore previous to undo."
-msgstr "保存本地目录会替换当前订阅，可通过「恢复上一版」撤销。"
+msgid "Saving replaces the subscription and encrypts all node settings, including credentials."
+msgstr "保存将替换当前订阅，并加密保存所有节点参数（含凭据）。"
 
-msgid "Link encrypted on this device. Updates run only when you request them."
-msgstr "订阅链接已在本机加密保存，仅在你手动更新时访问。"
+msgid "Link and node settings encrypted. Updates are manual."
+msgstr "订阅链接和节点参数已加密保存，仅在你手动更新时访问订阅。"
 
 msgid "Update now"
 msgstr "立即更新"

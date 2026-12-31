@@ -109,7 +109,7 @@ func TestSubscriptionVerifiedTLS(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
 	data, status := fetchSubscription(ctx, tr, "https://example.com/synthetic?format=yaml")
-	if status != ok || string(data) != `[{"name":"Alpha","kind":"http"}]` {
+	if status != ok || string(data) != sampleCatalog {
 		t.Fatalf("verified TLS fixture failed with status %d", status)
 	}
 }
@@ -135,8 +135,8 @@ func TestSubscriptionRedirectsAndProjection(t *testing.T) {
 		return r, nil
 	})
 	data, status := fetchSubscription(t.Context(), transport, sampleLink)
-	if calls != 4 || status != ok || string(data) != `[{"name":"Alpha","kind":"http"}]` {
-		t.Fatal("only names and types should be returned after three same-origin redirects")
+	if calls != 4 || status != ok || string(data) != sampleCatalog {
+		t.Fatal("only private node records should be returned after three same-origin redirects")
 	}
 }
 

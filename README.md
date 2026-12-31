@@ -13,7 +13,9 @@ Velora is a native Windows x64 desktop client built with Rust and Slint. **0.3.0
 
 **In development, not in the 0.3.0 download:** In the default build, open **Subscriptions → Import link**. Paste a trusted Clash/Mihomo HTTPS subscription and choose **Fetch preview**. Review the nodes and choose **Save catalog** or **Cancel**. Use **Update now** to check the saved link manually. **Change link** previews a replacement; **Import YAML** reads a local file instead. Both inputs require UTF-8 YAML with an inline `proxies` list (up to 1 MiB, 512 nodes). Base64 share lists and provider-only profiles are not supported.
 
-Velora contacts the provider directly only on request, not at startup. Use a public HTTPS URL without user info or fragments. Cross-origin redirects are blocked. Treat the URL like a password: never include it in screenshots or issues. Confirming saves the link, node names, types and selection with Windows account encryption under `%LOCALAPPDATA%\Velora\catalog-v1.dat`. Names are visible on screen. The raw response is not saved. This is a catalog, not a live connection: Velora does not apply the configuration or test nodes.
+Velora contacts the provider directly only on request, not at startup. Use a public HTTPS URL without user info or fragments. Cross-origin redirects are blocked. Treat the URL like a password: never include it in screenshots or issues. Confirming saves the link, selection and all inline node fields **including credentials** with Windows account encryption under `%LOCALAPPDATA%\Velora\catalog-v1.dat`. Names are visible on screen. The raw response and other top-level sections are not saved. Velora does not apply the configuration or test nodes.
+
+Already imported a catalog with just names and types? Choose **Update now** or reimport the local file. **Add parameters** means there are no old values to compare. Save to opt in or cancel to keep the old catalog. Subsequent previews flag changes to servers, credentials and nested options without displaying their values. Older development builds cannot open snapshots containing parameters.
 
 **Nodes** and **Overview** share the saved selection. Updates keep the selected name when possible, otherwise select the first entry. A failed or canceled update keeps the existing catalog. **Restore previous** rolls back one replacement, including its link and selection. **Clear catalog** clears both snapshots and their links after confirmation. See [limits and recovery](docs/core-integration.md#local-catalog-development-builds).
 
@@ -107,7 +109,9 @@ Velora 是一款使用 Rust 和 Slint 构建的 Windows x64 原生桌面客户�
 
 **开发中，0.3.0 下载版不包含此功能：** 使用默认构建进入「订阅 → 导入链接」，粘贴可信的 Clash/Mihomo HTTPS 订阅，点击「获取预览」，核对节点后选择「保存目录」或「取消」。通过「立即更新」手动检查已保存的订阅。「更换链接」可预览新订阅，也可用「导入 YAML」读取本地文件。两种方式均要求含内联 `proxies` 列表的 UTF-8 YAML（不超过 1 MiB、512 个节点）。不支持 Base64 分享列表或仅含远程提供者的配置。
 
-仅在你主动请求时直连服务商，启动时不访问订阅。请使用不含用户信息或片段的公网 HTTPS 链接，不支持跨源跳转。订阅链接相当于密码，不要在截图或问题报告中包含它。确认后，链接、节点名称、类型和选择将用当前 Windows 账户加密，保存在 `%LOCALAPPDATA%\Velora\catalog-v1.dat`。名称会显示在屏幕上，不保存响应原文。这是节点目录，不是实际连接：不会启用配置，也不测试节点。
+仅在你主动请求时直连服务商，启动时不访问订阅。请使用不含用户信息或片段的公网 HTTPS 链接，不支持跨源跳转。订阅链接相当于密码，不要在截图或问题报告中包含它。确认后，链接、节点选择和所有内联节点字段（**含凭据**）将用当前 Windows 账户加密，保存在 `%LOCALAPPDATA%\Velora\catalog-v1.dat`。名称会显示在屏幕上，不保存响应原文或其他顶层配置。不会启用配置，也不测试节点。
+
+如果之前只保存了节点名称和类型，请点击「立即更新」或重新导入本地文件。「补全参数」表示没有旧参数可供比较。确认保存后才会写入参数，取消则保留旧目录。之后的预览会标记服务器、凭据和嵌套选项的变化，不显示具体值。旧开发版无法打开含参数的快照。
 
 「节点」与「概览」共享保存的选择。更新时优先保留同名节点，否则选择首项；失败或取消不会替换现有目录。「恢复上一版」可回退一次替换，包括链接和当时的选择；「清除目录」经确认后清除两版记录及其链接。详见[限制与恢复说明](docs/core-integration.md#local-catalog-development-builds)。
 

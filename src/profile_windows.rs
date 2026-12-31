@@ -22,7 +22,9 @@ use windows_sys::Win32::{
 };
 
 const PROFILE_LIMIT: usize = 1024 * 1024;
-const CATALOG_LIMIT: usize = 4 * PROFILE_LIMIT;
+// Two private node sets plus their URLs, selection and history envelope.
+pub(crate) const NODE_SET_LIMIT: usize = 4 * PROFILE_LIMIT;
+const CATALOG_LIMIT: usize = 2 * NODE_SET_LIMIT + 64 * 1024;
 const PROTECTED_LIMIT: usize = CATALOG_LIMIT + 64 * 1024;
 
 #[derive(Debug, PartialEq, Eq)]

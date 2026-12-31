@@ -11,12 +11,14 @@ export global Profiles {
     in property <int> selected;
     in property <bool> restorable;
     in property <bool> linked;
+    in property <bool> has-parameters;
     in property <bool> candidate-linked;
     in-out property <bool> entering;
     in property <[CatalogRow]> review;
     in property <int> added;
     in property <int> removed;
     in property <int> changed-count;
+    in property <int> parameter-count;
     in property <string> next-name;
     out property <bool> busy: status == ProfileStatus.reading || status == ProfileStatus.fetching;
     out property <bool> active: nodes.length > 0;
@@ -29,7 +31,7 @@ export global Profiles {
         status == ProfileStatus.network ? @tr("Download failed. Check your connection and the server certificate.") :
         status == ProfileStatus.refused ? @tr("The server refused the request. Check the link and subscription status.") :
         status == ProfileStatus.redirect ? @tr("Redirect blocked. Use the final HTTPS link from your provider.") :
-        status == ProfileStatus.current ? @tr("Up to date. Node names, types and order have not changed.") :
+        status == ProfileStatus.current ? @tr("Up to date. Nodes, parameters and order have not changed.") :
         status == ProfileStatus.read ? @tr("Choose a readable YAML file on a local drive.") :
         status == ProfileStatus.limit ? @tr("Use a simpler file, up to 1 MiB and 512 nodes.") :
         status == ProfileStatus.unsupported ? @tr("Use an inline proxies list with supported node types.") :
@@ -111,7 +113,7 @@ export component LinkPanel inherits VerticalLayout {
                 }
             }
             Caption { text: @tr("Preview contacts the provider directly. Nothing is applied to the core."); }
-            Caption { text: @tr("Saving encrypts the link for manual updates under this Windows account."); }
+            Caption { text: @tr("Saving encrypts the link and node credentials for this Windows account."); }
         }
     }
     HorizontalLayout {
@@ -188,10 +190,14 @@ export component ReviewPanel inherits VerticalLayout {
     HorizontalLayout {
         height: 33px;
         Heading { text: @tr("Review catalog"); horizontal-stretch: 1; }
-        Label { text: @tr("Added") + " " + Profiles.added + "    " + @tr("Removed") + " " + Profiles.removed + "    " + @tr("Type changed") + " " + Profiles.changed-count; }
+        Label {
+            text: @tr("Added") + " " + Profiles.added + "    " + @tr("Removed") + " " + Profiles.removed +
+                "    " + @tr("Type changed") + " " + Profiles.changed-count + "    " +
+                (Profiles.active && !Profiles.has-parameters ? @tr("Add parameters") : @tr("Parameters changed")) + " " + Profiles.parameter-count;
+        }
     }
-    Caption { text: Profiles.candidate-linked ? @tr("Save the encrypted link and catalog for manual updates. No connection test.") :
-        Profiles.linked ? @tr("Saving this local file replaces the subscription. Restore previous to undo.") : @tr("Only node names and types are compared and saved. No connection test."); }
+    Caption { text: Profiles.candidate-linked ? @tr("Saving encrypts the link and all node settings, including credentials.") :
+        Profiles.linked ? @tr("Saving replaces the subscription and encrypts all node settings, including credentials.") : @tr("Saving encrypts all node settings, including credentials. No connection test."); }
     Card {
         vertical-stretch: 1;
         VerticalLayout {
@@ -202,9 +208,11 @@ export component ReviewPanel inherits VerticalLayout {
                 Label { text: line.entry.name; horizontal-stretch: 1; font-weight: 600; }
                 Caption { text: line.entry.kind; }
                 Label {
-                    width: 116px;
+                    width: 152px;
                     horizontal-alignment: right;
-                    text: line.entry.change == 1 ? @tr("Added") : line.entry.change == -1 ? @tr("Removed") : line.entry.change == 2 ? @tr("Type changed") : @tr("Unchanged");
+                    text: line.entry.change == 1 ? @tr("Added") : line.entry.change == -1 ? @tr("Removed") :
+                        line.entry.change == 2 ? @tr("Type changed") : line.entry.change == 3 ? @tr("Parameters changed") :
+                        line.entry.change == 4 ? @tr("Add parameters") : @tr("Unchanged");
                     color: line.entry.change == 1 ? Colors.aqua : line.entry.change == 0 ? Colors.muted : Colors.amber;
                 }
             }
@@ -235,7 +243,11 @@ export component LocalPlan inherits VerticalLayout {
             }
             Caption { text: @tr("Selected node"); }
             Heading { text: Profiles.current-name; color: Colors.accent; font-size: 21px; }
-            Caption { text: Profiles.linked ? @tr("Link encrypted on this device. Updates run only when you request them.") : @tr("Encrypted for this Windows account. The original YAML is not saved."); }
+            Caption {
+                color: Profiles.has-parameters ? Colors.muted : Colors.amber;
+                text: Profiles.has-parameters ? (Profiles.linked ? @tr("Link and node settings encrypted. Updates are manual.") : @tr("Node settings encrypted for this Windows account. Original YAML not saved.")) :
+                    Profiles.linked ? @tr("Names and types only. Choose Update now to preview missing parameters.") : @tr("Names and types only. Import YAML again to add parameters.");
+            }
         }
     }
     if !confirming && !Profiles.busy: HorizontalLayout {
@@ -250,7 +262,7 @@ export component LocalPlan inherits VerticalLayout {
         if Profiles.restorable: CatalogButton { label: @tr("Restore previous"); activated => { Profiles.restore(); } }
         CatalogButton { label: @tr("Clear catalog"); activated => { root.confirming = true; } }
     }
-    if confirming: Caption { text: @tr("Clear both catalogs and all saved links, and return to samples?"); }
+    if confirming: Caption { text: @tr("Clear both catalogs, including saved credentials and links, and return to samples?"); }
     if confirming: HorizontalLayout {
         spacing: 10px; alignment: start;
         CatalogButton { label: @tr("Cancel"); activated => { root.confirming = false; } }

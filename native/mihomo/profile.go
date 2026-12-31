@@ -21,14 +21,45 @@ const (
 	profileLimit       = -2
 	profileUnsupported = -3
 	maxProfileBytes    = 1 << 20
+	maxCatalogBytes    = 4 << 20
 	maxProfileNodes    = 512
 )
 
-// The only data allowed across the output boundary. Never decode the document
-// into a Mihomo config: even validation can have filesystem or network effects.
+// Private storage data, not a display model. Never decode the document into
+// a Mihomo config: even validation can have filesystem or network effects.
 type profileNode struct {
-	Name string `json:"name"`
-	Kind string `json:"kind"`
+	Name   string                  `json:"name"`
+	Kind   string                  `json:"kind"`
+	Params map[string]profileParam `json:"params"`
+}
+
+// Preserve scalar tags and text without coercing credentials to numbers.
+// omitzero keeps empty but non-nil collections distinct from absent variants.
+type profileParam struct {
+	Scalar []string                `json:"scalar,omitzero"`
+	List   []profileParam          `json:"list,omitzero"`
+	Map    map[string]profileParam `json:"map,omitzero"`
+}
+
+// checkTree has already bounded the depth and rejected aliases, merges,
+// duplicate keys and non-text keys. Never copy comments or anchor names.
+func parameter(n *yaml.Node) profileParam {
+	switch n.Kind {
+	case yaml.MappingNode:
+		fields := make(map[string]profileParam, len(n.Content)/2)
+		for i := 0; i < len(n.Content); i += 2 {
+			fields[n.Content[i].Value] = parameter(n.Content[i+1])
+		}
+		return profileParam{Map: fields}
+	case yaml.SequenceNode:
+		items := make([]profileParam, len(n.Content))
+		for i, child := range n.Content {
+			items[i] = parameter(child)
+		}
+		return profileParam{List: items}
+	default:
+		return profileParam{Scalar: []string{n.Tag, n.Value}}
+	}
 }
 
 // Check the whole syntax tree, including sections we will discard. Decoding
@@ -140,7 +171,10 @@ func readProfileNode(proxy *yaml.Node) (profileNode, int) {
 	if !validAddress(proxy) {
 		return profileNode{}, profileInvalid
 	}
-	return profileNode{Name: name, Kind: kind}, ok
+	params := parameter(proxy).Map
+	delete(params, "name")
+	delete(params, "type")
+	return profileNode{Name: name, Kind: kind, Params: params}, ok
 }
 
 func profileJSON(input []byte) ([]byte, int) {
@@ -197,9 +231,16 @@ func profileJSON(input []byte) ([]byte, int) {
 		seen[node.Name] = true
 		nodes[i] = node
 	}
-	data, err := json.Marshal(nodes)
-	if err != nil {
+	var buf bytes.Buffer
+	encoder := json.NewEncoder(&buf)
+	encoder.SetEscapeHTML(false)
+	if encoder.Encode(nodes) != nil {
 		return nil, profileInvalid
+	}
+	data := bytes.TrimSuffix(buf.Bytes(), []byte{'\n'})
+	if len(data) > maxCatalogBytes {
+		clear(data)
+		return nil, profileLimit
 	}
 	return data, ok
 }
@@ -215,6 +256,7 @@ func profileBuffer(input unsafe.Pointer, length int, output unsafe.Pointer, capa
 	if status != ok {
 		return status
 	}
+	defer clear(data)
 	if len(data) > capacity {
 		return profileLimit
 	}

@@ -18,15 +18,15 @@ fn initialize_runtime() {
     RUNTIME.call_once(|| unsafe { _rt0_amd64_windows_lib() });
 }
 
-/// Read display metadata without starting a core session. Positive results are
-/// JSON byte counts; negative values are the reader's fixed status codes.
-pub fn catalog_json(bytes: &[u8], output: &mut [u8]) -> i32 {
+/// Read private inline nodes without starting a core session. Positive results
+/// count JSON bytes including credentials; never log or display the buffer.
+pub fn private_catalog_json(bytes: &[u8], output: &mut [u8]) -> i32 {
     read_catalog(bytes, output, VeloraProfile)
 }
 
 /// Fetch a user-requested HTTPS subscription on a worker, not the UI thread.
-/// Only projected catalog JSON or a fixed status crosses back to Rust.
-pub fn subscription_json(link: &str, output: &mut [u8]) -> i32 {
+/// The same private buffer contract as `private_catalog_json` applies.
+pub fn private_subscription_json(link: &str, output: &mut [u8]) -> i32 {
     read_catalog(link.as_bytes(), output, VeloraSubscription)
 }
 
