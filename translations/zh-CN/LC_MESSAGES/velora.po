@@ -34,6 +34,63 @@ msgstr "退出 Velora"
 msgid "No traffic routed"
 msgstr "不代理流量"
 
+msgid "Velora · Local proxy development build"
+msgstr "Velora · 本地代理开发版"
+
+msgid "Sample data"
+msgstr "示例数据"
+
+msgid "Local proxy"
+msgstr "本地代理"
+
+msgid "Local proxy off"
+msgstr "本地代理已关闭"
+
+msgid "Starting local proxy…"
+msgstr "正在启动本地代理…"
+
+msgid "Stopping local proxy…"
+msgstr "正在停止本地代理…"
+
+msgid "Stop proxy"
+msgstr "停止代理"
+
+msgid "Start proxy"
+msgstr "启动代理"
+
+msgid "Review proxy"
+msgstr "核对代理设置"
+
+msgid "Preference saved only. The local proxy never changes Windows settings."
+msgstr "仅保存偏好。本地代理不会更改 Windows 设置。"
+
+msgid "Open a temporary port for any app on this PC? Other local users can use your node. Windows proxy settings will not change."
+msgstr "要为本机应用开放临时端口吗？本机其他用户也能使用你的节点。不会更改 Windows 代理设置。"
+
+msgid "HTTP CONNECT to port 443 only. Listening does not verify the node. Changing the selected node stops this proxy."
+msgstr "仅支持 HTTP CONNECT 至 443 端口。监听成功不代表节点可用，更换选中节点会停止代理。"
+
+msgid "Start the Mihomo core in General first."
+msgstr "请先在“常规”中启动 Mihomo 内核。"
+
+msgid "Select a saved node with parameters and finish any pending import."
+msgstr "请选择已保存完整参数的节点，并完成尚未确认的导入。"
+
+msgid "Unsupported node or options. Use basic Hysteria2 or HTTP with TLS and certificate verification."
+msgstr "不支持此节点或参数。请使用基础 Hysteria2 或启用 TLS 的 HTTP 节点，并开启证书验证。"
+
+msgid "Could not resolve the node to a public address."
+msgstr "无法将节点解析为公网地址。"
+
+msgid "Local proxy unavailable. Check the core and try again."
+msgstr "本地代理不可用，请检查内核后重试。"
+
+msgid "The selected node changed. Review it before starting again."
+msgstr "选中节点已变更，请重新核对后再启动。"
+
+msgid "For manual use with basic Hysteria2 or HTTP over TLS. Windows proxy settings stay unchanged."
+msgstr "支持手动使用基础 Hysteria2 或启用 TLS 的 HTTP 节点，不会更改 Windows 代理设置。"
+
 msgid "System tray"
 msgstr "系统托盘"
 

@@ -2,6 +2,24 @@ import { Action, Caption, Card, Colors, Divider, Heading, Label } from "controls
 
 export enum CoreState { unavailable, stopped, starting, running, stopping, failed, invalid-config, unexpected-exit, blocked }
 
+export enum RelayState { idle, review, starting, listening, stopping, unsupported, resolution, failed, changed }
+
+export global Relay {
+    in property <bool> enabled;
+    in property <RelayState> state: RelayState.idle;
+    in property <int> port;
+    callback review();
+    callback start();
+    callback cancel();
+    callback event(int);
+    out property <bool> reviewing: state == RelayState.review;
+    out property <bool> busy: state == RelayState.starting || state == RelayState.listening || state == RelayState.stopping;
+    out property <string> label: state == RelayState.listening ? @tr("Local proxy") + " · 127.0.0.1:" + port :
+        state == RelayState.starting ? @tr("Starting local proxy…") :
+        state == RelayState.stopping ? @tr("Stopping local proxy…") : @tr("Local proxy off");
+    out property <string> stop-label: @tr("Stop proxy");
+}
+
 export global Core {
     in-out property <CoreState> state: CoreState.unavailable;
     in-out property <bool> auto-start-core;
@@ -29,7 +47,7 @@ export global Core {
         state == CoreState.running ? @tr("Mihomo is running inside Velora. It stops when you exit.") :
         @tr("Start Mihomo manually or let it start with Velora.");
     out property <string> proxy-note: auto-system-proxy ?
-        @tr("Auto proxy is selected. This offline preview leaves Windows proxy settings unchanged.") :
+        (Relay.enabled ? @tr("Preference saved only. The local proxy never changes Windows settings.") : @tr("Auto proxy is selected. This offline preview leaves Windows proxy settings unchanged.")) :
         @tr("Automatic proxy is off. Windows proxy settings stay unchanged.");
 }
 

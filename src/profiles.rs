@@ -15,6 +15,8 @@ use std::{
 
 mod automatic;
 mod collection;
+#[cfg(feature = "local-proxy")]
+mod local_proxy;
 mod report;
 use automatic::Scheduler;
 use collection::{Book, Change, Session};
@@ -234,6 +236,8 @@ impl History {
 
 impl Session {
     fn show(&self, ui: &Profiles<'_>) {
+        #[cfg(feature = "local-proxy")]
+        self.relay.borrow_mut().reconcile(&self.book);
         let history = self.book.history();
         let entry = self.book.entries.get(self.book.active);
         ui.set_names(
@@ -386,6 +390,8 @@ fn bind(window: &AppWindow, path: PathBuf, download: Fetch) {
         ..Default::default()
     }));
     let scheduler = Scheduler::new(window, session.clone(), download);
+    #[cfg(feature = "local-proxy")]
+    local_proxy::bind(window, &session);
     session.borrow().show(&ui);
     ui.set_available(true);
 

@@ -117,6 +117,8 @@ impl Book {
 #[derive(Default)]
 pub(super) struct Session {
     pub book: Book,
+    #[cfg(feature = "local-proxy")]
+    pub relay: RefCell<local_proxy::Binding>,
     pub pending: Option<Catalog>,
     pub adding: bool,
 }

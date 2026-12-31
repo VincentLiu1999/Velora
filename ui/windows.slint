@@ -1,5 +1,6 @@
 import { Action, Caption, Card, Colors, Divider, Heading, Label } from "controls.slint";
-import { Core, CoreState, StartupOption } from "core.slint";
+import { Core, CoreState, StartupOption, Relay, RelayState } from "core.slint";
+import { Profiles, CatalogButton } from "profiles.slint";
 
 export global Desktop {
     in-out property <bool> available;
@@ -12,10 +13,47 @@ export global Desktop {
     out property <string> exit-label: @tr("Exit Velora");
     out property <string> start-label: @tr("Start core");
     out property <string> stop-label: @tr("Stop core");
-    out property <string> status: @tr("Mihomo core") + " · " + Core.status + "  /  " + @tr("No traffic routed");
+    out property <string> status: @tr("Mihomo core") + " · " + Core.status + "  /  " + (Relay.enabled ? Relay.label : @tr("No traffic routed"));
     out property <string> hint: !available ? @tr("Tray unavailable. Closing the window exits Velora.") :
         close-to-tray ? @tr("Click the tray icon to reopen. Scheduled updates continue while hidden.") :
         @tr("Closing the window exits Velora. Right-click the tray icon for more actions.");
+}
+
+component LocalProxyPanel inherits Card {
+    height: 220px;
+    private property <bool> ready: Core.state == CoreState.running && Profiles.active && Profiles.has-parameters && !Profiles.busy && !Profiles.reviewing && !Profiles.editing && !Profiles.entering;
+    VerticalLayout {
+        padding: 24px;
+        padding-top: 16px;
+        padding-bottom: 16px;
+        spacing: 7px;
+        Heading { text: Relay.label; color: Relay.state == RelayState.listening ? Colors.aqua : Colors.ink; }
+        if Profiles.active: Label { text: Profiles.nodes[Profiles.selected].kind + "  ·  " + Profiles.current-name; }
+        Label {
+            wrap: word-wrap;
+            text: Relay.reviewing ? @tr("Open a temporary port for any app on this PC? Other local users can use your node. Windows proxy settings will not change.") :
+                Relay.busy ? @tr("HTTP CONNECT to port 443 only. Listening does not verify the node. Changing the selected node stops this proxy.") :
+                Core.state != CoreState.running ? @tr("Start the Mihomo core in General first.") :
+                !root.ready ? @tr("Select a saved node with parameters and finish any pending import.") :
+                Relay.state == RelayState.unsupported ? @tr("Unsupported node or options. Use basic Hysteria2 or HTTP with TLS and certificate verification.") :
+                Relay.state == RelayState.resolution ? @tr("Could not resolve the node to a public address.") :
+                Relay.state == RelayState.failed ? @tr("Local proxy unavailable. Check the core and try again.") :
+                Relay.state == RelayState.changed ? @tr("The selected node changed. Review it before starting again.") :
+                @tr("For manual use with basic Hysteria2 or HTTP over TLS. Windows proxy settings stay unchanged.");
+        }
+        HorizontalLayout {
+            alignment: end; spacing: 10px; height: 39px;
+            if !Relay.busy && !Relay.reviewing && root.ready: CatalogButton {
+                primary: true;
+                label: @tr("Review proxy");
+                activated => { Relay.review(); }
+            }
+            // Put Cancel at the old Review position so a double-click cannot grant consent.
+            if Relay.reviewing && root.ready: CatalogButton { primary: true; label: @tr("Start proxy"); activated => { Relay.start(); } }
+            if Relay.reviewing: CatalogButton { label: @tr("Cancel"); activated => { Relay.cancel(); } }
+            if Relay.busy && Relay.state != RelayState.stopping: CatalogButton { label: Relay.stop-label; activated => { Relay.cancel(); } }
+        }
+    }
 }
 
 export component WindowsPanel inherits VerticalLayout {
@@ -51,7 +89,8 @@ export component WindowsPanel inherits VerticalLayout {
             if root.save-failed: Caption { text: @tr("Could not save preferences. Changes apply to this session only."); color: Colors.amber; }
         }
     }
-    Card {
+    if Relay.enabled: LocalProxyPanel {}
+    if !Relay.enabled: Card {
         height: 178px;
         VerticalLayout {
             padding: 24px;

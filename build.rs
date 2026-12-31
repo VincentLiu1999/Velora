@@ -43,7 +43,10 @@ fn link_mihomo() {
     let version = mihomo_version();
     println!("cargo:rustc-env=VELORA_MIHOMO_VERSION={version}");
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
-    let tags = include_str!("compliance/go/tags.txt").trim();
+    let mut tags = include_str!("compliance/go/tags.txt").trim().to_owned();
+    if env::var_os("CARGO_FEATURE_LOCAL_PROXY").is_some() {
+        tags.push_str(",velora_forward");
+    }
     let module = if env::var("VELORA_GO_VENDOR").as_deref() == Ok("1") {
         // The source attachment already contains the exact reviewed dependency tree.
         PathBuf::from("native/mihomo")
@@ -56,6 +59,12 @@ fn link_mihomo() {
             "go.sum",
             "main.go",
             "main_test.go",
+            "forward.go",
+            "forward_test.go",
+            "forward_listener.go",
+            "forward_listener_test.go",
+            "forward_node.go",
+            "forward_node_test.go",
             "compatibility.go",
             "compatibility_test.go",
             "profile.go",

@@ -3,7 +3,7 @@
 mod tests;
 mod windows;
 
-use crate::{AppWindow, Core, Desktop, update};
+use crate::{AppWindow, Core, Desktop, Relay, RelayState, update};
 use slint::winit_030::WinitWindowAccessor;
 use slint::{CloseRequestResponse, ComponentHandle, PlatformError, SharedString};
 use windows::{Event, Tray};
@@ -14,6 +14,7 @@ enum Command {
     Hide,
     Start,
     Stop,
+    StopProxy,
     Exit,
 }
 
@@ -42,6 +43,10 @@ fn menu(window: &AppWindow) -> Vec<Item> {
         label: desktop.get_status(),
         action: None,
     });
+    let relay = window.global::<Relay>();
+    if relay.get_busy() && relay.get_state() != RelayState::Stopping {
+        items.push(action(relay.get_stop_label(), Command::StopProxy));
+    }
     if core.get_active() {
         items.push(action(desktop.get_stop_label(), Command::Stop));
     } else if core.get_can_start() {
@@ -82,6 +87,9 @@ fn execute(window: &AppWindow, command: Command, ensure: impl FnOnce() -> bool) 
         // Recheck eligibility: never turn a stale Start selection into a Stop, or vice versa.
         Command::Start if core.get_can_start() => core.invoke_start(),
         Command::Stop if core.get_active() => core.invoke_stop(),
+        Command::StopProxy if window.global::<Relay>().get_busy() => {
+            window.global::<Relay>().invoke_cancel()
+        }
         Command::Exit => window.global::<Desktop>().invoke_exit(),
         _ => (),
     }
@@ -140,4 +148,41 @@ pub fn run(window: &AppWindow) -> Result<(), PlatformError> {
     drop(tray);
     window.hide()?;
     result
+}
+
+#[cfg(all(test, feature = "local-proxy"))]
+#[test]
+fn proxy_stop_menu_tracks_the_listener_not_the_core() {
+    slint::platform::set_platform(Box::new(crate::preview_tests::Headless)).unwrap();
+    let window = AppWindow::new().unwrap();
+    let ui = window.global::<Relay>();
+    ui.set_enabled(true);
+    window.global::<Core>().set_state(crate::CoreState::Running);
+    let stop = || {
+        menu(&window)
+            .iter()
+            .any(|item| item.action == Some(Command::StopProxy))
+    };
+    assert!(!stop());
+    ui.set_state(RelayState::Starting);
+    assert!(stop());
+    ui.set_port(23456);
+    ui.set_state(RelayState::Listening);
+    assert!(stop());
+    assert!(
+        window
+            .global::<Desktop>()
+            .get_status()
+            .contains("127.0.0.1:23456")
+    );
+    let weak = window.as_weak();
+    ui.on_cancel(move || {
+        weak.unwrap()
+            .global::<Relay>()
+            .set_state(RelayState::Stopping)
+    });
+    execute(&window, Command::StopProxy, || unreachable!());
+    assert!(!stop());
+    assert_eq!(ui.get_state(), RelayState::Stopping);
+    assert!(window.global::<Core>().get_active());
 }

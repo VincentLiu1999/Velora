@@ -7,10 +7,10 @@ import { Nodes, Subscriptions } from "catalog.slint";
 import { Connections, Logs } from "activity.slint";
 import { Settings } from "settings.slint";
 import { Desktop, WindowsPanel } from "windows.slint";
-import { Core, CoreState } from "core.slint";
+import { Core, CoreState, Relay, RelayState } from "core.slint";
 import { Updater, UpdatePanel, UpdateState } from "updates.slint";
 
-export { Preview, Speed, Core, CoreState, Updater, UpdateState, Profiles, ProfileStatus, CatalogRow, Desktop }
+export { Preview, Speed, Core, CoreState, Updater, UpdateState, Profiles, ProfileStatus, CatalogRow, Desktop, Relay, RelayState }
 
 component NavItem inherits Action {
     in property <int> index;
@@ -74,7 +74,7 @@ export component AppWindow inherits Window {
     in property <bool> save-failed;
     callback choose-language(int);
     callback choose-appearance(int);
-    title: "Velora";
+    title: Relay.enabled ? @tr("Velora · Local proxy development build") : "Velora";
     icon: Desktop.logo;
     min-width: 852px;
     min-height: 560px;
@@ -82,8 +82,10 @@ export component AppWindow inherits Window {
     preferred-height: 654px;
     private property <bool> dark-mode: appearance == 2 || (appearance == 0 && Palette.color-scheme == ColorScheme.dark);
     private property <int> settings-tab: 0;
+    changed settings-tab => { if Relay.reviewing { Relay.cancel(); } }
     private property <int> current-page: Preview.page;
     changed current-page => {
+        if (current-page != 5 && Relay.reviewing) { Relay.cancel(); }
         if (current-page != 2 && (Profiles.editing || Profiles.entering)) {
             Profiles.cancel();
         }
@@ -118,7 +120,8 @@ export component AppWindow inherits Window {
                     Rectangle { x: 13px; width: 7px; height: 7px; border-radius: 4px; background: Colors.accent; }
                     notice := Label {
                         x: 28px;
-                        text: (Preview.page == 2 && (Profiles.entering || Profiles.busy || Profiles.reviewing)) || (Profiles.active && (Preview.page == 1 || Preview.page == 2)) ? @tr("Catalog only · No traffic routed") :
+                        text: Relay.busy ? (Preview.page == 1 || Preview.page == 2 ? Relay.label : @tr("Sample data") + " · " + Relay.label) :
+                            (Preview.page == 2 && (Profiles.entering || Profiles.busy || Profiles.reviewing)) || (Profiles.active && (Preview.page == 1 || Preview.page == 2)) ? @tr("Catalog only · No traffic routed") :
                             Profiles.active && Preview.page == 0 ? @tr("Sample activity · No traffic routed") : @tr("Sample data · No traffic routed");
                         font-size: 13px; color: Colors.accent; font-weight: 500;
                     }

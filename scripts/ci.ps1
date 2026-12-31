@@ -1,5 +1,6 @@
 #requires -Version 7.4
 # Run the same checks on a checkout, a dependency update or a release candidate.
+param([switch]$CheckLocalProxy)
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 
@@ -29,9 +30,17 @@ try {
         $tags = [IO.File]::ReadAllText((Resolve-Path 'compliance/go/tags.txt')).Trim()
         go -C $module vet -mod=vendor "-tags=$tags" ./...
         go -C $module test -mod=vendor "-tags=$tags" -count=1 ./...
+        if ($CheckLocalProxy) {
+            go -C $module vet -mod=vendor "-tags=$tags,velora_forward" ./...
+            go -C $module test -mod=vendor "-tags=$tags,velora_forward" -timeout 90s -count=1 ./...
+        }
     } finally {
         if ([IO.Path]::GetDirectoryName($module) -eq [IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetTempPath()) -and
             [IO.Path]::GetFileName($module).StartsWith('velora-ci-')) { [IO.Directory]::Delete($module, $true) }
+    }
+    if ($CheckLocalProxy) {
+        cargo clippy --locked --release --features local-proxy --all-targets -- -D warnings
+        cargo test --locked --release --features local-proxy
     }
     cargo clippy --locked --release --all-targets -- -D warnings
     cargo clippy --locked --release --all-targets --no-default-features -- -D warnings

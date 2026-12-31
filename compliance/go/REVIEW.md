@@ -4,6 +4,8 @@ Reviewed 2026-12-31 for the **offline** core session and independent catalog rea
 
 ## Scope and evidence
 
+The optional development target adds the `velora_forward` tag only, with the same filtered vendor tree. It uses existing Mihomo GPLv3 outbound HTTP and Hysteria2 adapters, stream utilities and the Go standard library. It adds no module pins, binaries or embedded data, and does not re-enable the excluded realm inbound. This review does not authorize distribution of that target. Keep the release tag allowlist unchanged and re-review before changing the distributed profile.
+
 [modules.json](modules.json) records 134 module pins from the Go vendor manifest. Its `source` identifies the resolved module, not just the import path. `license` summarizes applicable license families across the module and identified nested portions. `AND` records separate obligations, not a claim that every file bears every license. Other terms, exceptions and attributions remain in the original headers, module notices and [supplement](NOTICES.md). The `notices` paths are relative to the license ZIP.
 
 | Scope | Count | Disposition |

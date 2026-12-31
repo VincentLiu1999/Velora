@@ -3,6 +3,9 @@
 use crate::core::{EmbeddedCore, Failure};
 use std::sync::{Once, mpsc};
 
+#[cfg(feature = "local-proxy")]
+pub mod forwarding;
+
 unsafe extern "C" {
     fn _rt0_amd64_windows_lib();
     fn VeloraMihomoStart() -> i32;

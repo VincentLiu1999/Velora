@@ -40,6 +40,8 @@ const (
 var session struct {
 	sync.Mutex
 	active bool
+	// Only the separate forwarding build installs a drain hook.
+	beforeShutdown func()
 }
 
 func offline(cfg *config.Config) bool {
@@ -72,6 +74,9 @@ func shutdown() (result int) {
 			result = internal
 		}
 	}()
+	if session.beforeShutdown != nil {
+		session.beforeShutdown()
+	}
 	tunnel.OnSuspend()
 	executor.Shutdown()
 	inner.New(nil)

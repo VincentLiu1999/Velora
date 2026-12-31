@@ -4,10 +4,12 @@
 
 ### English
 
+- Add a separate `local-proxy` development target for manually confirmed HTTP CONNECT to port 443 via one basic Hysteria2 or HTTPS proxy node. Do not change Windows settings, start automatically or include forwarding in preview builds.
 - Show or hide Velora, check the offline core state, start or stop it when available, and exit from the Windows tray. Closing the window still exits by default. Opt into background operation in Settings → Windows.
 
 ### 简体中文
 
+- 新增独立的 `local-proxy` 开发构建，手动确认后可通过一个基础 Hysteria2 或 HTTPS 代理节点转发至 443 端口的 HTTP CONNECT 请求。不修改 Windows 设置，不自动启动转发，预览构建不包含该功能。
 - 可通过 Windows 托盘显示或隐藏 Velora、查看离线内核状态、在可用时启停内核或退出应用。默认关闭窗口仍会退出，可在「设置 → Windows」中选择关闭后留在后台运行。
 
 ## 0.4.0 — Subscription and node catalog preview / 订阅与节点目录预览版

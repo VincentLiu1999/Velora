@@ -46,6 +46,9 @@ fn setup_core(window: &AppWindow) {
     let controller = Controller::new(backend, move |status| {
         let _ = weak.upgrade_in_event_loop(move |window| {
             window.global::<Core>().set_state(status.into());
+            if status != Status::Running {
+                window.global::<Relay>().invoke_cancel();
+            }
         });
     });
     let core = window.global::<Core>();
@@ -119,6 +122,9 @@ fn main() -> Result<(), slint::PlatformError> {
         .map(|text| Preferences::parse(&text))
         .unwrap_or_default();
     apply(&window, preferences);
+    window
+        .global::<Relay>()
+        .set_enabled(cfg!(feature = "local-proxy"));
     #[cfg(feature = "mihomo")]
     profiles::setup(&window);
     setup_core(&window);

@@ -8,6 +8,8 @@ publish = false
 
 [features]
 default = ["mihomo"]
+# Separate, manually enabled development target. Not part of preview releases.
+local-proxy = ["mihomo"]
 mihomo = ["windows-sys/Win32_Security_Cryptography", "windows-sys/Win32_Storage_FileSystem",
     "windows-sys/Win32_UI_Controls_Dialogs", "windows-sys/Win32_UI_Input_KeyboardAndMouse",
     "windows-sys/Win32_System_WindowsProgramming"]
