@@ -5,6 +5,7 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 pub struct Staged {
@@ -19,7 +20,13 @@ impl Staged {
             .duration_since(UNIX_EPOCH)
             .map_err(|_| Error::Io)?
             .as_nanos();
-        let directory = parent.join(format!(".velora-update-{}-{id}", std::process::id()));
+        // Parallel staging requests can observe the same Windows clock tick.
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        let sequence = NEXT.fetch_add(1, Ordering::Relaxed);
+        let directory = parent.join(format!(
+            ".velora-update-{}-{id}-{sequence}",
+            std::process::id()
+        ));
         fs::create_dir(&directory).map_err(|_| Error::Io)?;
         Ok(Self { directory, current })
     }
