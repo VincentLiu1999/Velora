@@ -94,11 +94,17 @@ msgstr "本机其他用户也能使用此节点。普通 HTTP 从节点到网站
 msgid "CONNECT :443 and HTTP GET/HEAD :80. Clear app proxy settings before stopping."
 msgstr "支持 CONNECT 至 443 端口和 HTTP GET/HEAD 至 80 端口。停止前请清除应用代理设置。"
 
-msgid "Manual check: one HTTPS HEAD / to github.com via this node. No direct fallback."
-msgstr "仅手动检查：通过此节点向 github.com 发送一次 HTTPS HEAD / 请求，不回退到直连。"
+msgid "Local proxy settings"
+msgstr "本地代理设置"
 
-msgid "Check GitHub"
-msgstr "检查 GitHub"
+msgid "Clear your app’s proxy settings and stop the local proxy before installing."
+msgstr "安装前，请先清除测试应用的代理设置并停止本地代理。"
+
+msgid "One HTTPS request to www.google.com via this node. No direct fallback."
+msgstr "通过此节点向 www.google.com 发送一次 HTTPS 请求，不回退到直连。"
+
+msgid "Check Google"
+msgstr "检查 Google"
 
 msgid "Cancel check"
 msgstr "取消检查"
@@ -106,11 +112,11 @@ msgstr "取消检查"
 msgid "Listening does not verify the node. No check yet."
 msgstr "监听成功不代表节点可用。尚未检查。"
 
-msgid "Checking GitHub through this node…"
-msgstr "正在通过此节点检查 GitHub 连通性…"
+msgid "Checking Google through this node…"
+msgstr "正在通过此节点检查 Google 连通性…"
 
-msgid "Last check: GitHub returned 2xx over HTTPS."
-msgstr "上次检查：已通过 HTTPS 收到 GitHub 的 2xx 响应。"
+msgid "Last check: Google returned 204 over HTTPS."
+msgstr "上次检查：已通过 HTTPS 收到 Google 的 204 响应。"
 
 msgid "Last check: timed out."
 msgstr "上次检查：请求超时。"
@@ -118,11 +124,11 @@ msgstr "上次检查：请求超时。"
 msgid "Last check: could not connect through this node."
 msgstr "上次检查：无法通过此节点建立连接。"
 
-msgid "Last check: TLS handshake with GitHub failed."
-msgstr "上次检查：与 GitHub 的 TLS 握手失败。"
+msgid "Last check: TLS handshake with Google failed."
+msgstr "上次检查：与 Google 的 TLS 握手失败。"
 
-msgid "Last check: no valid 2xx response from GitHub."
-msgstr "上次检查：未收到 GitHub 的有效 2xx 响应。"
+msgid "Last check: no valid 204 response from Google."
+msgstr "上次检查：未收到 Google 的有效 204 响应。"
 
 msgid "Last check: cancelled."
 msgstr "上次检查：已取消。"

@@ -40,7 +40,7 @@ func (p hyTestPeer) NewConnection(ctx context.Context, conn net.Conn, m M.Metada
 	case "probe.invalid:443":
 		server := stdtls.Server(conn, &stdtls.Config{Certificates: []stdtls.Certificate{p.target}})
 		req, err := http.ReadRequest(bufio.NewReader(server))
-		if err != nil || req.Host != "probe.invalid" || req.Method != "HEAD" || req.RequestURI != "/" {
+		if err != nil || req.Host != "probe.invalid" || req.Method != "GET" || req.RequestURI != "/generate_204" {
 			return net.ErrClosed
 		}
 		_, err = io.WriteString(server, "HTTP/1.1 204 No Content\r\n\r\n")
@@ -117,6 +117,7 @@ func TestForwardHysteria2Loopback(t *testing.T) {
 				if got := session.runCheck(1, "probe.invalid", roots, 5*time.Second); got != checkPassed {
 					t.Fatalf("Hysteria2 HTTPS check failed: %d", got)
 				}
+				checkThroughListener(t, f, "probe.invalid", roots)
 			}
 		})
 	}

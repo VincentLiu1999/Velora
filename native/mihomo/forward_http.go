@@ -64,6 +64,11 @@ func forwardFields(r *bufio.Reader, remaining *int) http.Header {
 	if h["Upgrade"] != nil || h["Expect"] != nil || h["Trailer"] != nil {
 		return nil
 	}
+	// Dropping an entity tag (including a connection-nominated one) must
+	// not activate a lower-priority date condition at the origin.
+	if h["If-None-Match"] != nil {
+		h.Del("If-Modified-Since")
+	}
 	// Process both sets of nominations before deleting either field. Never
 	// let a connection option remove framing or change the destination.
 	for _, value := range append(h.Values("Connection"), h.Values("Proxy-Connection")...) {
@@ -71,6 +76,11 @@ func forwardFields(r *bufio.Reader, remaining *int) http.Header {
 			name := http.CanonicalHeaderKey(strings.TrimSpace(field))
 			if !forwardFieldName(name) || name == "Host" || name == "Content-Length" || name == "Transfer-Encoding" || name == "Upgrade" {
 				return nil
+			}
+			// Removing a nominated condition must not turn a guarded resume
+			// into an unconditional request for a different representation.
+			if name == "If-Range" && h[name] != nil {
+				h.Del("Range")
 			}
 			h.Del(name)
 		}
@@ -87,6 +97,16 @@ func forwardFields(r *bufio.Reader, remaining *int) http.Header {
 		}
 	}
 	return h
+}
+
+// Accept only one canonical IMF-fixdate. Parsing alone permits mismatched
+// weekdays and fractional seconds; never forward opaque entity tags.
+func forwardDate(values []string) bool {
+	if len(values) != 1 || len(values[0]) != len(http.TimeFormat) {
+		return false
+	}
+	date, err := time.Parse(http.TimeFormat, values[0])
+	return err == nil && date.Format(http.TimeFormat) == values[0]
 }
 
 func readForwardHTTP(r *bufio.Reader) (*http.Request, *C.Metadata) {
@@ -118,9 +138,20 @@ func readForwardHTTP(r *bufio.Reader) (*http.Request, *C.Metadata) {
 	// Rebuild an origin-form request; never relay buffered client bytes or
 	// arbitrary extension fields, including local authentication material.
 	clean := make(http.Header)
-	for _, name := range []string{"Accept", "Accept-Encoding", "Accept-Language", "Range"} {
+	for _, name := range []string{"Accept", "Accept-Encoding", "Accept-Language"} {
 		if values := h.Values(name); values != nil {
 			clean[name] = values
+		}
+	}
+	if dates := h.Values("If-Modified-Since"); forwardDate(dates) {
+		clean["If-Modified-Since"] = dates
+	}
+	if ranges := h.Values("Range"); method == "GET" && len(ranges) == 1 && ranges[0] != "" {
+		// Fall back to a full read if a supplied validator cannot be sent.
+		if dates := h.Values("If-Range"); dates == nil {
+			clean["Range"] = ranges
+		} else if forwardDate(dates) {
+			clean["Range"], clean["If-Range"] = ranges, dates
 		}
 	}
 	clean.Set("User-Agent", "") // Suppress the default Go user agent.
@@ -135,18 +166,18 @@ type forwardResponse struct {
 	chunked bool
 }
 
-func readForwardResponse(r *bufio.Reader, method string) *forwardResponse {
+func readForwardHead(r *bufio.Reader) (string, int, http.Header) {
 	remaining := forwardHeaderLimit
 	line, ok := forwardLine(r, &remaining)
 	// Discard Early Hints; only the final response can reach the client. All
 	// status lines and fields share the same byte budget and setup deadline.
 	for hints := 0; line == "HTTP/1.1 103" || strings.HasPrefix(line, "HTTP/1.1 103 "); hints++ {
 		if hints == 4 {
-			return nil
+			return "", 0, nil
 		}
 		h := forwardFields(r, &remaining)
 		if h == nil || h["Content-Length"] != nil || h["Transfer-Encoding"] != nil {
-			return nil
+			return "", 0, nil
 		}
 		line, ok = forwardLine(r, &remaining)
 	}
@@ -154,9 +185,13 @@ func readForwardResponse(r *bufio.Reader, method string) *forwardResponse {
 	status, _, _ := strings.Cut(rest, " ")
 	code, err := strconv.Atoi(status)
 	if !ok || (version != "HTTP/1.1" && version != "HTTP/1.0") || err != nil || len(status) != 3 || code < 200 || code > 599 || code == 407 {
-		return nil
+		return "", 0, nil
 	}
-	h := forwardFields(r, &remaining)
+	return version, code, forwardFields(r, &remaining)
+}
+
+func readForwardResponse(r *bufio.Reader, method string) *forwardResponse {
+	version, code, h := readForwardHead(r)
 	if h == nil {
 		return nil
 	}
@@ -164,7 +199,7 @@ func readForwardResponse(r *bufio.Reader, method string) *forwardResponse {
 	if len(lengths)+len(encodings) > 1 || (code == 204 && (lengths != nil || encodings != nil)) {
 		return nil
 	}
-	res := &forwardResponse{status: status + " " + http.StatusText(code), fields: h, length: -1,
+	res := &forwardResponse{status: strconv.Itoa(code) + " " + http.StatusText(code), fields: h, length: -1,
 		body: method != "HEAD" && code != 204 && code != 205 && code != 304}
 	if lengths != nil {
 		n, err := strconv.ParseUint(lengths[0], 10, 63)

@@ -4,7 +4,9 @@
 
 ### English
 
-- Add an optional, cancellable GitHub HTTPS check through the active node in the local proxy development build. Distinguish timeouts, connection failures, target TLS failures and unexpected responses. Accept a single zero content length on ordinary GET/HEAD requests and discard bounded HTTP 103 Early Hints.
+- In the local proxy development build, check Google through the active node on demand. Require a verified HTTPS 204 response. Distinguish timeouts, connection failures, target TLS failures and unexpected responses.
+- Open local proxy settings, see the last result or cancel a check from the tray. Revoke forwarding before stopping the core or exiting. Require the local proxy to stop before installing updates.
+- Support date-based cache checks and conditional range reads for ordinary HTTP. Accept a single zero content length on GET/HEAD requests and discard bounded HTTP 103 Early Hints.
 - Preview the proposed Windows manual proxy change for the active local port in the development build. The preview does not read or change Windows proxy settings. Test conditional restoration with simulated settings and protected temporary files only.
 - Allow bodyless HTTP/1.1 GET and HEAD on port 80 in the local proxy development build. Remember automatic or fixed loopback port selection after a successful start. Report unavailable ports without switching silently.
 - Add a separate `local-proxy` development target for manually confirmed HTTP CONNECT to port 443 via one basic Hysteria2 or HTTPS proxy node. Do not change Windows settings, start automatically or include forwarding in preview builds.
@@ -12,7 +14,9 @@
 
 ### 简体中文
 
-- 本地代理开发版可手动通过当前节点检查 GitHub 的 HTTPS 连通性，支持取消，区分超时、连接失败、目标 TLS 握手失败和响应异常。普通 GET/HEAD 请求允许单个零长度声明，有限度地接收并丢弃 HTTP 103 早期提示。
+- 本地代理开发版可手动通过当前节点检查 Google 连通性。只有通过 HTTPS 验证并收到 204 响应才算成功。区分超时、连接失败、目标 TLS 握手失败和响应异常。
+- 可从托盘打开本地代理设置、查看上次结果或取消检查。停止内核或退出前先撤销转发，安装更新前须先停止本地代理。
+- 普通 HTTP 支持基于日期的缓存检查和有条件的分段读取。GET/HEAD 请求允许单个零长度声明，有限度地接收并丢弃 HTTP 103 早期提示。
 - 开发版可按实际监听端口预览拟议的 Windows 手动代理变更，不读取或修改系统代理设置。仅在模拟设置和加密临时文件中测试有条件的恢复流程。
 - 本地代理开发版支持发往 80 端口、无请求体的 HTTP/1.1 GET 和 HEAD。启动成功后记住自动分配或固定的回环端口选择。端口不可用时提示，不会自行更换。
 - 新增独立的 `local-proxy` 开发构建，手动确认后可通过一个基础 Hysteria2 或 HTTPS 代理节点转发至 443 端口的 HTTP CONNECT 请求。不修改 Windows 设置，不自动启动转发，预览构建不包含该功能。

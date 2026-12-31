@@ -39,6 +39,25 @@ impl From<Status> for CoreState {
     }
 }
 
+// Revoke the approved selection before the core can tear down its listener.
+// Hiding the window never goes through this path.
+fn bind_shutdown(window: &AppWindow, stop: impl Fn() + 'static, quit: impl Fn() + 'static) {
+    let weak = window.as_weak();
+    window.global::<Core>().on_stop(move || {
+        if let Some(window) = weak.upgrade() {
+            window.global::<Relay>().invoke_cancel();
+        }
+        stop();
+    });
+    let weak = window.as_weak();
+    window.global::<Desktop>().on_exit(move || {
+        if let Some(window) = weak.upgrade() {
+            window.global::<Core>().invoke_stop();
+        }
+        quit();
+    });
+}
+
 fn setup_core(window: &AppWindow) {
     let weak = window.as_weak();
     #[cfg(feature = "mihomo")]
@@ -59,7 +78,13 @@ fn setup_core(window: &AppWindow) {
     let controller = Rc::new(RefCell::new(controller));
     let start = controller.clone();
     core.on_start(move || start.borrow_mut().start());
-    core.on_stop(move || controller.borrow().stop());
+    bind_shutdown(
+        window,
+        move || controller.borrow().stop(),
+        || {
+            let _ = slint::quit_event_loop();
+        },
+    );
     // Startup policy is evaluated once, never when reapplying preferences.
     if core.get_auto_start_core() && core.get_can_start() {
         core.invoke_start();

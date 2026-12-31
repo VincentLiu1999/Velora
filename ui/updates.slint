@@ -1,5 +1,5 @@
 import { Action, Caption, Card, Colors, Divider, Heading, Label } from "controls.slint";
-import { StartupOption } from "core.slint";
+import { Relay, StartupOption } from "core.slint";
 
 export enum UpdateState { idle, checking, current, available, downloading, ready, network, invalid, integrity, storage }
 
@@ -16,11 +16,13 @@ export global Updater {
     callback dismiss();
     out property <bool> busy: state == UpdateState.checking || state == UpdateState.downloading;
     out property <bool> has-update: state == UpdateState.available || state == UpdateState.ready || state == UpdateState.downloading;
+    out property <bool> install-blocked: state == UpdateState.ready && Relay.busy;
     out property <bool> failed: state == UpdateState.network || state == UpdateState.invalid || state == UpdateState.integrity || state == UpdateState.storage;
     out property <string> status: state == UpdateState.checking ? @tr("Checking GitHub Releases…") :
         state == UpdateState.current ? @tr("No newer version on this channel.") :
         state == UpdateState.available ? (preview ? @tr("Preview available:") : @tr("Update available:")) + "  v" + candidate :
         state == UpdateState.downloading ? @tr("Downloading and verifying the Windows update…") :
+        install-blocked ? @tr("Clear your app’s proxy settings and stop the local proxy before installing.") :
         state == UpdateState.ready ? @tr("SHA-256 verified. Install this unsigned update and restart Velora?") :
         state == UpdateState.network ? @tr("Could not reach GitHub. Check your connection and try again.") :
         state == UpdateState.invalid ? @tr("Release information is incomplete or invalid.") :
@@ -50,7 +52,7 @@ export component UpdatePanel inherits VerticalLayout {
             HorizontalLayout {
                 height: 40px;
                 spacing: 10px;
-                if !Updater.busy: primary := Action {
+                if !Updater.busy && !Updater.install-blocked: primary := Action {
                     width: 190px;
                     label: Updater.state == UpdateState.ready ? @tr("Install and restart") :
                         Updater.state == UpdateState.available ? @tr("Download update") : @tr("Check for updates");

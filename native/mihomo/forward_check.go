@@ -17,6 +17,7 @@ import (
 )
 
 const (
+	checkHost       = "www.google.com"
 	checkPassed     = 1
 	checkTimeout    = -1
 	checkConnection = -2
@@ -62,7 +63,7 @@ func VeloraForwardCheck(id, serial C.int) (result C.int) {
 	if f == nil {
 		return checkFailed
 	}
-	return C.int(f.runCheck(int32(serial), "github.com", nil, forwardHandshake))
+	return C.int(f.runCheck(int32(serial), checkHost, nil, forwardHandshake))
 }
 
 func (f *forwarding) runCheck(serial int32, host string, roots *x509.CertPool, budget time.Duration) int {
@@ -122,11 +123,17 @@ func checkHTTPS(ctx context.Context, adapter Cst.ProxyAdapter, host string, root
 	if secure.HandshakeContext(ctx) != nil {
 		return checkTLS
 	}
-	if _, err := io.WriteString(secure, "HEAD / HTTP/1.1\r\nHost: "+host+"\r\nConnection: close\r\n\r\n"); err != nil {
+	if _, err := io.WriteString(secure, "GET /generate_204 HTTP/1.1\r\nHost: "+host+"\r\nConnection: close\r\n\r\n"); err != nil {
 		return checkConnection
 	}
-	response := readForwardResponse(bufio.NewReaderSize(secure, forwardHeaderLimit), "HEAD")
-	if response == nil || response.status[0] != '2' {
+	// A login page or other 2xx document is not a successful connectivity check.
+	_, code, fields := readForwardHead(bufio.NewReaderSize(secure, forwardHeaderLimit))
+	if fields == nil || code != 204 || fields["Transfer-Encoding"] != nil {
+		return checkResponse
+	}
+	// Tolerate a redundant zero only on this private, never-reused socket.
+	// Ordinary forwarded 204s still reject any framing header.
+	if lengths := fields.Values("Content-Length"); lengths != nil && (len(lengths) != 1 || lengths[0] != "0") {
 		return checkResponse
 	}
 	return checkPassed

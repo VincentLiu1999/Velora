@@ -2,9 +2,14 @@
 //! partial development listener cannot supply a verified endpoint.
 use crate::profile_windows::{self, PROXY_RECOVERY, PrivateBytes};
 use serde::{Deserialize, Serialize};
-use std::{fs::File, path::Path};
+use std::{
+    fs::File,
+    path::{Path, PathBuf},
+};
 
 mod tests;
+#[cfg(feature = "local-proxy")]
+pub(crate) use tests::simulated_override;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Error {
@@ -15,6 +20,7 @@ enum Error {
     Storage,
     PendingRecovery,
     Uncertain,
+    Notification,
 }
 
 // A fresh generation is required even when a new listener reuses a port.
@@ -47,6 +53,11 @@ trait Backend {
     fn verified(&self) -> Option<Endpoint>;
     fn read(&self) -> Result<Manual, Error>;
 
+    // Model separate settings-change and refresh acknowledgements. Neither
+    // operation is evidence that the owned pair remained unchanged.
+    fn settings_changed(&mut self) -> Result<(), Error>;
+    fn refresh(&mut self) -> Result<(), Error>;
+
     // Compare both owned values and, on enable, the current verified session
     // at the mutation boundary. Conflict/Unverified mean NO write occurred.
     // Any possible partial write or lost acknowledgement must be Uncertain.
@@ -56,6 +67,15 @@ trait Backend {
         next: &Manual,
         require: Option<Endpoint>,
     ) -> Result<(), Error>;
+}
+
+fn notify(backend: &mut impl Backend, expected: &Manual) -> Result<(), Error> {
+    backend.settings_changed()?;
+    backend.refresh()?;
+    if backend.read()? != *expected {
+        return Err(Error::Conflict);
+    }
+    Ok(())
 }
 
 #[derive(PartialEq, Eq, Serialize, Deserialize)]
@@ -122,7 +142,7 @@ impl Review {
     fn confirm<'a, B: Backend>(
         self,
         backend: &'a mut B,
-        path: &'a Path,
+        path: &Path,
     ) -> Result<Session<'a, B>, Error> {
         if backend.verified() != Some(self.endpoint) {
             return Err(Error::Unverified);
@@ -143,6 +163,18 @@ impl Review {
         if backend.read()? != record.applied {
             return Err(Error::Conflict);
         }
+        if backend.verified() != Some(self.endpoint) {
+            journal.restore(backend)?;
+            return Err(Error::Unverified);
+        }
+        if let Err(error) = notify(backend, &record.applied) {
+            // A missing acknowledgement is not permission to leave a new
+            // override in place. Roll back only if we still own both values.
+            if error == Error::Notification {
+                journal.restore(backend)?;
+            }
+            return Err(error);
+        }
         let session = Session {
             backend,
             journal: Some(journal),
@@ -155,14 +187,14 @@ impl Review {
     }
 }
 
-struct Journal<'a> {
-    path: &'a Path,
+struct Journal {
+    path: PathBuf,
     _lease: File,
     record: Record,
 }
 
-impl<'a> Journal<'a> {
-    fn prepare(path: &'a Path, record: Record) -> Result<Self, Error> {
+impl Journal {
+    fn prepare(path: &Path, record: Record) -> Result<Self, Error> {
         let lease = profile_windows::lease(path).map_err(|_| Error::Storage)?;
         if Record::read(path)?.is_some() {
             return Err(Error::PendingRecovery);
@@ -172,7 +204,7 @@ impl<'a> Journal<'a> {
             .save(path, &bytes.0)
             .map_err(|_| Error::Storage)?;
         let journal = Self {
-            path,
+            path: path.to_owned(),
             _lease: lease,
             record,
         };
@@ -182,13 +214,13 @@ impl<'a> Journal<'a> {
 
     // A previous process might have stopped before OR after the actual write.
     // Inspecting the record does not grant permission to change settings.
-    fn pending(path: &'a Path) -> Result<Option<Self>, Error> {
+    fn pending(path: &Path) -> Result<Option<Self>, Error> {
         let Some(record) = Record::read(path)? else {
             return Ok(None);
         };
         let lease = profile_windows::open_lease(path, false).map_err(|_| Error::Storage)?;
         let journal = Self {
-            path,
+            path: path.to_owned(),
             _lease: lease,
             record,
         };
@@ -197,7 +229,7 @@ impl<'a> Journal<'a> {
     }
 
     fn check(&self) -> Result<(), Error> {
-        if Record::read(self.path)?.as_ref() != Some(&self.record) {
+        if Record::read(&self.path)?.as_ref() != Some(&self.record) {
             return Err(Error::Storage);
         }
         Ok(())
@@ -207,7 +239,7 @@ impl<'a> Journal<'a> {
         self.check()?;
         // Atomically replace private data with a protected empty marker.
         PROXY_RECOVERY
-            .save(self.path, b"null")
+            .save(&self.path, b"null")
             .map_err(|_| Error::Storage)
     }
 
@@ -223,13 +255,16 @@ impl<'a> Journal<'a> {
                 return Err(Error::Conflict);
             }
         }
+        // Recovery can resume after restoring the values but before a refresh
+        // was acknowledged. Never rewrite an already-restored pair.
+        notify(backend, &self.record.original)?;
         self.clear()
     }
 }
 
 struct Session<'a, B: Backend> {
     backend: &'a mut B,
-    journal: Option<Journal<'a>>,
+    journal: Option<Journal>,
 }
 
 impl<B: Backend> Session<'_, B> {

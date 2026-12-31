@@ -76,7 +76,7 @@ fn manual_check_is_cancellable_and_shows_only_the_last_result() {
     assert!(ui.get_can_check());
     let _ = capture();
     press(&window, Key::Tab); // Exit (no tray in this fixture)
-    press(&window, Key::Tab); // Check GitHub
+    press(&window, Key::Tab); // Check Google
     let idle = capture();
     assert_eq!(calls.get(), 0);
     assert!(ui.get_check_status().contains("No check yet"));
@@ -116,7 +116,8 @@ fn manual_check_is_cancellable_and_shows_only_the_last_result() {
             assert!(labels.insert(status.to_string()));
             assert!(capture().as_bytes() != idle.as_bytes());
         }
-        assert!(ui.get_check_status().contains("2xx"));
+        assert!(ui.get_check_status().contains("Google"));
+        assert!(ui.get_check_status().contains("204"));
     }
     assert_eq!(calls.get(), 2);
     core.set_state(CoreState::Stopping);
@@ -163,7 +164,7 @@ fn repeated_clicks_on_start_or_back_do_not_check_the_node() {
     click(599.); // Proxy preview
     click(599.); // Back
     assert_eq!(calls.get(), 0);
-    click(326.); // Check GitHub
+    click(326.); // Check Google
     assert_eq!(calls.get(), 1);
     window.hide().unwrap();
 }

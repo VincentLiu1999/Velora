@@ -9,6 +9,7 @@ export global Relay {
     in property <bool> enabled;
     in property <RelayState> state: RelayState.idle;
     in property <CheckState> check-state: CheckState.idle;
+    in property <int> check-serial;
     in property <int> port;
     in property <int> preferred-port;
     in-out property <string> port-text;
@@ -28,12 +29,12 @@ export global Relay {
     out property <bool> can-check: address != "" && Core.state == CoreState.running;
     out property <string> check-status: !can-check ? "" :
         check-state == CheckState.idle ? @tr("Listening does not verify the node. No check yet.") :
-        check-state == CheckState.checking ? @tr("Checking GitHub through this node…") :
-        check-state == CheckState.passed ? @tr("Last check: GitHub returned 2xx over HTTPS.") :
+        check-state == CheckState.checking ? @tr("Checking Google through this node…") :
+        check-state == CheckState.passed ? @tr("Last check: Google returned 204 over HTTPS.") :
         check-state == CheckState.timeout ? @tr("Last check: timed out.") :
         check-state == CheckState.connection ? @tr("Last check: could not connect through this node.") :
-        check-state == CheckState.tls ? @tr("Last check: TLS handshake with GitHub failed.") :
-        check-state == CheckState.response ? @tr("Last check: no valid 2xx response from GitHub.") :
+        check-state == CheckState.tls ? @tr("Last check: TLS handshake with Google failed.") :
+        check-state == CheckState.response ? @tr("Last check: no valid 204 response from Google.") :
         check-state == CheckState.cancelled ? @tr("Last check: cancelled.") : @tr("Last check: failed.");
     out property <string> label: address != "" ? @tr("Local proxy") + " · " + address :
         state == RelayState.starting ? @tr("Starting local proxy…") :

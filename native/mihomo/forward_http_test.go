@@ -23,6 +23,20 @@ func openForwardHTTP(t *testing.T, f *forwardListener, mock *net.TCPListener, me
 		"Accept: text/plain\r\nConnection: keep-alive, Range\r\nRange: bytes=1-2\r\n" +
 		"Proxy-Connection: Accept-Language\r\nAccept-Language: en\r\n" +
 		"Proxy-Authorization: synthetic\r\nAuthorization: synthetic\r\nCookie: synthetic\r\nX-Local: synthetic\r\n\r\n"
+	client, remote, got := exchangeForwardHTTP(t, f, mock, method, request)
+	if got.Get("Accept") != "text/plain" {
+		t.Fatal("missing allowed request field")
+	}
+	for field := range got {
+		if field != "Accept" && field != "Connection" {
+			t.Fatal("local header reached origin")
+		}
+	}
+	return client, remote
+}
+
+func exchangeForwardHTTP(t *testing.T, f *forwardListener, mock *net.TCPListener, method, request string) (*net.TCPConn, *net.TCPConn, http.Header) {
+	t.Helper()
 	client := testForwardClient(t, f, request)
 	_ = mock.SetDeadline(time.Now().Add(5 * time.Second))
 	remote, err := mock.AcceptTCP()
@@ -38,18 +52,89 @@ func openForwardHTTP(t *testing.T, f *forwardListener, mock *net.TCPListener, me
 	}
 	_, _ = io.WriteString(remote, "HTTP/1.1 200 OK\r\n\r\n")
 	got, err := http.ReadRequest(r)
-	if err != nil || got.Method != method || got.Host != "site.invalid" || got.RequestURI != "/a%2Fb?q=1" || !got.Close || got.Header.Get("Accept") != "text/plain" {
+	if err != nil || got.Method != method || got.Host != "site.invalid" || got.RequestURI != "/a%2Fb?q=1" || !got.Close {
 		t.Fatal("unexpected origin request")
 	}
 	if got.ContentLength != 0 || len(got.TransferEncoding) != 0 || got.Body != http.NoBody {
 		t.Fatal("unexpected request body or framing")
 	}
-	for field := range got.Header {
-		if field != "Accept" && field != "Connection" {
-			t.Fatal("local header reached origin")
+	return client, remote, got.Header
+}
+
+func TestForwardHTTPRevalidation(t *testing.T) {
+	f, mock := testForwardProxy(t, t.Context())
+	const date = "Sun, 06 Nov 1994 08:49:37 GMT"
+	const modified = "If-Modified-Since: " + date + "\r\n"
+	for _, method := range []string{"GET", "HEAD"} {
+		for _, framing := range []string{"", "Content-Length: 123\r\n", "Transfer-Encoding: chunked\r\n"} {
+			request := strings.Replace(syntheticHTTP, "GET", method, 1) + modified + "\r\n"
+			client, remote, got := exchangeForwardHTTP(t, f, mock, method, request)
+			if got.Get("If-Modified-Since") != date || len(got.Values("If-Modified-Since")) != 1 {
+				t.Fatal("canonical modification date was not forwarded once")
+			}
+			// Length describes the selected representation, never a 304 body.
+			_, _ = io.WriteString(remote, "HTTP/1.1 304 Not Modified\r\n"+framing+"Last-Modified: "+date+"\r\n\r\n5\r\nextra\r\n0\r\n\r\n")
+			wire, err := io.ReadAll(client)
+			header, body, ok := strings.Cut(string(wire), "\r\n\r\n")
+			if err != nil || !ok || body != "" || !strings.HasPrefix(header, "HTTP/1.1 304 Not Modified\r\n") ||
+				!strings.Contains(header, "Last-Modified: "+date) || strings.Contains(header, "Transfer-Encoding:") ||
+				strings.Contains(header, "Content-Length: 123") != strings.HasPrefix(framing, "Content-Length:") {
+				t.Fatal("unexpected 304 headers or payload")
+			}
 		}
 	}
-	return client, remote
+	const part = "Range: bytes=1-2\r\n"
+	const guard = "If-Range: " + date + "\r\n"
+	for i, tc := range []struct {
+		method, fields   string
+		partial, guarded bool
+	}{
+		{"GET", part + guard, true, true},
+		{"GET", part, true, false},
+		{"HEAD", part + guard, false, false},
+		{"GET", guard, false, false},
+		{"GET", part + part + guard, false, false},
+		{"GET", part + guard + guard, false, false},
+		{"GET", part + "If-Range: \"opaque\"\r\n", false, false},
+		{"GET", part + guard + "Connection: Range\r\n", false, false},
+		{"GET", part + guard + "Proxy-Connection: if-range\r\n", false, false},
+		{"GET", modified + "If-None-Match: W/\"opaque\"\r\n", false, false},
+		{"GET", modified + "If-None-Match: *\r\nConnection: If-None-Match\r\n", false, false},
+		{"GET", modified + "Connection: if-modified-since\r\n", false, false},
+		{"GET", modified + modified, false, false},
+		{"GET", "If-Modified-Since: Sunday, 06-Nov-94 08:49:37 GMT\r\n", false, false},
+		{"GET", "If-Modified-Since: Mon, 06 Nov 1994 08:49:37 GMT\r\n", false, false},
+		{"GET", "If-Modified-Since: Sun, 06 Nov 1994 08:49:37.1 GMT\r\n", false, false},
+	} {
+		request := strings.Replace(syntheticHTTP, "GET", tc.method, 1) + tc.fields + "\r\n"
+		client, remote, got := exchangeForwardHTTP(t, f, mock, tc.method, request)
+		got.Del("Connection")
+		if tc.partial {
+			if got.Get("Range") != "bytes=1-2" || len(got.Values("Range")) != 1 {
+				t.Fatal("missing or repeated requested range")
+			}
+			got.Del("Range")
+		}
+		if tc.guarded {
+			if got.Get("If-Range") != date || len(got.Values("If-Range")) != 1 {
+				t.Fatal("missing or repeated range validator")
+			}
+			got.Del("If-Range")
+		}
+		if len(got) != 0 {
+			t.Fatalf("case %d: unexpected validator or unguarded range", i)
+		}
+		if tc.partial {
+			_, _ = io.WriteString(remote, "HTTP/1.1 206 Partial Content\r\nContent-Range: bytes 1-2/3\r\nContent-Length: 2\r\n\r\nbc")
+			wire, err := io.ReadAll(client)
+			if err != nil || !bytes.Contains(wire, []byte("Content-Range: bytes 1-2/3\r\n")) || !bytes.HasSuffix(wire, []byte("\r\n\r\nbc")) {
+				t.Fatal("partial response lost its range or payload")
+			}
+		} else {
+			_ = remote.Close()
+			_ = client.Close()
+		}
+	}
 }
 
 func TestForwardHTTPEmbeddedAdapter(t *testing.T) {
@@ -192,6 +277,8 @@ func TestForwardHTTPResponseBoundaries(t *testing.T) {
 		"101 Switching Protocols\r\n", "407 Proxy Authentication Required\r\n",
 		"200 OK\r\nContent-Length: -1\r\n", "200 OK\r\nContent-Length: 1\r\nContent-Length: 1\r\n",
 		"200 OK\r\nTransfer-Encoding: gzip\r\n", "204 No Content\r\nContent-Length: 9\r\n",
+		"204 No Content\r\nContent-Length: 0\r\n",
+		"304 Not Modified\r\nContent-Length: 1\r\nTransfer-Encoding: chunked\r\n",
 		"200 OK\r\nX: " + strings.Repeat("a", forwardHeaderLimit) + "\r\n",
 	} {
 		r := bufio.NewReaderSize(strings.NewReader("HTTP/1.1 "+value+"\r\n"), forwardHeaderLimit)

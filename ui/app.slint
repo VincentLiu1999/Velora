@@ -82,6 +82,14 @@ export component AppWindow inherits Window {
     preferred-height: 654px;
     private property <bool> dark-mode: appearance == 2 || (appearance == 0 && Palette.color-scheme == ColorScheme.dark);
     private property <int> settings-tab: 0;
+    // Navigation away from Subscriptions can discard an edit or a masked link.
+    out property <bool> can-open-proxy: Relay.enabled && !Profiles.editing && !Profiles.entering && !Profiles.busy && !Profiles.reviewing;
+    public function open-proxy() {
+        if root.can-open-proxy {
+            Preview.page = 5;
+            root.settings-tab = 2;
+        }
+    }
     changed settings-tab => { if Relay.reviewing { Relay.cancel(); } }
     private property <int> current-page: Preview.page;
     changed current-page => {

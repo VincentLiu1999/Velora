@@ -49,6 +49,9 @@ func checkCertificate(t *testing.T, name string) (tls.Certificate, *x509.CertPoo
 }
 
 func TestForwardCheckThroughVerifiedNode(t *testing.T) {
+	if checkHost != "www.google.com" {
+		t.Fatal("unexpected connectivity check host")
+	}
 	cert, roots := checkCertificate(t, "site.invalid")
 	var calls atomic.Int32
 	// Serve the synthetic destination *inside* the verified proxy tunnel.
@@ -72,7 +75,7 @@ func TestForwardCheckThroughVerifiedNode(t *testing.T) {
 		if err != nil {
 			return // Untrusted destination or cancellation.
 		}
-		if server.ConnectionState().ServerName != "site.invalid" || req.Method != "HEAD" || req.Host != "site.invalid" || req.RequestURI != "/" || !req.Close || len(req.Header) != 1 || req.Header.Get("Connection") != "close" || req.Body != http.NoBody {
+		if server.ConnectionState().ServerName != "site.invalid" || req.Method != "GET" || req.Host != "site.invalid" || req.RequestURI != "/generate_204" || !req.Close || len(req.Header) != 1 || req.Header.Get("Connection") != "close" || req.Body != http.NoBody {
 			t.Error("unexpected target, headers or payload")
 			return
 		}
@@ -108,18 +111,47 @@ func TestForwardCheckThroughVerifiedNode(t *testing.T) {
 		reply string
 		want  int
 	}{
-		{"HTTP/1.1 103 Early Hints\r\n\r\nHTTP/1.1 200 OK\r\nContent-Length: 999\r\n\r\n", checkPassed},
+		{"HTTP/1.1 103 Early Hints\r\n\r\nHTTP/1.1 204 No Content\r\n\r\n", checkPassed},
 		{"HTTP/1.1 204 No Content\r\n\r\n", checkPassed},
+		{"HTTP/1.1 204 No Content\r\nContent-Length: 0\r\n\r\n", checkPassed},
+		{"HTTP/1.1 204 No Content\r\nContent-Length: 00\r\n\r\n", checkResponse},
+		{"HTTP/1.1 204 No Content\r\nContent-Length: 0\r\nContent-Length: 0\r\n\r\n", checkResponse},
+		{"HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nlogin", checkResponse},
+		{"HTTP/1.1 205 Reset Content\r\n\r\n", checkResponse},
+		{"HTTP/1.1 204 No Content\r\nContent-Length: 1\r\n\r\nx", checkResponse},
+		{"HTTP/1.1 204 No Content\r\nTransfer-Encoding: chunked\r\n\r\n", checkResponse},
 		{"HTTP/1.1 302 Found\r\nLocation: https://other.invalid/\r\n\r\n", checkResponse},
 		{"HTTP/1.1 403 Forbidden\r\n\r\n", checkResponse},
-		{"HTTP/1.1 200 OK\r\nX: " + strings.Repeat("x", forwardHeaderLimit) + "\r\n\r\n", checkResponse},
-		{"HTTP/1.1 200 OK\r\n", checkResponse},
+		{"HTTP/1.1 204 No Content\r\nX: " + strings.Repeat("x", forwardHeaderLimit) + "\r\n\r\n", checkResponse},
+		{"HTTP/1.1 204 No Content\r\n", checkResponse},
 	} {
 		responses <- tc.reply
 		got := f.runCheck(int32(i+2), "site.invalid", roots, 5*time.Second)
 		if got != tc.want || calls.Load() != int32(i+2) || len(responses) != 0 {
 			t.Fatalf("case %d: unexpected check outcome %d or dial count", i, got)
 		}
+	}
+	responses <- "HTTP/1.1 204 No Content\r\n\r\n"
+	checkThroughListener(t, listener, "site.invalid", roots)
+}
+
+// Unlike the in-app probe, exercise the full path an HTTP proxy client takes.
+// Both ends are local; the synthetic destination is served inside the node.
+func checkThroughListener(t *testing.T, listener *forwardListener, host string, roots *x509.CertPool) {
+	t.Helper()
+	conn := testForwardClient(t, listener, strings.ReplaceAll(syntheticConnect, "site.invalid", host))
+	const ok = "HTTP/1.1 200 Connection Established\r\n\r\n"
+	ack := make([]byte, len(ok))
+	if _, err := io.ReadFull(conn, ack); err != nil || string(ack) != ok {
+		t.Fatal("local CONNECT failed")
+	}
+	client := tls.Client(conn, &tls.Config{ServerName: host, RootCAs: roots, MinVersion: tls.VersionTLS12})
+	if _, err := io.WriteString(client, "GET /generate_204 HTTP/1.1\r\nHost: "+host+"\r\nConnection: close\r\n\r\n"); err != nil {
+		t.Fatal("tunneled request failed")
+	}
+	res, err := http.ReadResponse(bufio.NewReader(client), nil)
+	if err != nil || res.StatusCode != http.StatusNoContent || res.Body != http.NoBody {
+		t.Fatal("unexpected tunneled response")
 	}
 }
 

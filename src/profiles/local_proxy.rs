@@ -69,6 +69,10 @@ pub(super) struct Binding {
     // Never reuse a serial across workers, even on the same fixed port.
     check_serial: i32,
     check_cancelled: bool,
+    // Exercise restoration at the actual revocation boundary. There is no
+    // settings adapter, file or override in the application build.
+    #[cfg(test)]
+    simulated_override: Option<Box<dyn FnOnce()>>,
 }
 
 fn eligible(window: &AppWindow) -> bool {
@@ -92,9 +96,17 @@ impl Binding {
         }
     }
 
-    fn cancel(&mut self, ui: &Relay<'_>, changed: bool) {
+    fn revoke(&mut self, ui: &Relay<'_>) {
         self.approved = None;
         ui.set_check_state(CheckState::Idle);
+        #[cfg(test)]
+        if let Some(restore) = self.simulated_override.take() {
+            restore();
+        }
+    }
+
+    fn cancel(&mut self, ui: &Relay<'_>, changed: bool) {
+        self.revoke(ui);
         self.changed |= changed;
         if let Some(worker) = &self.worker {
             ui.set_state(RelayState::Stopping);
@@ -129,6 +141,7 @@ impl Binding {
             return;
         };
         self.check_serial = serial;
+        ui.set_check_serial(serial);
         self.check_cancelled = false;
         let weak = window.as_weak();
         let started = worker.check(serial, move |result| {
@@ -239,9 +252,9 @@ impl Binding {
             self.listening(ui, code);
             return;
         }
+        // An unexpected terminal event may arrive without a prior cancel.
+        self.revoke(ui);
         self.worker = None;
-        self.approved = None;
-        ui.set_check_state(CheckState::Idle);
         ui.set_port(0);
         ui.set_state(match code {
             _ if self.changed => RelayState::Changed,
@@ -385,6 +398,85 @@ mod tests {
     }
 
     #[test]
+    fn restore_before_stopping_the_proxy_core_or_app_and_on_node_changes() {
+        use crate::{Desktop, UpdateState, Updater, bind_shutdown, system_proxy};
+        slint::platform::set_platform(Box::new(Headless)).unwrap();
+        for action in ["proxy", "core", "exit", "node", "parameters"] {
+            let window = AppWindow::new().unwrap();
+            let core = window.global::<Core>();
+            core.set_state(CoreState::Running);
+            let relay = window.global::<Relay>();
+            relay.set_enabled(true);
+            let state = Rc::new(RefCell::new(Session::default()));
+            bind(&window, &state);
+            let profiles = window.global::<Profiles>();
+            profiles.set_available(true);
+            state.borrow_mut().book.entries.push(collection::Entry {
+                id: 1,
+                history: History {
+                    current: Some(catalog(443)),
+                    previous: None,
+                },
+                ..Default::default()
+            });
+            state.borrow().show(&profiles);
+            relay.invoke_review();
+            assert!(relay.get_reviewing());
+            relay.set_port(23456);
+            relay.set_state(RelayState::Listening);
+            relay.set_check_state(CheckState::Checking);
+            let events = Rc::new(RefCell::new(Vec::new()));
+            let restored = events.clone();
+            let weak = window.as_weak();
+            state.borrow().relay.borrow_mut().simulated_override =
+                Some(system_proxy::simulated_override(move || {
+                    let window = weak.unwrap();
+                    let ui = window.global::<Relay>();
+                    assert_eq!(ui.get_state(), RelayState::Listening);
+                    assert_eq!(ui.get_check_state(), CheckState::Idle);
+                    restored.borrow_mut().push("restore");
+                }));
+            let stop = events.clone();
+            let quit = events.clone();
+            bind_shutdown(
+                &window,
+                move || stop.borrow_mut().push("stop"),
+                move || quit.borrow_mut().push("quit"),
+            );
+            let updater = window.global::<Updater>();
+            updater.set_state(UpdateState::Ready);
+            assert!(updater.get_install_blocked());
+            state.borrow_mut().book.entries[0].name = "New title".into();
+            state.borrow().show(&profiles);
+            assert!(events.borrow().is_empty());
+            match action {
+                "proxy" => relay.invoke_cancel(),
+                "core" => core.invoke_stop(),
+                "exit" => window.global::<Desktop>().invoke_exit(),
+                _ => {
+                    let mut session = state.borrow_mut();
+                    let entry = &mut session.book.entries[0];
+                    if action == "node" {
+                        entry.history.current.as_mut().unwrap().selected = 1;
+                    } else {
+                        entry.history.current = Some(catalog(8443));
+                    }
+                    session.show(&profiles);
+                    assert_eq!(relay.get_state(), RelayState::Changed);
+                }
+            }
+            assert!(!updater.get_install_blocked());
+            relay.invoke_cancel(); // A late core notification cannot restore twice.
+            let expected: &[&str] = match action {
+                "core" => &["restore", "stop"],
+                "exit" => &["restore", "stop", "quit"],
+                _ => &["restore"],
+            };
+            assert_eq!(&**events.borrow(), expected);
+        }
+    }
+
+    #[test]
     fn late_checks_cannot_replace_cancellation_or_certify_a_new_selection() {
         slint::platform::set_platform(Box::new(Headless)).unwrap();
         let window = AppWindow::new().unwrap();
@@ -477,7 +569,7 @@ mod tests {
         press(Key::Return); // Windows
         let _ = capture();
         press(Key::Tab); // Exit (no tray in this fixture)
-        press(Key::Tab); // Check GitHub
+        press(Key::Tab); // Check Google
         press(Key::Tab); // Proxy preview
         let closed = capture();
         press(Key::Return);

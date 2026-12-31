@@ -1,6 +1,6 @@
 use crate::install::Staged;
 use crate::updates::{self, Error, Release};
-use crate::{AppWindow, UpdateState, Updater, update};
+use crate::{AppWindow, Desktop, UpdateState, Updater, update};
 use slint::ComponentHandle;
 use std::sync::{Arc, Mutex};
 
@@ -35,7 +35,9 @@ fn reset(window: &AppWindow, selection: &Selection) {
 
 fn proceed(window: &AppWindow, selection: Selection) {
     let ui = window.global::<Updater>();
-    if ui.get_busy() {
+    // Keep the verified download. Never launch a replacement while a local
+    // proxy is starting, listening or draining, even via a stale action.
+    if ui.get_busy() || ui.get_install_blocked() {
         return;
     }
     let pending = std::mem::take(&mut *selection.lock().unwrap());
@@ -44,9 +46,7 @@ fn proceed(window: &AppWindow, selection: Selection) {
             // Only the explicit Install action reaches the local transaction.
             // Do not let application shutdown interrupt the swap or its rollback.
             match stage.install(&release) {
-                Ok(()) => {
-                    let _ = slint::quit_event_loop();
-                }
+                Ok(()) => window.global::<Desktop>().invoke_exit(),
                 Err(error) => ui.set_state(error.into()),
             }
             return;
@@ -134,5 +134,40 @@ pub fn setup(window: &AppWindow) {
     });
     if ui.get_check_on_launch() {
         ui.invoke_proceed();
+    }
+}
+
+#[cfg(all(test, feature = "local-proxy"))]
+#[test]
+fn require_a_stopped_listener_and_fresh_confirmation_before_installation() {
+    use crate::{Relay, RelayState, preview_tests::Headless};
+    slint::platform::set_platform(Box::new(Headless)).unwrap();
+    let window = AppWindow::new().unwrap();
+    let relay = window.global::<Relay>();
+    let ui = window.global::<Updater>();
+    relay.set_enabled(true);
+    ui.on_proceed(|| panic!("stopping must not install automatically"));
+    for (locale, appearance) in [("en", 1), ("zh-CN", 2)] {
+        slint::select_bundled_translation(locale).unwrap();
+        window.set_appearance(appearance);
+        ui.set_state(UpdateState::Ready);
+        let confirmation = ui.get_status();
+        for state in [
+            RelayState::Starting,
+            RelayState::Listening,
+            RelayState::Stopping,
+        ] {
+            relay.set_state(state);
+            assert!(ui.get_install_blocked());
+            assert_ne!(ui.get_status(), confirmation);
+            ui.set_state(UpdateState::Available);
+            assert!(!ui.get_install_blocked());
+            ui.set_state(UpdateState::Ready);
+        }
+        relay.set_state(RelayState::Idle);
+        slint::platform::update_timers_and_animations();
+        assert!(!ui.get_install_blocked());
+        assert_eq!(ui.get_state(), UpdateState::Ready);
+        assert_eq!(ui.get_status(), confirmation);
     }
 }

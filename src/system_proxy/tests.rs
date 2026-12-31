@@ -20,6 +20,16 @@ enum Fault {
     ReadFailureAfterWrite,
 }
 
+#[derive(Default)]
+enum NotifyFault {
+    #[default]
+    None,
+    ChangeFailed,
+    RefreshFailed,
+    Replaced,
+    EndpointLost,
+}
+
 struct Fixture {
     _directory: Scratch,
     path: PathBuf,
@@ -29,6 +39,8 @@ struct Fixture {
     writes: usize,
     unreadable: bool,
     fault: Fault,
+    notification: NotifyFault,
+    notifications: Vec<(&'static str, usize)>,
 }
 
 impl Fixture {
@@ -46,6 +58,8 @@ impl Fixture {
             writes: 0,
             unreadable: false,
             fault: Fault::None,
+            notification: NotifyFault::None,
+            notifications: Vec::new(),
         }
     }
 }
@@ -59,6 +73,28 @@ impl Backend for Fixture {
             return Err(Error::Uncertain);
         }
         Ok(self.manual.clone())
+    }
+
+    fn settings_changed(&mut self) -> Result<(), Error> {
+        assert!(Record::read(&self.path)?.is_some());
+        self.notifications.push(("changed", self.writes));
+        if matches!(self.notification, NotifyFault::ChangeFailed) {
+            self.notification = NotifyFault::None;
+            return Err(Error::Notification);
+        }
+        Ok(())
+    }
+
+    fn refresh(&mut self) -> Result<(), Error> {
+        assert!(Record::read(&self.path)?.is_some());
+        self.notifications.push(("refresh", self.writes));
+        match std::mem::take(&mut self.notification) {
+            NotifyFault::RefreshFailed => return Err(Error::Notification),
+            NotifyFault::Replaced => self.manual.server = None,
+            NotifyFault::EndpointLost => self.endpoint = None,
+            _ => (),
+        }
+        Ok(())
     }
 
     fn replace(
@@ -138,7 +174,87 @@ fn cancellation_and_stale_reviews_create_no_files_or_settings() {
         assert_eq!(Review::new(&b).err(), Some(Error::Unsupported));
     }
     assert_eq!(b.writes, 0);
+    assert!(b.notifications.is_empty());
     assert_eq!(fs::read_dir(path.parent().unwrap()).unwrap().count(), 0);
+}
+
+#[test]
+fn failed_notifications_roll_back_only_the_pair_we_still_own() {
+    for (fault, expected) in [
+        (NotifyFault::ChangeFailed, Error::Notification),
+        (NotifyFault::RefreshFailed, Error::Notification),
+        (NotifyFault::EndpointLost, Error::Unverified),
+        (NotifyFault::Replaced, Error::Conflict),
+    ] {
+        let mut b = Fixture::new();
+        let path = b.path.clone();
+        let original = b.manual.clone();
+        b.notification = fault;
+        assert_eq!(
+            Review::new(&b).unwrap().confirm(&mut b, &path).err(),
+            Some(expected)
+        );
+        assert_eq!(b.notifications[0], ("changed", 1));
+        if expected == Error::Conflict {
+            assert!(b.manual.server.is_none());
+            assert_eq!(b.writes, 1);
+            assert!(Journal::pending(&path).unwrap().is_some());
+        } else {
+            assert!(b.manual == original);
+            assert!(b.notifications.ends_with(&[("changed", 2), ("refresh", 2)]));
+            assert!(Journal::pending(&path).unwrap().is_none());
+        }
+    }
+}
+
+#[test]
+fn failed_refresh_after_restore_keeps_recovery_without_rewriting() {
+    let mut b = Fixture::new();
+    let path = b.path.clone();
+    let original = b.manual.clone();
+    let session = Review::new(&b).unwrap().confirm(&mut b, &path).unwrap();
+    session.backend.notification = NotifyFault::RefreshFailed;
+    assert_eq!(session.disable(), Err(Error::Notification));
+    assert!(b.manual == original);
+    assert_eq!(
+        b.notifications,
+        [
+            ("changed", 1),
+            ("refresh", 1),
+            ("changed", 2),
+            ("refresh", 2)
+        ]
+    );
+    Journal::pending(&path)
+        .unwrap()
+        .unwrap()
+        .restore(&mut b)
+        .unwrap();
+    assert_eq!(b.writes, 2);
+    assert_eq!(&b.notifications[4..], &[("changed", 2), ("refresh", 2)]);
+    assert!(Journal::pending(&path).unwrap().is_none());
+}
+
+// Keep the same exclusive lease through a synthetic UI session, without a
+// production path, real settings adapter or network listener.
+#[cfg(feature = "local-proxy")]
+pub(crate) fn simulated_override(done: impl FnOnce() + 'static) -> Box<dyn FnOnce()> {
+    let mut backend = Fixture::new();
+    let path = backend.path.clone();
+    let original = backend.manual.clone();
+    let mut session = Review::new(&backend)
+        .unwrap()
+        .confirm(&mut backend, &path)
+        .unwrap();
+    let journal = session.journal.take().unwrap();
+    drop(session);
+    Box::new(move || {
+        journal.restore(&mut backend).unwrap();
+        assert!(backend.manual == original);
+        assert_eq!(backend.writes, 2);
+        assert!(Journal::pending(&path).unwrap().is_none());
+        done();
+    })
 }
 
 #[test]

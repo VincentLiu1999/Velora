@@ -3,7 +3,7 @@
 mod tests;
 mod windows;
 
-use crate::{AppWindow, Core, Desktop, Relay, RelayState, update};
+use crate::{AppWindow, CheckState, Core, Desktop, Relay, RelayState, update};
 use slint::winit_030::WinitWindowAccessor;
 use slint::{CloseRequestResponse, ComponentHandle, PlatformError, SharedString};
 use windows::{Event, Tray};
@@ -14,6 +14,8 @@ enum Command {
     Hide,
     Start,
     Stop,
+    ProxySettings,
+    CancelCheck(i32),
     StopProxy,
     Exit,
 }
@@ -21,6 +23,19 @@ enum Command {
 struct Item {
     label: SharedString,
     action: Option<Command>,
+}
+
+fn can_stop_proxy(relay: &Relay<'_>) -> bool {
+    relay.get_enabled()
+        && matches!(
+            relay.get_state(),
+            RelayState::Starting | RelayState::Listening
+        )
+}
+
+fn pending_check(relay: &Relay<'_>) -> Option<i32> {
+    (relay.get_can_check() && relay.get_check_state() == CheckState::Checking)
+        .then(|| relay.get_check_serial())
 }
 
 fn menu(window: &AppWindow) -> Vec<Item> {
@@ -44,7 +59,22 @@ fn menu(window: &AppWindow) -> Vec<Item> {
         action: None,
     });
     let relay = window.global::<Relay>();
-    if relay.get_busy() && relay.get_state() != RelayState::Stopping {
+    if relay.get_can_check() {
+        items.push(Item {
+            label: relay.get_check_status(),
+            action: None,
+        });
+    }
+    if window.get_can_open_proxy() {
+        items.push(action(desktop.get_proxy_label(), Command::ProxySettings));
+    }
+    if let Some(serial) = pending_check(&relay) {
+        items.push(action(
+            desktop.get_cancel_check_label(),
+            Command::CancelCheck(serial),
+        ));
+    }
+    if can_stop_proxy(&relay) {
         items.push(action(relay.get_stop_label(), Command::StopProxy));
     }
     if core.get_active() {
@@ -60,7 +90,7 @@ fn menu(window: &AppWindow) -> Vec<Item> {
 fn show(window: &AppWindow) {
     if !window.window().is_visible() && window.show().is_err() {
         // Do not leave an unreachable background process after losing the native window.
-        let _ = slint::quit_event_loop();
+        window.global::<Desktop>().invoke_exit();
         return;
     }
     window.window().set_minimized(false);
@@ -79,6 +109,7 @@ fn refresh(window: &AppWindow, available: bool) -> bool {
 
 fn execute(window: &AppWindow, command: Command, ensure: impl FnOnce() -> bool) {
     let core = window.global::<Core>();
+    let relay = window.global::<Relay>();
     match command {
         Command::Show => show(window),
         Command::Hide if refresh(window, ensure()) => {
@@ -87,9 +118,14 @@ fn execute(window: &AppWindow, command: Command, ensure: impl FnOnce() -> bool) 
         // Recheck eligibility: never turn a stale Start selection into a Stop, or vice versa.
         Command::Start if core.get_can_start() => core.invoke_start(),
         Command::Stop if core.get_active() => core.invoke_stop(),
-        Command::StopProxy if window.global::<Relay>().get_busy() => {
-            window.global::<Relay>().invoke_cancel()
+        Command::ProxySettings if window.get_can_open_proxy() => {
+            window.invoke_open_proxy();
+            show(window);
         }
+        Command::CancelCheck(serial) if pending_check(&relay) == Some(serial) => {
+            relay.invoke_cancel_check()
+        }
+        Command::StopProxy if can_stop_proxy(&relay) => relay.invoke_cancel(),
         Command::Exit => window.global::<Desktop>().invoke_exit(),
         _ => (),
     }
@@ -105,9 +141,6 @@ fn close(window: &AppWindow, ensure: impl FnOnce() -> bool) -> CloseRequestRespo
 
 pub fn run(window: &AppWindow) -> Result<(), PlatformError> {
     let desktop = window.global::<Desktop>();
-    desktop.on_exit(|| {
-        let _ = slint::quit_event_loop();
-    });
     let weak = window.as_weak();
     desktop.on_toggle_close(move || {
         if let Some(window) = weak.upgrade() {

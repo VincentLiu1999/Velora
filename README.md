@@ -53,7 +53,9 @@ The published preview and normal build stay offline. Build the separate developm
 3. Set just your test application's HTTP proxy to the displayed `127.0.0.1` and port. Use CONNECT to port 443 or a bodyless HTTP/1.1 GET or HEAD to port 80. Ordinary HTTP is **not encrypted between the node and website**. Use only public, non-sensitive URLs. Cookies and authentication headers are not forwarded for ordinary HTTP. The provider can see destination names. No SOCKS, UDP, system proxy, TUN or direct fallback. Charts and logs remain samples.
 4. Clear the test application's proxy before stopping: another program could later use that address. Use **Stop proxy** in Settings or the tray. A different catalog, node or selected node parameters, stopping the core or exiting ends the session. Hiding the window does not. Forwarding never starts automatically. See [supported parameters and limits](docs/core-integration.md#manual-forwarding-development-target).
 
-**Check GitHub** is optional while listening. Only a click sends one HTTPS `HEAD /` request to `github.com` through the selected node. The node sees the destination and GitHub sees the exit address. No cookies, redirect following, automatic retry or direct fallback. **Cancel check** leaves the proxy running. A verified TLS connection and a 2xx response count as success. The last result is for that request only, not a speed test or proof that your app is configured correctly. Stopping clears it.
+**Check Google** is optional while listening. Only a click sends one HTTPS `GET /generate_204` request to `www.google.com` through the selected node. The node sees the destination and Google sees the exit address. No cookies, redirect following, automatic retry or direct fallback. Only a verified TLS connection and a **204 No Content** response count as success. A login page or redirect does not. The last result is for that request only, not a speed test or proof that your app is configured correctly. Stopping clears it.
+
+Right-click the tray icon to see the check status, **Cancel check** without stopping the proxy, or open **Local proxy settings**. The shortcut is hidden during catalog edits, transfers and reviews. Opening settings never starts a proxy or a check. Before installing an update, clear the test application's proxy and stop the listener. A ready download stays available until you confirm installation or dismiss it.
 
 While listening, choose **Proxy preview** to see the proposed Windows change for the actual bound port. This is a **read-only explanation**, not a check of your current settings. It does not read or change Windows proxy settings. Choose **Back** to keep using the local proxy. Do not set this limited listener as your system proxy. Enable and restore are being tested with simulated settings only.
 
@@ -172,7 +174,9 @@ Velora 是一款使用 Rust 和 Slint 构建的 Windows x64 原生桌面客户�
 3. 仅在测试应用中将 HTTP 代理设为页面显示的 `127.0.0.1` 和端口。支持发往 443 端口的 CONNECT 隧道，或发往 80 端口、不带请求体的 HTTP/1.1 GET 和 HEAD。普通 HTTP **从节点到网站之间不加密**，请仅使用不含敏感信息的公开网址；普通 HTTP 不转发 Cookie 和认证头。节点服务商可以看到目标域名。不支持 SOCKS、UDP、系统代理或 TUN，失败时不回退直连。图表和日志仍为示例。
 4. 停止前先清除测试应用中的代理设置，避免之后其他程序占用相同地址。通过设置页或托盘选择「停止代理」。切换目录或节点、选中节点参数改变、停止内核或退出程序都会结束会话，隐藏窗口则不会。转发不会自动启动。详见[支持的参数和限制](docs/core-integration.md#manual-forwarding-development-target)。
 
-监听期间可选「检查 GitHub」。只有手动点击才会通过所选节点向 `github.com` 发送一次 HTTPS `HEAD /` 请求。节点可见目标域名，GitHub 可见出口地址。不发送 Cookie，不跟随重定向，不自动重试，也不回退直连。「取消检查」不会停止代理。只有 TLS 验证通过并收到 2xx 响应才算成功。结果仅代表上一次请求，不是测速，也不能证明测试应用的代理设置正确。停止代理后结果清空。
+监听期间可选「检查 Google」。只有手动点击才会通过所选节点向 `www.google.com` 发送一次 HTTPS `GET /generate_204` 请求。节点可见目标域名，Google 可见出口地址。不发送 Cookie，不跟随重定向，不自动重试，也不回退直连。只有 TLS 验证通过并收到 **204 No Content** 响应才算成功，登录页面或重定向不算通过。结果仅代表上一次请求，不是测速，也不能证明测试应用的代理设置正确。停止代理后结果清空。
+
+右键点击托盘图标，可查看检查状态、选择「取消检查」而不停止代理，或打开「本地代理设置」。编辑、传输或核对目录时会隐藏设置快捷入口。打开设置不会启动代理或发起检查。安装更新前，请先清除测试应用的代理设置并停止监听。已下载的更新会保留，等你确认安装或取消。
 
 监听期间，点击「预览系统代理」可查看按实际端口拟定的 Windows 变更。这是**只读说明**，不会读取或修改 Windows 代理设置，也不代表当前系统状态。点击「返回」可继续使用本地代理。当前监听器支持的请求有限，请勿将其设为系统代理。启用和恢复流程目前仅使用模拟设置测试。
 

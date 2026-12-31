@@ -83,6 +83,7 @@ fn menu_uses_current_status_and_rejects_stale_actions() {
         let has = |action| menu(&window).iter().any(|i| i.action == Some(action));
         assert_eq!(has(Command::Start), core.get_can_start());
         assert_eq!(has(Command::Stop), core.get_active());
+        assert!(!has(Command::ProxySettings) && !has(Command::StopProxy));
         assert!(has(Command::Show) && has(Command::Hide) && has(Command::Exit));
         for command in [Command::Start, Command::Stop] {
             execute(&window, command, || unreachable!());
@@ -105,6 +106,120 @@ fn menu_uses_current_status_and_rejects_stale_actions() {
         slint::select_bundled_translation("en").unwrap();
     }
     window.hide().unwrap();
+}
+
+#[cfg(feature = "local-proxy")]
+#[test]
+fn proxy_shortcut_restores_the_windows_panel_without_discarding_catalog_work() {
+    use crate::{CatalogRow, ProfileStatus, Profiles};
+    let window = fixture();
+    let page = window.global::<Preview>();
+    let profiles = window.global::<Profiles>();
+    let relay = window.global::<Relay>();
+    relay.set_enabled(true);
+    relay.on_check(|| panic!("opening settings must not check the node"));
+    relay.on_start(|| panic!("opening settings must not start the proxy"));
+    profiles.on_cancel(|| panic!("navigation discarded an edit"));
+    page.set_page(2);
+    slint::platform::update_timers_and_animations();
+    execute(&window, Command::Hide, || true);
+    let open = || execute(&window, Command::ProxySettings, || unreachable!());
+    let blocked = || {
+        assert!(
+            !menu(&window)
+                .iter()
+                .any(|item| item.action == Some(Command::ProxySettings))
+        );
+        open(); // A menu opened before the edit cannot navigate either.
+        slint::platform::update_timers_and_animations();
+        assert_eq!(page.get_page(), 2);
+        assert!(!window.window().is_visible());
+    };
+    profiles.set_entering(true);
+    blocked();
+    profiles.set_entering(false);
+    profiles.set_editing(true);
+    blocked();
+    profiles.set_editing(false);
+    profiles.set_status(ProfileStatus::Fetching);
+    blocked();
+    profiles.set_status(ProfileStatus::Idle);
+    profiles.set_review(Rc::new(slint::VecModel::from(vec![CatalogRow::default()])).into());
+    blocked();
+    profiles.set_review(Default::default());
+    open();
+    assert!(window.window().is_visible());
+    assert_eq!(page.get_page(), 5);
+    // Only the Windows tab displays the tray availability hint.
+    slint::platform::update_timers_and_animations();
+    let panel = window.window().take_snapshot().unwrap();
+    window.global::<Desktop>().set_available(false);
+    let changed = window.window().take_snapshot().unwrap();
+    assert!(panel.as_bytes() != changed.as_bytes());
+    window.hide().unwrap();
+}
+
+#[cfg(feature = "local-proxy")]
+#[test]
+fn check_menu_shows_only_status_and_cancels_only_the_same_pending_check() {
+    let window = fixture();
+    let core = window.global::<Core>();
+    let relay = window.global::<Relay>();
+    core.set_state(CoreState::Running);
+    relay.set_enabled(true);
+    relay.set_port(23456);
+    relay.set_state(RelayState::Listening);
+    relay.set_check_serial(7);
+    relay.on_check(|| panic!("tray must not start checks"));
+    relay.on_cancel(|| panic!("unexpected proxy stop"));
+    let cancelled = Rc::new(Cell::new(0));
+    let calls = cancelled.clone();
+    relay.on_cancel_check(move || calls.set(calls.get() + 1));
+    let cancel = || execute(&window, Command::CancelCheck(7), || unreachable!());
+    let has = |action| menu(&window).iter().any(|item| item.action == Some(action));
+    execute(&window, Command::Hide, || true);
+    for state in [
+        CheckState::Idle,
+        CheckState::Checking,
+        CheckState::Passed,
+        CheckState::Timeout,
+        CheckState::Cancelled,
+    ] {
+        relay.set_check_state(state);
+        let english = menu(&window);
+        assert!(has(Command::ProxySettings) && has(Command::StopProxy));
+        assert_eq!(has(Command::CancelCheck(7)), state == CheckState::Checking);
+        assert!(
+            english
+                .iter()
+                .any(|item| item.action.is_none() && item.label == relay.get_check_status())
+        );
+        slint::select_bundled_translation("zh-CN").unwrap();
+        for (en, zh) in english.iter().zip(menu(&window)) {
+            assert_eq!(en.action, zh.action);
+            if !en.label.is_empty() {
+                assert_ne!(en.label, zh.label);
+            }
+        }
+        slint::select_bundled_translation("en").unwrap();
+        cancel();
+        assert_eq!(cancelled.take(), i32::from(state == CheckState::Checking));
+    }
+    relay.set_check_state(CheckState::Checking);
+    relay.set_check_serial(8);
+    assert!(has(Command::CancelCheck(8)));
+    cancel();
+    relay.set_check_serial(7);
+    core.set_state(CoreState::Stopping);
+    assert!(!has(Command::CancelCheck(7)));
+    cancel();
+    core.set_state(CoreState::Running);
+    relay.set_state(RelayState::Stopping);
+    assert!(!has(Command::StopProxy) && !has(Command::CancelCheck(7)));
+    execute(&window, Command::StopProxy, || unreachable!());
+    cancel();
+    assert_eq!(cancelled.get(), 0);
+    assert!(!window.window().is_visible());
 }
 
 #[test]
