@@ -8,6 +8,7 @@ mod preview_tests;
 mod profile_windows;
 #[cfg(feature = "mihomo")]
 mod profiles;
+mod tray;
 mod units;
 mod update_ui;
 mod updates;
@@ -81,6 +82,9 @@ fn apply(window: &AppWindow, preferences: Preferences) {
     slint::select_bundled_translation(language).expect("Missing bundled UI language");
     window.set_language(preferences.language);
     window.set_appearance(preferences.appearance);
+    window
+        .global::<Desktop>()
+        .set_close_to_tray(preferences.close_to_tray);
     let core = window.global::<Core>();
     core.set_auto_start_core(preferences.auto_start_core);
     core.set_auto_system_proxy(preferences.auto_system_proxy);
@@ -94,6 +98,7 @@ fn update(window: &AppWindow, change: impl FnOnce(&mut Preferences)) {
     let mut preferences = Preferences {
         language: window.get_language(),
         appearance: window.get_appearance(),
+        close_to_tray: window.global::<Desktop>().get_close_to_tray(),
         auto_start_core: core.get_auto_start_core(),
         auto_system_proxy: core.get_auto_system_proxy(),
         check_on_launch: window.global::<Updater>().get_check_on_launch(),
@@ -146,5 +151,5 @@ fn main() -> Result<(), slint::PlatformError> {
             });
         }
     });
-    window.run()
+    tray::run(&window)
 }

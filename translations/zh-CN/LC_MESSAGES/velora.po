@@ -22,6 +22,42 @@ msgstr "日志"
 msgid "Settings"
 msgstr "设置"
 
+msgid "Show Velora"
+msgstr "显示 Velora"
+
+msgid "Hide to tray"
+msgstr "隐藏到托盘"
+
+msgid "Exit Velora"
+msgstr "退出 Velora"
+
+msgid "No traffic routed"
+msgstr "不代理流量"
+
+msgid "System tray"
+msgstr "系统托盘"
+
+msgid "Hide to tray when closing the window"
+msgstr "关闭窗口时隐藏到托盘"
+
+msgid "Tray unavailable. Closing the window exits Velora."
+msgstr "托盘不可用，关闭窗口会退出 Velora。"
+
+msgid "Click the tray icon to reopen. Scheduled updates continue while hidden."
+msgstr "单击托盘图标可重新打开窗口。隐藏期间，已开启的定时更新会继续运行。"
+
+msgid "Closing the window exits Velora. Right-click the tray icon for more actions."
+msgstr "关闭窗口会退出 Velora。右键单击托盘图标可查看更多操作。"
+
+msgid "Windows system proxy"
+msgstr "Windows 系统代理"
+
+msgid "The offline core has no proxy listener. Velora leaves Windows settings unchanged."
+msgstr "离线内核没有可用的代理监听端口，Velora 不会更改 Windows 代理设置。"
+
+msgid "The automatic proxy option in General only saves a preference. It does not turn on traffic forwarding."
+msgstr "“常规”中的自动代理选项只保存偏好，不会开启流量转发。"
+
 msgid "Sample data · No traffic routed"
 msgstr "示例数据 · 不代理流量"
 

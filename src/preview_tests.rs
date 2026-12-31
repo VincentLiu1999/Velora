@@ -4,7 +4,7 @@ use slint::platform::{Platform, WindowAdapter};
 use slint::{ComponentHandle, Model, PlatformError};
 use std::rc::Rc;
 
-struct Headless;
+pub(crate) struct Headless;
 
 impl Platform for Headless {
     fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, PlatformError> {

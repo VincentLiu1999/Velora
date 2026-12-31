@@ -20,6 +20,14 @@ The core session accepts only a fixed validation configuration. Never pass user 
 
 The application update client is independent of the core. Only a manual check or an explicitly enabled launch check contacts GitHub for metadata. Downloading a release requires a separate action. A core update is shipped as a new application build, never as a runtime replacement of the linked library. See [automation](automation.md).
 
+## Windows integration (development builds)
+
+The native tray is a second control surface for the same controller, not a separate core owner. Read localized menu labels and the controller's published state when opening the menu. Recheck command eligibility on activation. The icon and menu must not receive catalog data, addresses or traffic samples. Hiding does not stop the controller, cancel an import, unlock the catalog or suspend opted-in schedules. Explicit Exit and successful update installation quit the event loop regardless of the close preference.
+
+`close_to_tray` defaults to false, including for old and malformed preferences. Recheck registration before hiding. If the shell cannot register the icon, do not hide on a tray action; a window close exits instead. On `TaskbarCreated`, renew the icon or bring a hidden window back. The hidden native callback window and menu handles belong to the UI thread. Test icon registration separately on an interactive Windows desktop with `cargo test --locked --release --bin velora register_refresh_and_remove_native_icon_twice -- --ignored`. The fixture uses a synthetic window and does not load saved data.
+
+The offline core cannot be a Windows proxy target. The stored preference is not authorization. Before enabling integration, require a verified local forwarding endpoint and explicit confirmation of a preview of the affected user settings. Cancel must perform no writes. Keep the original values and the exact values last applied by Velora; compare before applying or restoring. If another writer has changed an owned value, stop and report a conflict rather than overwrite it. Preserve unrelated fields, PAC, auto-discovery and WinHTTP. Exercise failure and recovery with an isolated settings backend before any live test.
+
 ## Static adapter
 
 Cargo compiles `native/mihomo` as a Windows amd64 Go `c-archive` in its output directory. Use Go 1.26.12 and LLVM-MinGW 20261215 UCRT x64 with Rust 1.101.0 MSVC. The project selects Rust's bundled COFF linker because `link.exe` rejects the Go object's unwind table (LNK1223). Do not strip the table. The Go module and checksum files pin the graph, including upstream's protobuf replacement. Use `go -C native/mihomo mod tidy` only when maintaining the graph. Build-time module access is separate from runtime behavior.

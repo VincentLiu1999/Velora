@@ -1,5 +1,15 @@
 # Changelog / 更新日志
 
+## Unreleased / 尚未发布
+
+### English
+
+- Show or hide Velora, check the offline core state, start or stop it when available, and exit from the Windows tray. Closing the window still exits by default. Opt into background operation in Settings → Windows.
+
+### 简体中文
+
+- 可通过 Windows 托盘显示或隐藏 Velora、查看离线内核状态、在可用时启停内核或退出应用。默认关闭窗口仍会退出，可在「设置 → Windows」中选择关闭后留在后台运行。
+
 ## 0.4.0 — Subscription and node catalog preview / 订阅与节点目录预览版
 
 ### English

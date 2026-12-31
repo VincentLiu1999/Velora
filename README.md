@@ -38,6 +38,12 @@ The preview uses decimal SI prefixes for sample rates and totals. Each direction
 - **Start the core with Velora** starts embedded Mihomo v1.19.36 once when you open the app, not at Windows sign-in. Changing the switch affects the next launch. Use **Start core** or **Stop core** for the current session. A manual stop or failed start does not trigger an automatic retry.
 - **Automatically enable system proxy** records your preference only. This offline build has no traffic listener and rejects all traffic, so it never changes Windows proxy settings. A running core does not mean traffic is routed. Sample nodes and charts are independent of the core.
 
+### Windows tray (development builds only)
+
+Click the tray icon to show Velora. Right-click for **Hide to tray**, the current offline core status, available core controls and **Exit Velora**. The menu never shows subscription or node names. Hiding keeps the session and any enabled subscription schedules running. It does not start a proxy.
+
+Closing the window exits by default. Enable **Settings → Windows → Hide to tray when closing the window** to stay open instead. If the tray cannot be registered, closing still exits. Use **Exit Velora** in the tray or Windows tab to quit regardless of this preference.
+
 ### Updates
 
 Go to **Settings → Updates** to view the app and embedded core versions. **Check for updates** contacts the official GitHub Releases API. Checks on launch and preview releases are separate opt-ins. Enable **Include preview releases** to see published previews; drafts never appear. Older builds without this page need a [manual download](https://github.com/VincentLiu1999/Velora/releases) first.
@@ -137,6 +143,12 @@ Velora 是一款使用 Rust 和 Slint 构建的 Windows x64 原生桌面客户�
 
 - **随应用启动内核**：打开 Velora 时自动启动一次内嵌的 Mihomo v1.19.36，不是 Windows 开机自启。开关变更在下次打开应用时生效。当前会话可用「启动内核」或「停止内核」手动控制。手动停止或启动失败后不会自动重试。
 - **自动开启系统代理**：当前仅记录选择。离线版没有流量监听端口，且配置会拒绝全部流量，因此不会更改 Windows 代理设置。内核运行中不代表正在代理流量。示例节点和图表与内核运行相互独立。
+
+### Windows 托盘（仅限开发版）
+
+单击托盘图标可显示 Velora。右键菜单提供「隐藏到托盘」、离线内核当前状态、可用的内核操作和「退出 Velora」。菜单不显示订阅或节点名称。隐藏窗口后，当前会话和已开启的订阅更新计划继续运行，不会开启代理。
+
+默认关闭窗口会退出应用。若要保持后台运行，请开启「设置 → Windows → 关闭窗口时隐藏到托盘」。托盘注册失败时，关闭窗口仍会退出。无论此选项是否开启，都可以通过托盘或 Windows 设置页中的「退出 Velora」完全退出。
 
 ### 版本更新
 

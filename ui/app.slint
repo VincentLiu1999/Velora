@@ -6,10 +6,11 @@ import { Overview } from "overview.slint";
 import { Nodes, Subscriptions } from "catalog.slint";
 import { Connections, Logs } from "activity.slint";
 import { Settings } from "settings.slint";
+import { Desktop, WindowsPanel } from "windows.slint";
 import { Core, CoreState } from "core.slint";
 import { Updater, UpdatePanel, UpdateState } from "updates.slint";
 
-export { Preview, Speed, Core, CoreState, Updater, UpdateState, Profiles, ProfileStatus, CatalogRow }
+export { Preview, Speed, Core, CoreState, Updater, UpdateState, Profiles, ProfileStatus, CatalogRow, Desktop }
 
 component NavItem inherits Action {
     in property <int> index;
@@ -74,7 +75,7 @@ export component AppWindow inherits Window {
     callback choose-language(int);
     callback choose-appearance(int);
     title: "Velora";
-    icon: @image-url("../assets/velora.svg");
+    icon: Desktop.logo;
     min-width: 852px;
     min-height: 560px;
     preferred-width: 1024px;
@@ -103,8 +104,8 @@ export component AppWindow inherits Window {
             height: 40px;
             Label { text: Preview.titles[Preview.page]; font-size: 27px; font-weight: 700; horizontal-stretch: 1; }
             if Preview.page == 5: Segments {
-                width: 286px;
-                choices: [@tr("General"), Updater.has-update ? @tr("Update available") : @tr("Updates")];
+                width: 402px;
+                choices: [@tr("General"), Updater.has-update ? @tr("Update available") : @tr("Updates"), "Windows"];
                 selection: root.settings-tab;
                 change(i) => { root.settings-tab = i; }
             }
@@ -135,6 +136,9 @@ export component AppWindow inherits Window {
             if Preview.page == 2 && Profiles.reviewing: ReviewPanel {}
             if Preview.page == 3: Connections {}
             if Preview.page == 4: Logs {}
+            if Preview.page == 5 && root.settings-tab == 2: WindowsPanel {
+                save-failed: root.save-failed;
+            }
             if Preview.page == 5 && root.settings-tab == 1: UpdatePanel {
                 version: root.version;
                 save-failed: root.save-failed;

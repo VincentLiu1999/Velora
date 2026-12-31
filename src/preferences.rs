@@ -15,6 +15,7 @@ pub fn settings_path() -> Option<PathBuf> {
 pub struct Preferences {
     pub language: i32,
     pub appearance: i32,
+    pub close_to_tray: bool,
     pub auto_start_core: bool,
     pub auto_system_proxy: bool,
     pub check_on_launch: bool,
@@ -26,6 +27,7 @@ impl Default for Preferences {
         Self {
             language: 0,
             appearance: 0,
+            close_to_tray: false,
             auto_start_core: true,
             auto_system_proxy: true,
             check_on_launch: false,
@@ -58,6 +60,7 @@ impl Preferences {
             match key.trim() {
                 "language" => result.language = index(&LANGUAGES),
                 "appearance" => result.appearance = index(&APPEARANCES),
+                "close_to_tray" => result.close_to_tray = value.trim() == "true",
                 "auto_start_core" => result.auto_start_core = value.trim() == "true",
                 "auto_system_proxy" => result.auto_system_proxy = value.trim() == "true",
                 "check_on_launch" => result.check_on_launch = value.trim() == "true",
@@ -72,7 +75,8 @@ impl Preferences {
         let language = LANGUAGES[self.language as usize];
         let appearance = APPEARANCES[self.appearance as usize];
         format!(
-            "language={language}\nappearance={appearance}\nauto_start_core={}\nauto_system_proxy={}\ncheck_on_launch={}\ninclude_previews={}\n",
+            "language={language}\nappearance={appearance}\nclose_to_tray={}\nauto_start_core={}\nauto_system_proxy={}\ncheck_on_launch={}\ninclude_previews={}\n",
+            self.close_to_tray,
             self.auto_start_core,
             self.auto_system_proxy,
             self.check_on_launch,
@@ -160,6 +164,21 @@ mod tests {
                 assert_eq!(Preferences::parse(&p.encode()), p);
             }
         }
+    }
+
+    #[test]
+    fn closing_to_the_tray_requires_an_explicit_opt_in() {
+        for text in [
+            "",
+            "language=en",
+            "close_to_tray=yes",
+            "close_to_tray=false",
+        ] {
+            assert!(!Preferences::parse(text).close_to_tray);
+        }
+        let prefs = Preferences::parse("close_to_tray=true\nauto_start_core=false\nlanguage=zh-CN");
+        assert!(prefs.close_to_tray && !prefs.auto_start_core);
+        assert_eq!(Preferences::parse(&prefs.encode()), prefs);
     }
 
     #[test]

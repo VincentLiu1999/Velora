@@ -1,0 +1,73 @@
+import { Action, Caption, Card, Colors, Divider, Heading, Label } from "controls.slint";
+import { Core, CoreState, StartupOption } from "core.slint";
+
+export global Desktop {
+    in-out property <bool> available;
+    in-out property <bool> close-to-tray;
+    callback toggle-close();
+    callback exit();
+    out property <image> logo: @image-url("../assets/velora.svg");
+    out property <string> show-label: @tr("Show Velora");
+    out property <string> hide-label: @tr("Hide to tray");
+    out property <string> exit-label: @tr("Exit Velora");
+    out property <string> start-label: @tr("Start core");
+    out property <string> stop-label: @tr("Stop core");
+    out property <string> status: @tr("Mihomo core") + " · " + Core.status + "  /  " + @tr("No traffic routed");
+    out property <string> hint: !available ? @tr("Tray unavailable. Closing the window exits Velora.") :
+        close-to-tray ? @tr("Click the tray icon to reopen. Scheduled updates continue while hidden.") :
+        @tr("Closing the window exits Velora. Right-click the tray icon for more actions.");
+}
+
+export component WindowsPanel inherits VerticalLayout {
+    in property <bool> save-failed;
+    alignment: start;
+    spacing: 16px;
+    Card {
+        height: 210px;
+        VerticalLayout {
+            padding: 24px;
+            padding-top: 18px;
+            padding-bottom: 18px;
+            spacing: 10px;
+            HorizontalLayout {
+                height: 36px;
+                spacing: 12px;
+                Heading { text: @tr("System tray"); horizontal-stretch: 1; }
+                exit-button := Action {
+                    width: 132px;
+                    label: Desktop.exit-label;
+                    background: self.hovered ? Colors.edge : Colors.tint;
+                    activated => { Desktop.exit(); }
+                    Label { text: exit-button.label; color: Colors.accent; font-weight: 600; horizontal-alignment: center; }
+                }
+            }
+            Divider {}
+            if Desktop.available || Desktop.close-to-tray: StartupOption {
+                label: @tr("Hide to tray when closing the window");
+                checked: Desktop.close-to-tray;
+                activated => { Desktop.toggle-close(); }
+            }
+            Label { text: Desktop.hint; color: Desktop.available ? Colors.muted : Colors.amber; wrap: word-wrap; }
+            if root.save-failed: Caption { text: @tr("Could not save preferences. Changes apply to this session only."); color: Colors.amber; }
+        }
+    }
+    Card {
+        height: 178px;
+        VerticalLayout {
+            padding: 24px;
+            padding-top: 18px;
+            padding-bottom: 18px;
+            spacing: 10px;
+            Heading { text: @tr("Windows system proxy"); }
+            Label {
+                text: Core.state == CoreState.unavailable ? Core.detail : @tr("The offline core has no proxy listener. Velora leaves Windows settings unchanged.");
+                wrap: word-wrap;
+            }
+            Caption {
+                text: Core.state == CoreState.unavailable ? @tr("No traffic is routed. Windows proxy settings stay unchanged.") :
+                    @tr("The automatic proxy option in General only saves a preference. It does not turn on traffic forwarding.");
+                wrap: word-wrap;
+            }
+        }
+    }
+}

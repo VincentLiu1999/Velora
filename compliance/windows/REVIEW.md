@@ -11,6 +11,12 @@ The catalog now directly uses the existing `windows-sys` 0.61.2 runtime pin
 under MIT for the system file picker, local file checks and user DPAPI.
 Windows supplies these APIs. No new crate pins or artwork were added.
 
+Development tray integration uses the same MIT `windows-sys` pin in both
+builds for shell notifications, window messages, menus and GDI icon handles.
+The OS supplies the libraries. The icon reuses Velora's own SVG. Enabling
+Slint's `unstable-winit-030` accessor for window focus adds an edge to the
+existing GPL-3.0-only `i-slint-backend-winit` 1.19.1, not a new package.
+
 [graph.json](graph.json) records all 556 locked crates.io package identities,
 their original archive SHA-256, declared expression, chosen terms and scope.
 The app itself is GPL-3.0-only and is not counted. The union of the default
